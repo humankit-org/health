@@ -1,32 +1,32 @@
 /* HumanKit Health — no frameworks, no build step. */
 
 :root {
-  --bg: #f7f8f7;
-  --card: #ffffff;
-  --ink: #1c2420;
-  --ink-soft: #5a655f;
-  --line: #e2e6e3;
-  --accent: #157a5b;
-  --accent-soft: #e3f2ec;
-  --good: #157a5b;
-  --bad: #b3413c;
-  --warn-bg: #fdf6e8;
-  --warn-line: #e8d9b0;
-  --radius: 12px;
+  --hk-health-bg: #f7f8f7;
+  --hk-health-card: #ffffff;
+  --hk-health-ink: #1c2420;
+  --hk-health-ink-soft: #5a655f;
+  --hk-health-line: #e2e6e3;
+  --hk-health-accent: #157a5b;
+  --hk-health-accent-soft: #e3f2ec;
+  --hk-health-good: #157a5b;
+  --hk-health-bad: #b3413c;
+  --hk-health-warn-bg: #fdf6e8;
+  --hk-health-warn-line: #e8d9b0;
+  --hk-health-radius: 12px;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--hk-health-bg);
+  color: var(--hk-health-ink);
   font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-a { color: var(--accent); }
+a { color: var(--hk-health-accent); }
 
-/* --------------------------------------------------------------- header */
+/* ---------------------------------------------------------------hk-health- header */
 
 .site-header {
   width: 100%;
@@ -39,10 +39,10 @@ a { color: var(--accent); }
 .site-header h1 {
   margin: 0 0 .15rem;
   font-size: 1.6rem;
-  color: var(--accent);
+  color: var(--hk-health-accent);
 }
 
-/* ------------------------------------------------------------- layout */
+/* -------------------------------------------------------------hk-health- layout */
 
 main {
   width: 100%;
@@ -59,7 +59,7 @@ main {
   main { grid-template-columns: 1fr; }
 }
 
-.site-header h1 .accent { color: var(--accent); }
+.site-header h1 .accent { color: var(--hk-health-accent); }
 
 .topbar {
   display: flex;
@@ -73,21 +73,21 @@ main {
 
 .page-nav a {
   padding: 0.35rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hk-health-line);
   border-radius: 999px;
-  background: var(--card);
-  color: var(--ink-soft);
+  background: var(--hk-health-card);
+  color: var(--hk-health-ink-soft);
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
   transition: border-color 0.12s, color 0.12s;
 }
 
-.page-nav a:hover { border-color: var(--accent); color: var(--accent); }
+.page-nav a:hover { border-color: var(--hk-health-accent); color: var(--hk-health-accent); }
 
 .page-nav a[aria-current="page"] {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--hk-health-accent);
+  border-color: var(--hk-health-accent);
   color: #fff;
 }
 
@@ -103,34 +103,34 @@ main {
 .mode-toggle .seg-option span {
   font-size: 0.8rem;
   padding: 0.25rem 0.8rem;
-  border-color: var(--line);
-  background: var(--card);
-  color: var(--ink-soft);
+  border-color: var(--hk-health-line);
+  background: var(--hk-health-card);
+  color: var(--hk-health-ink-soft);
   font-weight: 600;
 }
 .mode-toggle .seg-option input:checked + span {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--hk-health-accent);
+  border-color: var(--hk-health-accent);
   color: #fff;
 }
 
 .mode-caption {
   margin: 0 0 0.9rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   font-size: 0.85rem;
 }
-.mode-caption.simple-mode { color: var(--warn-line); }
+.mode-caption.simple-mode { color: var(--hk-health-warn-line); }
 
 .tagline {
   margin: 0.15rem 0 0.9rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   font-size: 1.05rem;
 }
 
 .privacy-pill {
   display: inline-block;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--hk-health-accent-soft);
+  color: var(--hk-health-accent);
   border: 1px solid #bcdccf;
   border-radius: 999px;
   padding: 0.3rem 0.8rem;
@@ -140,19 +140,19 @@ main {
 
 .disclaimer {
   margin-top: 1rem;
-  background: var(--warn-bg);
-  border: 1px solid var(--warn-line);
-  border-radius: var(--radius);
+  background: var(--hk-health-warn-bg);
+  border: 1px solid var(--hk-health-warn-line);
+  border-radius: var(--hk-health-radius);
   padding: 0.85rem 1rem;
   font-size: 0.92rem;
 }
 
-/* ---------------------------------------------------------------- layout */
+/* ----------------------------------------------------------------hk-health- layout */
 
 .group {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--hk-health-card);
+  border: 1px solid var(--hk-health-line);
+  border-radius: var(--hk-health-radius);
   padding: 1rem 1.1rem 0.4rem;
   margin-bottom: 1.25rem;
 }
@@ -162,12 +162,12 @@ main {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
 
-/* ---------------------------------------------------------------- inputs */
+/* ----------------------------------------------------------------hk-health- inputs */
 
-.input { padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.input { padding: 0.7rem 0; border-top: 1px solid var(--hk-health-line); }
 .input:first-of-type { border-top: 0; }
 
 .input-head {
@@ -181,7 +181,7 @@ main {
 
 .input-value {
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--hk-health-accent);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -189,20 +189,20 @@ main {
 input[type="range"] {
   width: 100%;
   margin: 0.5rem 0 0.1rem;
-  accent-color: var(--accent);
+  accent-color: var(--hk-health-accent);
   cursor: pointer;
 }
 
 .input-hint {
   margin: 0.15rem 0 0;
   font-size: 0.8rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
 
 .bmi-readout {
   padding: 0.55rem 0 0.8rem;
   font-size: 0.85rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
@@ -213,17 +213,17 @@ input[type="range"] {
 .seg-option span {
   display: inline-block;
   padding: 0.3rem 0.9rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hk-health-line);
   border-radius: 999px;
   font-size: 0.88rem;
   transition: background 0.12s, border-color 0.12s;
 }
 .seg-option input:checked + span {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--hk-health-accent);
+  border-color: var(--hk-health-accent);
   color: #fff;
 }
-.seg-option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg-option input:focus-visible + span { outline: 2px solid var(--hk-health-accent); outline-offset: 2px; }
 
 /* toggle */
 .toggle-head { align-items: center; }
@@ -246,9 +246,9 @@ input[type="range"] {
   border-radius: 50%;
   transition: transform 0.15s;
 }
-.switch input:checked + .switch-track { background: var(--accent); }
+.switch input:checked + .switch-track { background: var(--hk-health-accent); }
 .switch input:checked + .switch-track::after { transform: translateX(20px); }
-.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--hk-health-accent); outline-offset: 2px; }
 
 /* impact chips */
 .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
@@ -260,8 +260,8 @@ input[type="range"] {
   border-radius: 999px;
   cursor: help;
 }
-.chip.good { background: var(--accent-soft); color: var(--good); }
-.chip.bad { background: #f8e9e8; color: var(--bad); }
+.chip.good { background: var(--hk-health-accent-soft); color: var(--hk-health-good); }
+.chip.bad { background: #f8e9e8; color: var(--hk-health-bad); }
 .chip-ref { color: inherit; text-decoration: none; opacity: 0.75; }
 .chip-ref:hover { opacity: 1; text-decoration: underline; }
 
@@ -272,9 +272,9 @@ input[type="range"] {
 
 /* topic chips on the sources page: which inputs/subjects a source drives */
 .ref-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
-.chip.topic { background: #ecefed; color: var(--ink-soft); cursor: default; font-weight: 500; }
+.chip.topic { background: #ecefed; color: var(--hk-health-ink-soft); cursor: default; font-weight: 500; }
 
-/* ------------------------------------------------------------- outputs */
+/* -------------------------------------------------------------hk-health- outputs */
 
 #outputs {
   position: sticky;
@@ -304,7 +304,7 @@ input[type="range"] {
   cursor: pointer;
   font-weight: 700;
   font-size: 0.92rem;
-  color: var(--accent);
+  color: var(--hk-health-accent);
   user-select: none;
 }
 
@@ -321,15 +321,15 @@ input[type="range"] {
 .output-row.split > .output-card { flex: 1; min-width: 0; }
 .output-divider {
   border: none;
-  border-top: 2px solid var(--ink-soft);
+  border-top: 2px solid var(--hk-health-ink-soft);
   margin: 0.5rem 0;
   opacity: 0.35;
 }
 
 .output-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--hk-health-card);
+  border: 1px solid var(--hk-health-line);
+  border-radius: var(--hk-health-radius);
   padding: 1.1rem 1.2rem;
 }
 .output-main {
@@ -338,8 +338,8 @@ input[type="range"] {
   align-items: flex-start;
 }
 .output-highlight {
-  background: var(--bg);
-  border-radius: var(--radius);
+  background: var(--hk-health-bg);
+  border-radius: var(--hk-health-radius);
   padding: 0.7rem 1.2rem;
   text-align: center;
   flex-shrink: 0;
@@ -370,12 +370,12 @@ input[type="range"] {
 }
 .qual-text {
   font-size: 0.78rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   margin: -0.3rem 0 0.6rem;
 }
 .ci-note {
   font-size: 0.78rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   margin: 0.5rem 0 0;
   font-style: italic;
 }
@@ -391,16 +391,16 @@ input[type="range"] {
 
 .le-big { display: flex; align-items: baseline; gap: 0.4rem; }
 .le-big output { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.le-unit { color: var(--ink-soft); }
+.le-unit { color: var(--hk-health-ink-soft); }
 .le-delta { font-weight: 600; margin-top: 0.1rem; font-variant-numeric: tabular-nums; }
-.le-range { color: var(--ink-soft); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.clamp-note { color: var(--bad); font-size: 0.85rem; cursor: help; }
-.le-method { font-size: 0.82rem; color: var(--ink-soft); margin: 0.5rem 0 0; line-height: 1.45; }
+.le-range { color: var(--hk-health-ink-soft); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.clamp-note { color: var(--hk-health-bad); font-size: 0.85rem; cursor: help; }
+.le-method { font-size: 0.82rem; color: var(--hk-health-ink-soft); margin: 0.5rem 0 0; line-height: 1.45; }
 
 .hr-big { display: flex; align-items: baseline; gap: 0.4rem; }
 .hr-big output { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 #out-cancer .hr-big output, #out-cvd .hr-big output { font-size: 1.6rem; }
-.hr-unit, .hr-sub { color: var(--ink-soft); font-size: 0.9rem; }
+.hr-unit, .hr-sub { color: var(--hk-health-ink-soft); font-size: 0.9rem; }
 .hr-sub { font-variant-numeric: tabular-nums; }
 
 /* mortality gauge */
@@ -410,7 +410,7 @@ input[type="range"] {
   margin: 0.9rem 0 0.2rem;
   background: linear-gradient(90deg, #cfe9dd 0%, #eef1ef 45%, #eef1ef 55%, #f3d9d7 100%);
   border-radius: 999px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hk-health-line);
 }
 .gauge-band {
   position: absolute;
@@ -423,7 +423,7 @@ input[type="range"] {
   top: -4px; bottom: -4px;
   width: 4px;
   margin-left: -2px;
-  background: var(--ink);
+  background: var(--hk-health-ink);
   border-radius: 2px;
 }
 .gauge-ref {
@@ -432,22 +432,22 @@ input[type="range"] {
   left: 50%;
   width: 2px;
   margin-left: -1px;
-  background: var(--ink-soft);
+  background: var(--hk-health-ink-soft);
   opacity: 0.5;
 }
 .gauge-scale {
   display: flex;
   justify-content: space-between;
   font-size: 0.7rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
 .coverage-note {
   margin: 0.6rem 0 0;
   font-size: 0.78rem;
-  color: var(--ink-soft);
-  border-top: 1px dashed var(--line);
+  color: var(--hk-health-ink-soft);
+  border-top: 1px dashed var(--hk-health-line);
   padding-top: 0.5rem;
 }
 
@@ -457,7 +457,7 @@ input[type="range"] {
   height: 14px;
   margin: 0.9rem 0 0.4rem;
   border-radius: 999px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hk-health-line);
   background: linear-gradient(90deg, #f3d9d7, #eef1ef 35%, #eef1ef 65%, #cfe9dd);
 }
 .band-marker {
@@ -473,35 +473,35 @@ input[type="range"] {
   left: 50%;
   width: 2px;
   margin-left: -1px;
-  background: var(--ink-soft);
+  background: var(--hk-health-ink-soft);
   opacity: 0.5;
 }
 .band-label { font-weight: 700; }
 
 /* findings card */
-.findings-blurb { font-size: 0.82rem; color: var(--ink-soft); margin: 0 0 0.5rem; }
+.findings-blurb { font-size: 0.82rem; color: var(--hk-health-ink-soft); margin: 0 0 0.5rem; }
 .findings { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
 .findings li.finding {
   display: flex;
   align-items: baseline;
   gap: 0.55rem;
   padding: 0.4rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hk-health-line);
 }
 .finding-icon { font-weight: 800; width: 1rem; text-align: center; flex-shrink: 0; }
-.finding.good .finding-icon { color: var(--good); }
-.finding.bad .finding-icon { color: var(--bad); }
-.finding.neutral .finding-icon { color: var(--ink-soft); }
+.finding.good .finding-icon { color: var(--hk-health-good); }
+.finding.bad .finding-icon { color: var(--hk-health-bad); }
+.finding.neutral .finding-icon { color: var(--hk-health-ink-soft); }
 .finding-text { flex: 1; }
-.finding-meta { color: var(--ink-soft); font-size: 0.78rem; white-space: nowrap; }
-.findings-empty { color: var(--ink-soft); padding: 0.4rem 0; }
+.finding-meta { color: var(--hk-health-ink-soft); font-size: 0.78rem; white-space: nowrap; }
+.findings-empty { color: var(--hk-health-ink-soft); padding: 0.4rem 0; }
 
 /* gated (advanced) inputs */
 .input.gated { transition: opacity 0.15s; }
 .input.gate-closed { opacity: 0.45; }
 .input.gate-closed input[type="range"] { cursor: not-allowed; }
 
-.output-blurb { font-size: 0.85rem; color: var(--ink-soft); margin: 0.7rem 0 0; }
+.output-blurb { font-size: 0.85rem; color: var(--hk-health-ink-soft); margin: 0.7rem 0 0; }
 
 /* evidence badges */
 .ev {
@@ -513,27 +513,27 @@ input[type="range"] {
   padding: 0.1rem 0.5rem;
   cursor: help;
 }
-.ev[data-ev="high"] { background: var(--accent-soft); color: var(--good); }
-.ev[data-ev="moderate"] { background: var(--warn-bg); color: #8a6d1a; }
-.ev[data-ev="low"] { background: #f8e9e8; color: var(--bad); }
+.ev[data-ev="high"] { background: var(--hk-health-accent-soft); color: var(--hk-health-good); }
+.ev[data-ev="moderate"] { background: var(--hk-health-warn-bg); color: #8a6d1a; }
+.ev[data-ev="low"] { background: #f8e9e8; color: var(--hk-health-bad); }
 .ev.small { font-size: 0.58rem; padding: 0.05rem 0.4rem; }
 
 /* contributions */
 details { margin-top: 0.8rem; }
-summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--accent); }
+summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--hk-health-accent); }
 .contrib { list-style: none; margin: 0.5rem 0 0; padding: 0; font-size: 0.85rem; }
 .contrib li {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.3rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hk-health-line);
 }
 .contrib-effect { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 4.5rem; }
-.contrib-effect.good { color: var(--good); }
-.contrib-effect.bad { color: var(--bad); }
+.contrib-effect.good { color: var(--hk-health-good); }
+.contrib-effect.bad { color: var(--hk-health-bad); }
 .contrib-ref { text-decoration: none; }
-.contrib-empty { color: var(--ink-soft); }
+.contrib-empty { color: var(--hk-health-ink-soft); }
 
 /* 4.6.6: clustered More list on the HR cards (advanced mode). A group header
    shows the cluster's combined % — the total the card actually prices — and
@@ -546,7 +546,7 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   align-items: center;
   gap: 0.5rem;
   padding: 0.3rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hk-health-line);
   font-weight: 700;
   color: inherit;
 }
@@ -555,7 +555,7 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   content: '▸';
   display: inline-block;
   margin-right: 0.1rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   transition: transform 0.15s ease;
 }
 .contrib-cluster details[open] > summary::before { transform: rotate(90deg); }
@@ -563,7 +563,7 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   list-style: none;
   margin: 0 0 0 1.1rem;
   padding: 0;
-  border-left: 2px solid var(--line);
+  border-left: 2px solid var(--hk-health-line);
 }
 .contrib-members li { padding-left: 0.5rem; }
 .contrib-members .contrib-effect { min-width: 4.5rem; }
@@ -576,18 +576,18 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   font-size: 0.8rem;
   font-weight: 400;
   font-style: italic;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   cursor: help;
   white-space: nowrap;
 }
-.chip.chip-lever { border: 1px dashed var(--accent); }
+.chip.chip-lever { border: 1px dashed var(--hk-health-accent); }
 .chip-lever-tag { font-size: 0.8em; opacity: 0.8; }
 .confl-tag {
   display: inline-block;
   margin-left: 0.4rem;
   font-size: 0.75em;
   font-style: italic;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   cursor: help;
 }
 
@@ -599,9 +599,9 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   margin: 0.3rem 0 0.5rem;
   font-size: 0.82rem;
   font-style: italic;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
-.confl-more-note a { color: var(--accent); font-style: normal; text-decoration: none; }
+.confl-more-note a { color: var(--hk-health-accent); font-style: normal; text-decoration: none; }
 .confl-more-note:empty { display: none; }
 
 /* Output-grid footer link to sources.html#conflation (4.5.3), shown only
@@ -611,10 +611,10 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   font-size: 0.85rem;
   text-align: right;
 }
-.confl-foot a { color: var(--accent); text-decoration: none; }
+.confl-foot a { color: var(--hk-health-accent); text-decoration: none; }
 .confl-foot:empty { display: none; }
 
-/* -------------------------------------------------- methodology + refs */
+/* --------------------------------------------------hk-health- methodology + refs */
 
 .page-section {
   max-width: 1080px;
@@ -629,105 +629,105 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
 
 .page-section h3 { font-size: 1rem; margin: 1.2rem 0 0.3rem; }
 
-.page-section p, .page-section li { font-size: 0.92rem; color: var(--ink); }
+.page-section p, .page-section li { font-size: 0.92rem; color: var(--hk-health-ink); }
 .page-section ul { padding-left: 1.2rem; }
 
-#ref-list { font-size: 0.85rem; color: var(--ink-soft); }
+#ref-list { font-size: 0.85rem; color: var(--hk-health-ink-soft); }
 #ref-list li { margin-bottom: 0.45rem; padding: 0.15rem 0.4rem; scroll-margin-top: 1.5rem; }
 #ref-list li:target {
-  background: var(--accent-soft);
+  background: var(--hk-health-accent-soft);
   border-radius: 6px;
-  color: var(--ink);
+  color: var(--hk-health-ink);
 }
 
-/* --------------------------------------------- conflation (sources.html) */
+/* ---------------------------------------------hk-health- conflation (sources.html) */
 
 .conflation-tie {
   font-size: 0.85rem;
   font-style: italic;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   padding: 0.4rem 0.6rem;
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
+  border-left: 3px solid var(--hk-health-accent);
+  background: var(--hk-health-accent-soft);
 }
 
-.jm-block { margin: 0.7rem 0; border-top: 1px solid var(--line); padding-top: 0.6rem; }
-.jm-block summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.jm-block { margin: 0.7rem 0; border-top: 1px solid var(--hk-health-line); padding-top: 0.6rem; }
+.jm-block summary { cursor: pointer; font-weight: 600; color: var(--hk-health-ink); }
 .jm-block summary .ev { margin-left: 0.3rem; }
-.jm-block summary a { font-weight: 400; font-size: 0.8rem; color: var(--ink-soft); text-decoration: none; }
-.jm-note { color: var(--ink-soft); font-size: 0.85rem; margin: 0.3rem 0; }
+.jm-block summary a { font-weight: 400; font-size: 0.8rem; color: var(--hk-health-ink-soft); text-decoration: none; }
+.jm-note { color: var(--hk-health-ink-soft); font-size: 0.85rem; margin: 0.3rem 0; }
 .jm-comps { margin: 0.3rem 0 0.5rem 1.2rem; font-size: 0.88rem; }
-.jm-comps code { background: var(--accent-soft); border-radius: 4px; padding: 0 0.3rem; }
-.jm-block h4 { font-size: 0.82rem; margin: 0.5rem 0 0.2rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-soft); }
+.jm-comps code { background: var(--hk-health-accent-soft); border-radius: 4px; padding: 0 0.3rem; }
+.jm-block h4 { font-size: 0.82rem; margin: 0.5rem 0 0.2rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--hk-health-ink-soft); }
 .jm-block h5 { font-size: 0.9rem; margin: 0.75rem 0 0.2rem; }
 
 .jm-tbl { border-collapse: collapse; font-size: 0.82rem; margin: 0.2rem 0 0.6rem; }
-.jm-tbl th, .jm-tbl td { border: 1px solid var(--line); padding: 0.25rem 0.6rem; text-align: left; }
+.jm-tbl th, .jm-tbl td { border: 1px solid var(--hk-health-line); padding: 0.25rem 0.6rem; text-align: left; }
 .jm-tbl.cells th, .jm-tbl.cells td { text-align: center; }
 .jm-tbl.cells thead th { font-weight: 600; background: #f3f6f4; }
-.jm-axes { color: var(--ink-soft); font-size: 0.78rem; margin: 0; }
+.jm-axes { color: var(--hk-health-ink-soft); font-size: 0.78rem; margin: 0; }
 
 .jm-tbl.conflation { border-collapse: collapse; width: 100%; margin-top: 0.4rem; }
-.jm-tbl.conflation th, .jm-tbl.conflation td { text-align: left; border: 1px solid var(--line); padding: 0.35rem 0.6rem; vertical-align: top; }
+.jm-tbl.conflation th, .jm-tbl.conflation td { text-align: left; border: 1px solid var(--hk-health-line); padding: 0.35rem 0.6rem; vertical-align: top; }
 .jm-tbl.conflation thead { background: #f3f6f4; }
 .jm-tbl.conflation code { font-size: 0.85rem; }
 .jm-tbl.conflation .rho { white-space: nowrap; }
-.rho-small { font-size: 0.72rem; color: var(--ink-soft); }
+.rho-small { font-size: 0.72rem; color: var(--hk-health-ink-soft); }
 .jm-tbl.conflation .jm-note { font-size: 0.78rem; }
   border-radius: 6px;
-  color: var(--ink);
+  color: var(--hk-health-ink);
 }
 
-.jm-tbl.conflation .group-sub { font-size: 0.72rem; color: var(--ink-soft); font-weight: 400; }
+.jm-tbl.conflation .group-sub { font-size: 0.72rem; color: var(--hk-health-ink-soft); font-weight: 400; }
 .jm-tbl.conflation .how-list { margin: 0; padding-left: 1rem; }
 .jm-tbl.conflation .how-list li { font-size: 0.8rem; margin: 0.1rem 0; }
 
-/* ------------------------------------------------- conflation.html (Phase 8) */
+/* -------------------------------------------------hk-health- conflation.html (Phase 8) */
 
 .math-step { margin: 1.4rem 0; }
 .math-step h3 { margin-bottom: 0.4rem; }
 
 .worked-example {
   margin: 0.8rem 0 1rem;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  background: var(--card);
-  border-radius: var(--radius);
+  border: 1px solid var(--hk-health-line);
+  border-left: 3px solid var(--hk-health-accent);
+  background: var(--hk-health-card);
+  border-radius: var(--hk-health-radius);
   padding: 0.7rem 0.9rem;
   font-size: 0.88rem;
 }
 .worked-example h4 { margin: 0 0 0.4rem; font-size: 0.92rem; }
-.we-setup { margin: 0 0 0.45rem; color: var(--ink-soft); font-size: 0.82rem; }
+.we-setup { margin: 0 0 0.45rem; color: var(--hk-health-ink-soft); font-size: 0.82rem; }
 .we-compare { list-style: none; margin: 0 0 0.4rem; padding: 0; }
 .we-compare li {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
   padding: 0.22rem 0;
-  border-top: 1px dashed var(--line);
+  border-top: 1px dashed var(--hk-health-line);
 }
-.we-label { flex: 1; color: var(--ink-soft); font-size: 0.8rem; }
+.we-label { flex: 1; color: var(--hk-health-ink-soft); font-size: 0.8rem; }
 .we-compare code {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  background: var(--bg);
+  color: var(--hk-health-ink);
+  background: var(--hk-health-bg);
   border-radius: 6px;
   padding: 0.1rem 0.45rem;
 }
-.we-read { font-weight: 400; font-size: 0.78rem; color: var(--ink-soft); }
-.we-takeaway { margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+.we-read { font-weight: 400; font-size: 0.78rem; color: var(--hk-health-ink-soft); }
+.we-takeaway { margin: 0; font-size: 0.82rem; color: var(--hk-health-ink-soft); }
 
 .formula {
   margin: 0.5rem 0;
   padding: 0.5rem 0.7rem;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  background: var(--hk-health-bg);
+  border: 1px solid var(--hk-health-line);
   border-radius: 8px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   line-height: 1.5;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
   white-space: normal;
 }
 
@@ -737,7 +737,7 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
 .cluster-flex {
   display: flex;
@@ -754,20 +754,20 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   align-items: stretch;
   text-align: left;
   font: inherit;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--hk-health-card);
+  border: 1px solid var(--hk-health-line);
+  border-radius: var(--hk-health-radius);
   padding: 0.9rem 1rem;
   cursor: pointer;
   transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s;
 }
 .cluster-card:hover,
 .cluster-card:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--hk-health-accent);
   box-shadow: 0 2px 8px rgba(21, 122, 91, 0.14);
   transform: translateY(-1px);
 }
-.cluster-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cluster-card:focus-visible { outline: 2px solid var(--hk-health-accent); outline-offset: 2px; }
 
 .cluster-card-top {
   display: flex;
@@ -779,7 +779,7 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
 .cluster-card-members,
 .cluster-card-meta {
   font-size: 0.8rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
 .cluster-card-meta { font-variant-numeric: tabular-nums; }
 .cluster-card-outputs {
@@ -791,24 +791,24 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
 .cluster-card-summary {
   flex: 1;
   font-size: 0.82rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
 .cluster-card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hk-health-line);
   padding-top: 0.45rem;
   font-size: 0.8rem;
 }
-.cluster-card-more { color: var(--accent); font-weight: 600; }
-.cluster-card-ref { color: var(--ink-soft); }
+.cluster-card-more { color: var(--hk-health-accent); font-weight: 600; }
+.cluster-card-ref { color: var(--hk-health-ink-soft); }
 
 /* dialogs (native <dialog>) */
 .dialog {
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--hk-health-radius);
   padding: 0;
   max-width: 860px;
   width: min(92vw, 860px);
@@ -823,16 +823,16 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem 1.1rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hk-health-line);
   position: sticky;
   top: 0;
-  background: var(--card);
+  background: var(--hk-health-card);
   z-index: 1;
 }
 .dialog-head h3 { margin: 0; font-size: 1.05rem; }
 .dialog-close {
-  background: var(--bg);
-  border: 1px solid var(--line);
+  background: var(--hk-health-bg);
+  border: 1px solid var(--hk-health-line);
   border-radius: 999px;
   padding: 0.25rem 0.7rem;
   font: inherit;
@@ -840,7 +840,7 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   cursor: pointer;
   white-space: nowrap;
 }
-.dialog-close:hover { border-color: var(--accent); color: var(--accent); }
+.dialog-close:hover { border-color: var(--hk-health-accent); color: var(--hk-health-accent); }
 .dialog-body { padding: 1rem 1.1rem 1.3rem; }
 .dialog-meta {
   display: flex;
@@ -849,14 +849,14 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   gap: 0.5rem;
   margin: 0 0 0.6rem;
   font-size: 0.8rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
 .dialog-body h4 {
   margin: 1.1rem 0 0.3rem;
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
 .dialog-body h5 { font-size: 0.9rem; margin: 0.75rem 0 0.2rem; }
 .dialog-body .jm-tbl { max-width: 100%; overflow-x: auto; }
@@ -864,21 +864,21 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
 
 
 #reset {
-  background: var(--card);
-  border: 1px solid var(--line);
+  background: var(--hk-health-card);
+  border: 1px solid var(--hk-health-line);
   border-radius: 999px;
   padding: 0.4rem 1rem;
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
 }
-#reset:hover { border-color: var(--accent); color: var(--accent); }
+#reset:hover { border-color: var(--hk-health-accent); color: var(--hk-health-accent); }
 
 footer {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hk-health-line);
   padding: 1.5rem 1.25rem 3rem;
   max-width: 1280px;
   margin: 0 auto;
   font-size: 0.8rem;
-  color: var(--ink-soft);
+  color: var(--hk-health-ink-soft);
 }
