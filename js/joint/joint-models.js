@@ -9,7 +9,7 @@
  *   browser   globalThis.HEALTH_JOINT_MODELS  (<script> loaded before js/joint/index.js)
  */
 (function (root) {
-  'use strict';
+  "use strict";
 
   // ------------------------------------------------- Joint models (conflation)
   // When multiple inputs share a causal pathway, their marginal effects must
@@ -54,39 +54,39 @@
   //                                  //   gradient: [{ max, hr, hrLow, hrHigh }]
   //                                  //     (score -> HR steps, same walk as
   //                                  //     input `steps`)
-   //              { axes, grid, interpolate, ratio }  // 'table'/'cells':
-   //                                  //   axes: [{ id, label, unit,
-   //                                  //     inputs: [ids], coeffs: [..],
-   //                                  //     fn: (values, resolveValue) -> n,
-   //                                  //     bands: [{ max, label }] }]
-   //                                  //     (axis value = Σ coeffᵢ·inputᵢ,
-   //                                  //     banded by `max` cutoffs; inputs
-   //                                  //     are read-only — members decide
-   //                                  //     whose HRs this replaces; `fn`
-   //                                  //     replaces the sum for categorical
-   //                                  //     axes (Duncan PA category — all
-   //                                  //     thresholds live here, and the fn
-   //                                  //     must mirror the engine's
-   //                                  //     gated/superseded rule, e.g.
-   //                                  //     vo2maxOn retires cardio);
-   //                                  //     gated-off or superseded inputs
-   //                                  //     contribute 0 automatically)
-   //                                  //   grid: nested array by band index,
-   //                                  //     entries { hr, hrLow, hrHigh };
-   //                                  //     interpolate: true → bilinear on
-   //                                  //     log HR between band cutoffs
-   //                                  //     (2 axes only)
-   //                                  //   ratio: { axis, referent } →
-   //                                  //     total = cell(...)/cell(axis →
-   //                                  //     referent band): the lookup
-   //                                  //     contributes only the referent
-   //                                  //     axis's main effect (interacted
-   //                                  //     with the other axis); the other
-   //                                  //     axis's row effect is divided away
-   //                                  //     because a sibling cluster owns it
-   //                                  //     (Duncan's PA rows are owned by
-   //                                  //     Ekelund/Momma). CI = quadrature
-   //                                  //     of the two cells' sigmas.
+  //              { axes, grid, interpolate, ratio }  // 'table'/'cells':
+  //                                  //   axes: [{ id, label, unit,
+  //                                  //     inputs: [ids], coeffs: [..],
+  //                                  //     fn: (values, resolveValue) -> n,
+  //                                  //     bands: [{ max, label }] }]
+  //                                  //     (axis value = Σ coeffᵢ·inputᵢ,
+  //                                  //     banded by `max` cutoffs; inputs
+  //                                  //     are read-only — members decide
+  //                                  //     whose HRs this replaces; `fn`
+  //                                  //     replaces the sum for categorical
+  //                                  //     axes (Duncan PA category — all
+  //                                  //     thresholds live here, and the fn
+  //                                  //     must mirror the engine's
+  //                                  //     gated/superseded rule, e.g.
+  //                                  //     vo2maxOn retires cardio);
+  //                                  //     gated-off or superseded inputs
+  //                                  //     contribute 0 automatically)
+  //                                  //   grid: nested array by band index,
+  //                                  //     entries { hr, hrLow, hrHigh };
+  //                                  //     interpolate: true → bilinear on
+  //                                  //     log HR between band cutoffs
+  //                                  //     (2 axes only)
+  //                                  //   ratio: { axis, referent } →
+  //                                  //     total = cell(...)/cell(axis →
+  //                                  //     referent band): the lookup
+  //                                  //     contributes only the referent
+  //                                  //     axis's main effect (interacted
+  //                                  //     with the other axis); the other
+  //                                  //     axis's row effect is divided away
+  //                                  //     because a sibling cluster owns it
+  //                                  //     (Duncan's PA rows are owned by
+  //                                  //     Ekelund/Momma). CI = quadrature
+  //                                  //     of the two cells' sigmas.
   //     outputs:  { mortality: lookup, cvd: lookup, ... }  // per-output
   //                                  //   lookups; outputs without coverage
   //                                  //   fall back to the members' marginal
@@ -110,18 +110,18 @@
   // While empty, the engine multiplies marginals exactly as before — this
   // structure is a no-op by design.
 
-const jointModels = [
+  const jointModels = [
     {
       // PURE-style healthy diet score (Phase 3.1). One joint model per
       // cluster, here: the 4 inputs with PURE score components mapped onto
       // our sliders (fiber, fruitVeg, nuts, fish).
-      id: 'dietScore',
-      title: 'Diet score (PURE)',
-      cluster: 'diet',
-      members: ['fiber', 'fruitVeg', 'nuts', 'fish'],
-      model: 'score',
-      evidence: 'high',
-      source: ['mente2023'],
+      id: "dietScore",
+      title: "Diet score",
+      cluster: "diet",
+      members: ["fiber", "fruitVeg", "nuts", "fish"],
+      model: "score",
+      evidence: "high",
+      source: ["mente2023"],
       outputs: {
         mortality: {
           // Six PURE components, five mappable: fruit, vegetables, legumes,
@@ -134,11 +134,16 @@ const jointModels = [
           // 38 g/d ≈ 6–8 g fiber → 25 g/d). fish max 1 (any regular
           // intake = the PURE fish median 12 g/d point).
           components: [
-            { input: 'fruitVeg', max: 6, weight: 1 }, // fruit
-            { input: 'fruitVeg', max: 6, weight: 1 }, // vegetables
-            { input: 'fiber', max: 25, weight: 1 }, // legumes
-            { input: 'nuts', max: 9, weight: 1 }, // nuts
-            { input: 'fish', max: 1, weight: 1, valueOf: { none: 0, some: 1, lots: 1 } },
+            { input: "fruitVeg", max: 6, weight: 1 }, // fruit
+            { input: "fruitVeg", max: 6, weight: 1 }, // vegetables
+            { input: "fiber", max: 25, weight: 1 }, // legumes
+            { input: "nuts", max: 9, weight: 1 }, // nuts
+            {
+              input: "fish",
+              max: 1,
+              weight: 1,
+              valueOf: { none: 0, some: 1, lots: 1 },
+            },
           ],
           // Per-point HR 0.91 (0.89–0.93) — the paper's per-20-percentile
           // increment, applied as exact powers. Cross-check: ≥5-vs-≤1 0.70
@@ -161,13 +166,13 @@ const jointModels = [
       // Arem 2015, steps Stamatakis 2011, sitting Biswas 2015) are
       // superseded for mortality; cancer/CVD have no coverage here and fall
       // back to the members' marginals.
-      id: 'ekelundTable',
-      title: 'PA × sitting cluster',
-      cluster: 'movement',
-      members: ['cardio', 'steps', 'sitting'],
-      model: 'table',
-      evidence: 'high',
-      source: ['ekelund2016'],
+      id: "ekelundTable",
+      title: "Movement cluster",
+      cluster: "movement",
+      members: ["cardio", "steps", "sitting"],
+      model: "table",
+      evidence: "high",
+      source: ["ekelund2016"],
       calibrate: true,
       outputs: {
         mortality: {
@@ -177,22 +182,61 @@ const jointModels = [
             // ~100 steps/min). Quartile cutoffs from the paper (MET-h/w ×
             // 60): Q1 ≤150, Q2 ≤960, Q3 ≤1800, Q4 >2130 (above 2130 the
             // risk is flat per the paper, so Q4's cell clamps).
-            { id: 'pa', label: 'PA', unit: 'MET-min/wk', inputs: ['cardio', 'steps'], coeffs: [4, 0.21], bands: [{ max: 150, label: 'Q1' }, { max: 960, label: 'Q2' }, { max: 1800, label: 'Q3' }, { max: 2130, label: 'Q4' }] },
+            {
+              id: "pa",
+              label: "PA",
+              unit: "MET-min/wk",
+              inputs: ["cardio", "steps"],
+              coeffs: [4, 0.21],
+              bands: [
+                { max: 150, label: "Q1" },
+                { max: 960, label: "Q2" },
+                { max: 1800, label: "Q3" },
+                { max: 2130, label: "Q4" },
+              ],
+            },
             // Sitting axis (h/day): the paper's <4 and 4–6 rows are stored
             // as-is; the open-ended >8 row is the LAST band so ≥8 h clamps
             // flat to it, and 6–8 h values interpolate between the 4–6 and
             // >8 rows (the published 6–8 row is not stored separately — it
             // is close to that midpoint, disclosed in the note).
-            { id: 'sit', label: 'Sitting', unit: 'h/day', inputs: ['sitting'], coeffs: [1], bands: [{ max: 4, label: '<4' }, { max: 6, label: '4–6' }, { max: 8, label: '≥6' }] },
+            {
+              id: "sit",
+              label: "Sitting",
+              unit: "h/day",
+              inputs: ["sitting"],
+              coeffs: [1],
+              bands: [
+                { max: 4, label: "<4" },
+                { max: 6, label: "4–6" },
+                { max: 8, label: "≥6" },
+              ],
+            },
           ],
           // Rows = PA quartile (Q1…Q4), cols = sitting (<4, 4–6, >8).
           // Referent = <4 h/d + Q4 (1.00, top-right). Grid rows hold the HR
           // AT each band cutoff; interpolate: true bilinears between them.
           grid: [
-            [{ hr: 1.27, hrLow: 1.22, hrHigh: 1.30 }, { hr: 1.35, hrLow: 1.30, hrHigh: 1.40 }, { hr: 1.59, hrLow: 1.52, hrHigh: 1.66 }],
-            [{ hr: 1.12, hrLow: 1.08, hrHigh: 1.16 }, { hr: 1.15, hrLow: 1.11, hrHigh: 1.20 }, { hr: 1.27, hrLow: 1.21, hrHigh: 1.33 }],
-            [{ hr: 1.03, hrLow: 0.99, hrHigh: 1.07 }, { hr: 1.08, hrLow: 1.04, hrHigh: 1.13 }, { hr: 1.13, hrLow: 1.07, hrHigh: 1.19 }],
-            [{ hr: 1.00, hrLow: 0.96, hrHigh: 1.04 }, { hr: 1.00, hrLow: 0.96, hrHigh: 1.04 }, { hr: 1.04, hrLow: 0.99, hrHigh: 1.10 }],
+            [
+              { hr: 1.27, hrLow: 1.22, hrHigh: 1.3 },
+              { hr: 1.35, hrLow: 1.3, hrHigh: 1.4 },
+              { hr: 1.59, hrLow: 1.52, hrHigh: 1.66 },
+            ],
+            [
+              { hr: 1.12, hrLow: 1.08, hrHigh: 1.16 },
+              { hr: 1.15, hrLow: 1.11, hrHigh: 1.2 },
+              { hr: 1.27, hrLow: 1.21, hrHigh: 1.33 },
+            ],
+            [
+              { hr: 1.03, hrLow: 0.99, hrHigh: 1.07 },
+              { hr: 1.08, hrLow: 1.04, hrHigh: 1.13 },
+              { hr: 1.13, hrLow: 1.07, hrHigh: 1.19 },
+            ],
+            [
+              { hr: 1.0, hrLow: 0.96, hrHigh: 1.04 },
+              { hr: 1.0, hrLow: 0.96, hrHigh: 1.04 },
+              { hr: 1.04, hrLow: 0.99, hrHigh: 1.1 },
+            ],
           ],
           interpolate: true,
         },
@@ -207,23 +251,43 @@ const jointModels = [
       // session/wk, now exactly matching the MS-only cell) is superseded;
       // `cardio` stays owned by ekelundTable —
       // this axis only reads it to select the aerobic row.
-      id: 'mommaCells',
-      title: 'Aerobic × strength cluster',
-      cluster: 'movement',
-      members: ['strength'],
-      model: 'table',
-      evidence: 'low',
-      source: ['momma2022'],
+      id: "mommaCells",
+      title: "Exercise cluster",
+      cluster: "movement",
+      members: ["strength"],
+      model: "table",
+      evidence: "low",
+      source: ["momma2022"],
       outputs: {
         mortality: {
           axes: [
             // Aerobic axis (read-only, owned by ekelundTable): ≥150 min/wk
             // moderate-equivalent = "AER" (the paper's aerobic group).
-            { id: 'aer', label: 'Aerobic', unit: 'min/wk', inputs: ['cardio'], coeffs: [1], bands: [{ max: 149, label: 'none' }, { max: 9999, label: 'AER' }] },
+            {
+              id: "aer",
+              label: "Aerobic",
+              unit: "min/wk",
+              inputs: ["cardio"],
+              coeffs: [1],
+              bands: [
+                { max: 149, label: "none" },
+                { max: 9999, label: "AER" },
+              ],
+            },
             // Strength axis (sessions/wk): any ≥1 = "MS" (the paper's
             // muscle-strengthening group; the J-shaped dose-response beyond
             // 2–3 sessions/wk is not modelled — binary band, disclosed).
-            { id: 'ms', label: 'Strength', unit: 'sessions/wk', inputs: ['strength'], coeffs: [1], bands: [{ max: 0, label: 'none' }, { max: 99, label: 'MS' }] },
+            {
+              id: "ms",
+              label: "Strength",
+              unit: "sessions/wk",
+              inputs: ["strength"],
+              coeffs: [1],
+              bands: [
+                { max: 0, label: "none" },
+                { max: 99, label: "MS" },
+              ],
+            },
           ],
           // Rows = aerobic (none, AER), cols = strength (none, MS).
           // Referent = neither (1.00, top-left). Published cells used
@@ -242,30 +306,88 @@ const jointModels = [
           // Ekelund has no coverage, so aerobic there falls back to the
           // cardio input's own marginal — still priced exactly once.
           grid: [
-            [{ hr: 1.00, hrLow: 0.96, hrHigh: 1.04 }, { hr: 0.85, hrLow: 0.79, hrHigh: 0.93 }],
-            [{ hr: 0.80, hrLow: 0.78, hrHigh: 0.82 }, { hr: 0.60, hrLow: 0.54, hrHigh: 0.67 }],
+            [
+              { hr: 1.0, hrLow: 0.96, hrHigh: 1.04 },
+              { hr: 0.85, hrLow: 0.79, hrHigh: 0.93 },
+            ],
+            [
+              { hr: 0.8, hrLow: 0.78, hrHigh: 0.82 },
+              { hr: 0.6, hrLow: 0.54, hrHigh: 0.67 },
+            ],
           ],
           ratio: { axis: 1, referent: 0 },
         },
         cancer: {
           axes: [
-            { id: 'aer', label: 'Aerobic', unit: 'min/wk', inputs: ['cardio'], coeffs: [1], bands: [{ max: 149, label: 'none' }, { max: 9999, label: 'AER' }] },
-            { id: 'ms', label: 'Strength', unit: 'sessions/wk', inputs: ['strength'], coeffs: [1], bands: [{ max: 0, label: 'none' }, { max: 99, label: 'MS' }] },
+            {
+              id: "aer",
+              label: "Aerobic",
+              unit: "min/wk",
+              inputs: ["cardio"],
+              coeffs: [1],
+              bands: [
+                { max: 149, label: "none" },
+                { max: 9999, label: "AER" },
+              ],
+            },
+            {
+              id: "ms",
+              label: "Strength",
+              unit: "sessions/wk",
+              inputs: ["strength"],
+              coeffs: [1],
+              bands: [
+                { max: 0, label: "none" },
+                { max: 99, label: "MS" },
+              ],
+            },
           ],
           grid: [
-            [{ hr: 1.00, hrLow: 0.96, hrHigh: 1.04 }, { hr: 0.88, hrLow: 0.80, hrHigh: 0.97 }],
-            [{ hr: 0.80, hrLow: 0.78, hrHigh: 0.82 }, { hr: 0.72, hrLow: 0.53, hrHigh: 0.98 }],
+            [
+              { hr: 1.0, hrLow: 0.96, hrHigh: 1.04 },
+              { hr: 0.88, hrLow: 0.8, hrHigh: 0.97 },
+            ],
+            [
+              { hr: 0.8, hrLow: 0.78, hrHigh: 0.82 },
+              { hr: 0.72, hrLow: 0.53, hrHigh: 0.98 },
+            ],
           ],
           ratio: { axis: 1, referent: 0 },
         },
         cvd: {
           axes: [
-            { id: 'aer', label: 'Aerobic', unit: 'min/wk', inputs: ['cardio'], coeffs: [1], bands: [{ max: 149, label: 'none' }, { max: 9999, label: 'AER' }] },
-            { id: 'ms', label: 'Strength', unit: 'sessions/wk', inputs: ['strength'], coeffs: [1], bands: [{ max: 0, label: 'none' }, { max: 99, label: 'MS' }] },
+            {
+              id: "aer",
+              label: "Aerobic",
+              unit: "min/wk",
+              inputs: ["cardio"],
+              coeffs: [1],
+              bands: [
+                { max: 149, label: "none" },
+                { max: 9999, label: "AER" },
+              ],
+            },
+            {
+              id: "ms",
+              label: "Strength",
+              unit: "sessions/wk",
+              inputs: ["strength"],
+              coeffs: [1],
+              bands: [
+                { max: 0, label: "none" },
+                { max: 99, label: "MS" },
+              ],
+            },
           ],
           grid: [
-            [{ hr: 1.00, hrLow: 0.96, hrHigh: 1.04 }, { hr: 0.83, hrLow: 0.73, hrHigh: 0.93 }],
-            [{ hr: 0.79, hrLow: 0.76, hrHigh: 0.82 }, { hr: 0.54, hrLow: 0.41, hrHigh: 0.70 }],
+            [
+              { hr: 1.0, hrLow: 0.96, hrHigh: 1.04 },
+              { hr: 0.83, hrLow: 0.73, hrHigh: 0.93 },
+            ],
+            [
+              { hr: 0.79, hrLow: 0.76, hrHigh: 0.82 },
+              { hr: 0.54, hrLow: 0.41, hrHigh: 0.7 },
+            ],
           ],
           ratio: { axis: 1, referent: 0 },
         },
@@ -280,13 +402,13 @@ const jointModels = [
       // PA category — the PA-row main effect is owned by the Ekelund/Momma
       // clusters and would double-count if multiplied. The `sleep` slider's
       // marginal (Cappuccio 2010) is superseded for mortality only.
-      id: 'duncanCells',
-      title: 'PA × sleep cluster',
-      cluster: 'movement',
-      members: ['sleep'],
-      model: 'table',
-      evidence: 'low',
-      source: ['duncan2023'],
+      id: "duncanCells",
+      title: "Sleep cluster",
+      cluster: "movement",
+      members: ["sleep"],
+      model: "table",
+      evidence: "low",
+      source: ["duncan2023"],
       outputs: {
         mortality: {
           axes: [
@@ -298,25 +420,38 @@ const jointModels = [
             // cardio slider (the Ekelund PA axis does the same), so
             // measured fitness never double-counts. Returns the band index.
             {
-              id: 'paCategory', label: 'PA category',
+              id: "paCategory",
+              label: "PA category",
               fn: (v, r) => {
-                const cardio = (v.vo2maxOn ? 0 : r('cardio')) || 0;
-                const strength = r('strength') || 0;
-                const aer = cardio >= 150, msa = strength >= 2;
+                const cardio = (v.vo2maxOn ? 0 : r("cardio")) || 0;
+                const strength = r("strength") || 0;
+                const aer = cardio >= 150,
+                  msa = strength >= 2;
                 return aer && msa ? 3 : aer ? 2 : msa ? 1 : 0;
               },
               bands: [
-                { max: 0, label: 'Inactive' },
-                { max: 1, label: 'MSA only' },
-                { max: 2, label: 'AER only' },
-                { max: 3, label: 'Active' },
+                { max: 0, label: "Inactive" },
+                { max: 1, label: "MSA only" },
+                { max: 2, label: "AER only" },
+                { max: 3, label: "Active" },
               ],
             },
             // Sleep duration (h/day): Short ≤6.9, Rec ≤9.4, Long ≤11. The
             // 9.1–9.9 range is ambiguous in the study itself (its Long
             // boundary is ≥10 for 18–64 y and ≥9 for >64 y) — 9.5 maps
             // Long, disclosed.
-            { id: 'sleep', label: 'Sleep', unit: 'h/day', inputs: ['sleep'], coeffs: [1], bands: [{ max: 6.9, label: 'Short' }, { max: 9.4, label: 'Rec' }, { max: 11, label: 'Long' }] },
+            {
+              id: "sleep",
+              label: "Sleep",
+              unit: "h/day",
+              inputs: ["sleep"],
+              coeffs: [1],
+              bands: [
+                { max: 6.9, label: "Short" },
+                { max: 9.4, label: "Rec" },
+                { max: 11, label: "Long" },
+              ],
+            },
           ],
           // Rows = PA category in BAND order (Inactive, MSA only, AER only,
           // Active — note: NOT the paper's display order, which lists the
@@ -329,10 +464,26 @@ const jointModels = [
           // (Inactive, Rec) the total is 1.00 exactly — the average person
           // sleeps a reference duration, no calibration offset needed.
           grid: [
-            [{ hr: 1.59, hrLow: 1.43, hrHigh: 1.76 }, { hr: 1.68, hrLow: 1.53, hrHigh: 1.84 }, { hr: 2.20, hrLow: 1.99, hrHigh: 2.44 }],
-            [{ hr: 1.43, hrLow: 1.17, hrHigh: 1.76 }, { hr: 1.56, hrLow: 1.36, hrHigh: 1.80 }, { hr: 2.32, hrLow: 1.85, hrHigh: 2.91 }],
-            [{ hr: 1.28, hrLow: 1.14, hrHigh: 1.44 }, { hr: 1.21, hrLow: 1.09, hrHigh: 1.34 }, { hr: 1.54, hrLow: 1.34, hrHigh: 1.76 }],
-            [{ hr: 1.08, hrLow: 0.92, hrHigh: 1.26 }, { hr: 1.00, hrLow: 1.00, hrHigh: 1.00 }, { hr: 1.40, hrLow: 1.11, hrHigh: 1.77 }],
+            [
+              { hr: 1.59, hrLow: 1.43, hrHigh: 1.76 },
+              { hr: 1.68, hrLow: 1.53, hrHigh: 1.84 },
+              { hr: 2.2, hrLow: 1.99, hrHigh: 2.44 },
+            ],
+            [
+              { hr: 1.43, hrLow: 1.17, hrHigh: 1.76 },
+              { hr: 1.56, hrLow: 1.36, hrHigh: 1.8 },
+              { hr: 2.32, hrLow: 1.85, hrHigh: 2.91 },
+            ],
+            [
+              { hr: 1.28, hrLow: 1.14, hrHigh: 1.44 },
+              { hr: 1.21, hrLow: 1.09, hrHigh: 1.34 },
+              { hr: 1.54, hrLow: 1.34, hrHigh: 1.76 },
+            ],
+            [
+              { hr: 1.08, hrLow: 0.92, hrHigh: 1.26 },
+              { hr: 1.0, hrLow: 1.0, hrHigh: 1.0 },
+              { hr: 1.4, hrLow: 1.11, hrHigh: 1.77 },
+            ],
           ],
           ratio: { axis: 1, referent: 1 },
         },
@@ -353,13 +504,13 @@ const jointModels = [
       // reads derived BMI, or the measured body-fat slider when bodyFatOn;
       // the grid follows the axis mode (the BF quartile rows are a separate
       // published table — same study, different adiposity measure).
-      id: 'mayoCells',
-      title: 'PA × body weight cluster',
-      cluster: 'adiposity',
-      members: ['bmi', 'bodyFat'],
-      model: 'table',
-      evidence: 'high',
-      source: ['sanchezlastra2021'],
+      id: "mayoCells",
+      title: "Body composition cluster",
+      cluster: "adiposity",
+      members: ["bmi", "bodyFat"],
+      model: "table",
+      evidence: "high",
+      source: ["sanchezlastra2021"],
       calibrate: true,
       outputs: {
         mortality: {
@@ -374,7 +525,18 @@ const jointModels = [
             // NOT the paper's MET medians (UKB overreports; the two tables
             // must stay on the same PA scale). vo2maxOn retires the cardio
             // slider here automatically (engine axis rule, same as Ekelund).
-            { id: 'pa', label: 'PA', unit: 'MET-min/wk', inputs: ['cardio', 'steps'], coeffs: [4, 0.21], bands: [{ max: 150, label: 'G3' }, { max: 1800, label: 'G2' }, { max: Infinity, label: 'G1' }] },
+            {
+              id: "pa",
+              label: "PA",
+              unit: "MET-min/wk",
+              inputs: ["cardio", "steps"],
+              coeffs: [4, 0.21],
+              bands: [
+                { max: 150, label: "G3" },
+                { max: 1800, label: "G2" },
+                { max: Infinity, label: "G1" },
+              ],
+            },
             // Adiposity axis. BMI mode: the study's four BMI groups
             // (18.5–24.9 / 25–29.9 / 30–34.9 / ≥35); BMI <18.5 was EXCLUDED
             // from the study (illness-related weight loss), so underweight
@@ -387,17 +549,19 @@ const jointModels = [
             // (women), 19/27/33/39 (men). Returns the band INDEX (Duncan
             // paCategory pattern).
             {
-              id: 'adip', label: 'Adiposity',
+              id: "adip",
+              label: "Adiposity",
               fn: (v, r) => {
                 if (v.bodyFatOn) {
-                  const bf = r('bodyFat');
-                  if (typeof bf !== 'number' || !isFinite(bf)) return 0;
-                  const c = v.sex === 'female' ? [30, 37, 43, 49] : [19, 27, 33, 39];
+                  const bf = r("bodyFat");
+                  if (typeof bf !== "number" || !isFinite(bf)) return 0;
+                  const c =
+                    v.sex === "female" ? [30, 37, 43, 49] : [19, 27, 33, 39];
                   const idx = c.findIndex((x) => bf <= x);
                   return idx < 0 ? 3 : idx;
                 }
-                const bmi = r('bmi');
-                if (typeof bmi !== 'number' || !isFinite(bmi)) return 0;
+                const bmi = r("bmi");
+                if (typeof bmi !== "number" || !isFinite(bmi)) return 0;
                 if (bmi < 18.5) return 0;
                 if (bmi < 25) return 0;
                 if (bmi < 30) return 1;
@@ -405,10 +569,10 @@ const jointModels = [
                 return 3;
               },
               bands: [
-                { max: 0, label: 'Normal' },
-                { max: 1, label: 'Overweight' },
-                { max: 2, label: 'Obese I' },
-                { max: 3, label: 'Obese II+' },
+                { max: 0, label: "Normal" },
+                { max: 1, label: "Overweight" },
+                { max: 2, label: "Obese I" },
+                { max: 3, label: "Obese II+" },
               ],
             },
           ],
@@ -434,36 +598,81 @@ const jointModels = [
           // sigma; slight understatement, disclosed, Duncan precedent).
           grids: {
             bmi: [
-              [{ hr: 1.22, hrLow: 1.07, hrHigh: 1.38 }, { hr: 1.12, hrLow: 1.00, hrHigh: 1.24 }, { hr: 1.38, hrLow: 1.22, hrHigh: 1.56 }, { hr: 1.52, hrLow: 1.30, hrHigh: 1.78 }],
-              [{ hr: 1.07, hrLow: 0.96, hrHigh: 1.18 }, { hr: 1.02, hrLow: 0.93, hrHigh: 1.11 }, { hr: 1.09, hrLow: 0.97, hrHigh: 1.23 }, { hr: 1.43, hrLow: 1.21, hrHigh: 1.67 }],
-              [{ hr: 1.00, hrLow: 1.00, hrHigh: 1.00 }, { hr: 1.00, hrLow: 0.90, hrHigh: 1.10 }, { hr: 1.15, hrLow: 1.02, hrHigh: 1.29 }, { hr: 1.45, hrLow: 1.21, hrHigh: 1.73 }],
+              [
+                { hr: 1.22, hrLow: 1.07, hrHigh: 1.38 },
+                { hr: 1.12, hrLow: 1.0, hrHigh: 1.24 },
+                { hr: 1.38, hrLow: 1.22, hrHigh: 1.56 },
+                { hr: 1.52, hrLow: 1.3, hrHigh: 1.78 },
+              ],
+              [
+                { hr: 1.07, hrLow: 0.96, hrHigh: 1.18 },
+                { hr: 1.02, hrLow: 0.93, hrHigh: 1.11 },
+                { hr: 1.09, hrLow: 0.97, hrHigh: 1.23 },
+                { hr: 1.43, hrLow: 1.21, hrHigh: 1.67 },
+              ],
+              [
+                { hr: 1.0, hrLow: 1.0, hrHigh: 1.0 },
+                { hr: 1.0, hrLow: 0.9, hrHigh: 1.1 },
+                { hr: 1.15, hrLow: 1.02, hrHigh: 1.29 },
+                { hr: 1.45, hrLow: 1.21, hrHigh: 1.73 },
+              ],
             ],
             bodyFat: [
-              [{ hr: 1.11, hrLow: 0.96, hrHigh: 1.28 }, { hr: 1.13, hrLow: 1.01, hrHigh: 1.25 }, { hr: 1.38, hrLow: 1.22, hrHigh: 1.55 }, { hr: 1.54, hrLow: 1.33, hrHigh: 1.79 }],
-              [{ hr: 1.05, hrLow: 0.94, hrHigh: 1.16 }, { hr: 1.01, hrLow: 0.92, hrHigh: 1.11 }, { hr: 1.13, hrLow: 1.01, hrHigh: 1.26 }, { hr: 1.36, hrLow: 1.17, hrHigh: 1.59 }],
-              [{ hr: 1.00, hrLow: 1.00, hrHigh: 1.00 }, { hr: 1.02, hrLow: 0.93, hrHigh: 1.12 }, { hr: 1.12, hrLow: 0.99, hrHigh: 1.25 }, { hr: 1.24, hrLow: 1.04, hrHigh: 1.49 }],
+              [
+                { hr: 1.11, hrLow: 0.96, hrHigh: 1.28 },
+                { hr: 1.13, hrLow: 1.01, hrHigh: 1.25 },
+                { hr: 1.38, hrLow: 1.22, hrHigh: 1.55 },
+                { hr: 1.54, hrLow: 1.33, hrHigh: 1.79 },
+              ],
+              [
+                { hr: 1.05, hrLow: 0.94, hrHigh: 1.16 },
+                { hr: 1.01, hrLow: 0.92, hrHigh: 1.11 },
+                { hr: 1.13, hrLow: 1.01, hrHigh: 1.26 },
+                { hr: 1.36, hrLow: 1.17, hrHigh: 1.59 },
+              ],
+              [
+                { hr: 1.0, hrLow: 1.0, hrHigh: 1.0 },
+                { hr: 1.02, hrLow: 0.93, hrHigh: 1.12 },
+                { hr: 1.12, hrLow: 0.99, hrHigh: 1.25 },
+                { hr: 1.24, hrLow: 1.04, hrHigh: 1.49 },
+              ],
             ],
           },
-          gridForAxis: function (r, v) { return this.grids[v.bodyFatOn ? 'bodyFat' : 'bmi']; },
+          gridForAxis: function (r, v) {
+            return this.grids[v.bodyFatOn ? "bodyFat" : "bmi"];
+          },
           ratio: { axis: 1, referent: 0 },
         },
         cvd: {
           // Same axis order as mortality: axis 0 = PA (grid ROWS), axis 1 =
           // adiposity (grid COLUMNS; ratio referent = normal col 0).
           axes: [
-            { id: 'pa', label: 'PA', unit: 'MET-min/wk', inputs: ['cardio', 'steps'], coeffs: [4, 0.21], bands: [{ max: 150, label: 'G3' }, { max: 1800, label: 'G2' }, { max: Infinity, label: 'G1' }] },
             {
-              id: 'adip', label: 'Adiposity',
+              id: "pa",
+              label: "PA",
+              unit: "MET-min/wk",
+              inputs: ["cardio", "steps"],
+              coeffs: [4, 0.21],
+              bands: [
+                { max: 150, label: "G3" },
+                { max: 1800, label: "G2" },
+                { max: Infinity, label: "G1" },
+              ],
+            },
+            {
+              id: "adip",
+              label: "Adiposity",
               fn: (v, r) => {
                 if (v.bodyFatOn) {
-                  const bf = r('bodyFat');
-                  if (typeof bf !== 'number' || !isFinite(bf)) return 0;
-                  const c = v.sex === 'female' ? [30, 37, 43, 49] : [19, 27, 33, 39];
+                  const bf = r("bodyFat");
+                  if (typeof bf !== "number" || !isFinite(bf)) return 0;
+                  const c =
+                    v.sex === "female" ? [30, 37, 43, 49] : [19, 27, 33, 39];
                   const idx = c.findIndex((x) => bf <= x);
                   return idx < 0 ? 3 : idx;
                 }
-                const bmi = r('bmi');
-                if (typeof bmi !== 'number' || !isFinite(bmi)) return 0;
+                const bmi = r("bmi");
+                if (typeof bmi !== "number" || !isFinite(bmi)) return 0;
                 if (bmi < 18.5) return 0;
                 if (bmi < 25) return 0;
                 if (bmi < 30) return 1;
@@ -471,10 +680,10 @@ const jointModels = [
                 return 3;
               },
               bands: [
-                { max: 0, label: 'Normal' },
-                { max: 1, label: 'Overweight' },
-                { max: 2, label: 'Obese I' },
-                { max: 3, label: 'Obese II+' },
+                { max: 0, label: "Normal" },
+                { max: 1, label: "Overweight" },
+                { max: 2, label: "Obese I" },
+                { max: 3, label: "Obese II+" },
               ],
             },
           ],
@@ -487,36 +696,81 @@ const jointModels = [
           // anchors the table).
           grids: {
             bmi: [
-              [{ hr: 1.31, hrLow: 0.97, hrHigh: 1.78 }, { hr: 1.10, hrLow: 0.85, hrHigh: 1.42 }, { hr: 1.71, hrLow: 1.30, hrHigh: 2.24 }, { hr: 1.55, hrLow: 1.08, hrHigh: 2.23 }],
-              [{ hr: 0.89, hrLow: 0.68, hrHigh: 1.15 }, { hr: 0.99, hrLow: 0.79, hrHigh: 1.23 }, { hr: 1.12, hrLow: 0.86, hrHigh: 1.48 }, { hr: 1.99, hrLow: 1.44, hrHigh: 2.76 }],
-              [{ hr: 1.00, hrLow: 1.00, hrHigh: 1.00 }, { hr: 1.03, hrLow: 0.83, hrHigh: 1.29 }, { hr: 1.15, hrLow: 0.87, hrHigh: 1.51 }, { hr: 1.37, hrLow: 0.90, hrHigh: 2.06 }],
+              [
+                { hr: 1.31, hrLow: 0.97, hrHigh: 1.78 },
+                { hr: 1.1, hrLow: 0.85, hrHigh: 1.42 },
+                { hr: 1.71, hrLow: 1.3, hrHigh: 2.24 },
+                { hr: 1.55, hrLow: 1.08, hrHigh: 2.23 },
+              ],
+              [
+                { hr: 0.89, hrLow: 0.68, hrHigh: 1.15 },
+                { hr: 0.99, hrLow: 0.79, hrHigh: 1.23 },
+                { hr: 1.12, hrLow: 0.86, hrHigh: 1.48 },
+                { hr: 1.99, hrLow: 1.44, hrHigh: 2.76 },
+              ],
+              [
+                { hr: 1.0, hrLow: 1.0, hrHigh: 1.0 },
+                { hr: 1.03, hrLow: 0.83, hrHigh: 1.29 },
+                { hr: 1.15, hrLow: 0.87, hrHigh: 1.51 },
+                { hr: 1.37, hrLow: 0.9, hrHigh: 2.06 },
+              ],
             ],
             bodyFat: [
-              [{ hr: 1.20, hrLow: 0.85, hrHigh: 1.68 }, { hr: 1.24, hrLow: 0.96, hrHigh: 1.59 }, { hr: 1.30, hrLow: 0.97, hrHigh: 1.72 }, { hr: 1.58, hrLow: 1.13, hrHigh: 2.21 }],
-              [{ hr: 1.00, hrLow: 0.77, hrHigh: 1.30 }, { hr: 0.88, hrLow: 0.70, hrHigh: 1.10 }, { hr: 1.12, hrLow: 0.86, hrHigh: 1.45 }, { hr: 1.71, hrLow: 1.24, hrHigh: 2.36 }],
-              [{ hr: 1.00, hrLow: 1.00, hrHigh: 1.00 }, { hr: 1.03, hrLow: 0.83, hrHigh: 1.29 }, { hr: 1.01, hrLow: 0.76, hrHigh: 1.34 }, { hr: 1.20, hrLow: 0.80, hrHigh: 1.81 }],
+              [
+                { hr: 1.2, hrLow: 0.85, hrHigh: 1.68 },
+                { hr: 1.24, hrLow: 0.96, hrHigh: 1.59 },
+                { hr: 1.3, hrLow: 0.97, hrHigh: 1.72 },
+                { hr: 1.58, hrLow: 1.13, hrHigh: 2.21 },
+              ],
+              [
+                { hr: 1.0, hrLow: 0.77, hrHigh: 1.3 },
+                { hr: 0.88, hrLow: 0.7, hrHigh: 1.1 },
+                { hr: 1.12, hrLow: 0.86, hrHigh: 1.45 },
+                { hr: 1.71, hrLow: 1.24, hrHigh: 2.36 },
+              ],
+              [
+                { hr: 1.0, hrLow: 1.0, hrHigh: 1.0 },
+                { hr: 1.03, hrLow: 0.83, hrHigh: 1.29 },
+                { hr: 1.01, hrLow: 0.76, hrHigh: 1.34 },
+                { hr: 1.2, hrLow: 0.8, hrHigh: 1.81 },
+              ],
             ],
           },
-          gridForAxis: function (r, v) { return this.grids[v.bodyFatOn ? 'bodyFat' : 'bmi']; },
+          gridForAxis: function (r, v) {
+            return this.grids[v.bodyFatOn ? "bodyFat" : "bmi"];
+          },
           ratio: { axis: 1, referent: 0 },
         },
         cancer: {
           // Same axis order as mortality: axis 0 = PA (grid ROWS), axis 1 =
           // adiposity (grid COLUMNS; ratio referent = normal col 0).
           axes: [
-            { id: 'pa', label: 'PA', unit: 'MET-min/wk', inputs: ['cardio', 'steps'], coeffs: [4, 0.21], bands: [{ max: 150, label: 'G3' }, { max: 1800, label: 'G2' }, { max: Infinity, label: 'G1' }] },
             {
-              id: 'adip', label: 'Adiposity',
+              id: "pa",
+              label: "PA",
+              unit: "MET-min/wk",
+              inputs: ["cardio", "steps"],
+              coeffs: [4, 0.21],
+              bands: [
+                { max: 150, label: "G3" },
+                { max: 1800, label: "G2" },
+                { max: Infinity, label: "G1" },
+              ],
+            },
+            {
+              id: "adip",
+              label: "Adiposity",
               fn: (v, r) => {
                 if (v.bodyFatOn) {
-                  const bf = r('bodyFat');
-                  if (typeof bf !== 'number' || !isFinite(bf)) return 0;
-                  const c = v.sex === 'female' ? [30, 37, 43, 49] : [19, 27, 33, 39];
+                  const bf = r("bodyFat");
+                  if (typeof bf !== "number" || !isFinite(bf)) return 0;
+                  const c =
+                    v.sex === "female" ? [30, 37, 43, 49] : [19, 27, 33, 39];
                   const idx = c.findIndex((x) => bf <= x);
                   return idx < 0 ? 3 : idx;
                 }
-                const bmi = r('bmi');
-                if (typeof bmi !== 'number' || !isFinite(bmi)) return 0;
+                const bmi = r("bmi");
+                if (typeof bmi !== "number" || !isFinite(bmi)) return 0;
                 if (bmi < 18.5) return 0;
                 if (bmi < 25) return 0;
                 if (bmi < 30) return 1;
@@ -524,10 +778,10 @@ const jointModels = [
                 return 3;
               },
               bands: [
-                { max: 0, label: 'Normal' },
-                { max: 1, label: 'Overweight' },
-                { max: 2, label: 'Obese I' },
-                { max: 3, label: 'Obese II+' },
+                { max: 0, label: "Normal" },
+                { max: 1, label: "Overweight" },
+                { max: 2, label: "Obese I" },
+                { max: 3, label: "Obese II+" },
               ],
             },
           ],
@@ -540,25 +794,57 @@ const jointModels = [
           // no-data-free product).
           grids: {
             bmi: [
-              [{ hr: 1.12, hrLow: 0.94, hrHigh: 1.32 }, { hr: 1.20, hrLow: 1.05, hrHigh: 1.38 }, { hr: 1.30, hrLow: 1.10, hrHigh: 1.54 }, { hr: 1.48, hrLow: 1.19, hrHigh: 1.84 }],
-              [{ hr: 1.10, hrLow: 0.97, hrHigh: 1.24 }, { hr: 1.09, hrLow: 0.97, hrHigh: 1.22 }, { hr: 1.21, hrLow: 1.04, hrHigh: 1.40 }, { hr: 1.30, hrLow: 1.05, hrHigh: 1.63 }],
-              [{ hr: 1.00, hrLow: 1.00, hrHigh: 1.00 }, { hr: 1.07, hrLow: 0.95, hrHigh: 1.20 }, { hr: 1.29, hrLow: 1.11, hrHigh: 1.49 }, { hr: 1.57, hrLow: 1.25, hrHigh: 1.97 }],
+              [
+                { hr: 1.12, hrLow: 0.94, hrHigh: 1.32 },
+                { hr: 1.2, hrLow: 1.05, hrHigh: 1.38 },
+                { hr: 1.3, hrLow: 1.1, hrHigh: 1.54 },
+                { hr: 1.48, hrLow: 1.19, hrHigh: 1.84 },
+              ],
+              [
+                { hr: 1.1, hrLow: 0.97, hrHigh: 1.24 },
+                { hr: 1.09, hrLow: 0.97, hrHigh: 1.22 },
+                { hr: 1.21, hrLow: 1.04, hrHigh: 1.4 },
+                { hr: 1.3, hrLow: 1.05, hrHigh: 1.63 },
+              ],
+              [
+                { hr: 1.0, hrLow: 1.0, hrHigh: 1.0 },
+                { hr: 1.07, hrLow: 0.95, hrHigh: 1.2 },
+                { hr: 1.29, hrLow: 1.11, hrHigh: 1.49 },
+                { hr: 1.57, hrLow: 1.25, hrHigh: 1.97 },
+              ],
             ],
             bodyFat: [
-              [{ hr: 1.01, hrLow: 0.84, hrHigh: 1.21 }, { hr: 1.13, hrLow: 0.99, hrHigh: 1.30 }, { hr: 1.43, hrLow: 1.23, hrHigh: 1.68 }, { hr: 1.45, hrLow: 1.18, hrHigh: 1.78 }],
-              [{ hr: 1.03, hrLow: 0.91, hrHigh: 1.18 }, { hr: 1.10, hrLow: 0.98, hrHigh: 1.23 }, { hr: 1.21, hrLow: 1.04, hrHigh: 1.39 }, { hr: 1.25, hrLow: 1.02, hrHigh: 1.54 }],
-              [{ hr: 1.00, hrLow: 1.00, hrHigh: 1.00 }, { hr: 1.07, hrLow: 0.95, hrHigh: 1.20 }, { hr: 1.27, hrLow: 1.09, hrHigh: 1.47 }, { hr: 1.31, hrLow: 1.04, hrHigh: 1.65 }],
+              [
+                { hr: 1.01, hrLow: 0.84, hrHigh: 1.21 },
+                { hr: 1.13, hrLow: 0.99, hrHigh: 1.3 },
+                { hr: 1.43, hrLow: 1.23, hrHigh: 1.68 },
+                { hr: 1.45, hrLow: 1.18, hrHigh: 1.78 },
+              ],
+              [
+                { hr: 1.03, hrLow: 0.91, hrHigh: 1.18 },
+                { hr: 1.1, hrLow: 0.98, hrHigh: 1.23 },
+                { hr: 1.21, hrLow: 1.04, hrHigh: 1.39 },
+                { hr: 1.25, hrLow: 1.02, hrHigh: 1.54 },
+              ],
+              [
+                { hr: 1.0, hrLow: 1.0, hrHigh: 1.0 },
+                { hr: 1.07, hrLow: 0.95, hrHigh: 1.2 },
+                { hr: 1.27, hrLow: 1.09, hrHigh: 1.47 },
+                { hr: 1.31, hrLow: 1.04, hrHigh: 1.65 },
+              ],
             ],
           },
-          gridForAxis: function (r, v) { return this.grids[v.bodyFatOn ? 'bodyFat' : 'bmi']; },
+          gridForAxis: function (r, v) {
+            return this.grids[v.bodyFatOn ? "bodyFat" : "bmi"];
+          },
           ratio: { axis: 1, referent: 0 },
         },
       },
       note: "Sanchez-Lastra 2021 (Mayo Clin Proc 96:105–19, UK Biobank n=295,917, 6,684 deaths): joint PA×adiposity tables (Model 3). RATIO MODE: total = cell(PA, adiposity) / cell(PA, normal) — the PA-row main effect divides away because the movement cluster's Ekelund PA axis owns PA on mortality (and the cardio+steps marginals on cancer/CVD, where Ekelund has no coverage); what survives is the published PA×adiposity INTERACTION (high PA attenuates high-adiposity risk but does not eliminate it; at BMI ≥35 no attenuation: G1 1.45 vs G3 1.52). RANK-PRESERVING PA AXIS (disclosed): the paper's G1/G2/G3 are UK Biobank self-reported MET-min/wk quintiles (medians ≈2,800–3,700 / ≈925–2,230 / ≈340–490) — we do NOT reuse those medians; the axis maps cardio+steps onto the Ekelund quartile cutoffs (G3 ≤150 / G2 ≤1800 / G1 >1800 MET-min/wk) so both tables stay on the same PA scale. UKB overreports PA, so a given slider value lands in a higher activity group than the paper's median would suggest. `calibrate: true` (Ekelund anchor rule): at defaults (G2, overweight) the ratio reads 1.02/1.07 = 0.9533, the members' marginal product is the bmi marginal ≈1.20 (bodyFat gated off) — ~26% off, so a constant log-space offset anchors the cluster total to the members' product at defaults (it cancels in the page's evaluate() normalization anyway). OVERWEIGHT-PARADOX ARTIFACT (disclose, never 'protect'): the normal-weight cells (G3 1.22, G2 1.07) are elevated by reverse causality + smoking; the never-smoker restriction (supp Table 6, n=168,654) attenuates to NS — so the ratio can read <1 for overweight at low PA (G3×overweight 1.12/1.22 = 0.92), a source artifact, not a protective claim. UNDERWEIGHT: BMI <18.5 was EXCLUDED from the study, so underweight maps into the normal-weight row (the Di Angelantonio left arm is lost — disclosed, finding). BODY-FAT MODE: the BF rows are the study's sex-specific distribution-matched quartiles; NO % cutoffs are published, so the axis uses our disclosed translation via the Deurenberg 1991 equation at the UK Biobank mean age (56 y): BF% ≈ 30/37/43/49 (women), 19/27/33/39 (men) at BMI 18.5/25/30/35 — our translation, not the paper's. CVD and cancer tables are Fine–Gray COMPETING-RISK subdistribution HRs (mortality = Cox); the CVD 0.89 normal-weight-G2 anomaly is real (sparse deaths, n=128 in ref cell) and transcribed as-is. No significant multiplicative interactions in the study (P>0.18) — cells used directly, NO interpolation (discrete study categories). Diet pattern IS adjusted in Model 3 → ρ(mayoCells, dietScore) ≈ 0, no new overlap pair. Referent cell CI: not published (1.00 used as-is — the ratio's CI adds only the numerator's sigma; slight understatement, Duncan precedent).",
     },
-];
+  ];
 
-
-  if (typeof module !== 'undefined' && module.exports) module.exports = jointModels;
+  if (typeof module !== "undefined" && module.exports)
+    module.exports = jointModels;
   if (root) root.HEALTH_JOINT_MODELS = jointModels;
-})(typeof self !== 'undefined' ? self : globalThis);
+})(typeof self !== "undefined" ? self : globalThis);

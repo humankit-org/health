@@ -69,18 +69,29 @@
 
 (function (root, factory) {
   const engine = factory();
-  if (typeof module !== 'undefined' && module.exports) module.exports = engine;
+  if (typeof module !== "undefined" && module.exports) module.exports = engine;
   root.HEALTH_ENGINE = engine;
-})(typeof self !== 'undefined' ? self : globalThis, function () {
-  'use strict';
+})(typeof self !== "undefined" ? self : globalThis, function () {
+  "use strict";
 
   // The conflation schema/API lives in js/schema.js (browser: the <script>
   // tag before this file sets globalThis.HEALTH_SCHEMA; node: require). We
   // destructure the SAME objects schema.js exports, so the output-id lists,
   // grouping walk and display helpers can never drift from the pages that
   // also read them.
-  const schema = (typeof module !== 'undefined' && module.exports) ? require('./schema.js') : globalThis.HEALTH_SCHEMA;
-  const { HR_OUTPUTS, POINTS_OUTPUTS, OUTPUTS, conflationGroups, shortLabel, esc, displayName } = schema;
+  const schema =
+    typeof module !== "undefined" && module.exports
+      ? require("./schema.js")
+      : globalThis.HEALTH_SCHEMA;
+  const {
+    HR_OUTPUTS,
+    POINTS_OUTPUTS,
+    OUTPUTS,
+    conflationGroups,
+    shortLabel,
+    esc,
+    displayName,
+  } = schema;
 
   // Gompertz slope: adult mortality hazard doubles every mrrtYears.
   function alpha(model) {
@@ -100,12 +111,15 @@
   // Evaluate one effect against one input value -> { hr, hrLow, hrHigh } | { points }
   function evalEffect(effect, value) {
     switch (effect.type) {
-      case 'steps': {
+      case "steps": {
         const step = effect.steps.find((s) => value <= s.max);
-        if (!step) throw new Error('steps effect has no matching step for value ' + value);
+        if (!step)
+          throw new Error(
+            "steps effect has no matching step for value " + value,
+          );
         return pick(step);
       }
-      case 'perUnit': {
+      case "perUnit": {
         const lo = effect.minDose !== undefined ? effect.minDose : 0;
         const hi = effect.capAt !== undefined ? effect.capAt : Infinity;
         const ref = effect.ref !== undefined ? effect.ref : 0;
@@ -116,12 +130,13 @@
           hrHigh: Math.pow(effect.hrHigh, doses),
         };
       }
-      case 'byOption': {
+      case "byOption": {
         const entry = effect.byOption[value];
-        if (!entry) throw new Error('byOption effect missing option "' + value + '"');
+        if (!entry)
+          throw new Error('byOption effect missing option "' + value + '"');
         return pick(entry);
       }
-      case 'toggle': {
+      case "toggle": {
         const r = {};
         if (effect.hr !== undefined) {
           r.hr = value ? effect.hr : 1;
@@ -132,7 +147,7 @@
         return r;
       }
       default:
-        throw new Error('unknown effect type: ' + effect.type);
+        throw new Error("unknown effect type: " + effect.type);
     }
   }
 
@@ -171,7 +186,9 @@
    */
   function widenBound(center, bound, w) {
     if (center <= 0 || bound <= 0) return bound;
-    return Math.exp(Math.log(center) + (Math.log(bound) - Math.log(center)) * w);
+    return Math.exp(
+      Math.log(center) + (Math.log(bound) - Math.log(center)) * w,
+    );
   }
 
   /* ------------------------------ Cluster dispatch (Phase 2) ------------------------------
@@ -213,10 +230,19 @@
       const id = axis.inputs[i];
       const input = byId.find((x) => x.id === id);
       if (input && input.gatedBy && !values[input.gatedBy]) continue;
-      if (input && input.effects && input.effects.some((e) => e.output === output && e.supersededBy && values[e.supersededBy])) continue;
+      if (
+        input &&
+        input.effects &&
+        input.effects.some(
+          (e) =>
+            e.output === output && e.supersededBy && values[e.supersededBy],
+        )
+      )
+        continue;
       const x = resolveValue(id);
-      if (typeof x !== 'number' || !isFinite(x)) continue;
-      v += (axis.coeffs && axis.coeffs[i] !== undefined ? axis.coeffs[i] : 1) * x;
+      if (typeof x !== "number" || !isFinite(x)) continue;
+      v +=
+        (axis.coeffs && axis.coeffs[i] !== undefined ? axis.coeffs[i] : 1) * x;
     }
     return v;
   }
@@ -231,7 +257,8 @@
   // selector must read the same gates as the axis fn that picked the mode,
   // so the grid always matches the axis bands.
   function gridForLookup(lookup, resolveValue, values) {
-    if (typeof lookup.gridForAxis === 'function') return lookup.gridForAxis(resolveValue, values);
+    if (typeof lookup.gridForAxis === "function")
+      return lookup.gridForAxis(resolveValue, values);
     return lookup.grid;
   }
 
@@ -244,17 +271,27 @@
     const grid = gridForLookup(lookup, resolveValue, values);
     if (!grid) return null;
     const axes = lookup.axes || [];
-    const axisVals = axes.map((ax) => axisValue(ax, resolveValue, values, model, output));
+    const axisVals = axes.map((ax) =>
+      axisValue(ax, resolveValue, values, model, output),
+    );
     const indices = axes.map((ax, i) => {
       const idx = bandIndex(ax.bands, axisVals[i]);
       return idx < 0 ? Math.max(0, ax.bands.length - 1) : idx;
     });
     let out;
     if (lookup.interpolate && axes.length === 2) {
-      const a0 = axes[0], a1 = axes[1];
-      const i0 = indices[0], i1 = indices[1];
-      const has0 = i0 > 0 && axisVals[0] <= a0.bands[i0].max && a0.bands[i0].max > a0.bands[i0 - 1].max;
-      const has1 = i1 > 0 && axisVals[1] <= a1.bands[i1].max && a1.bands[i1].max > a1.bands[i1 - 1].max;
+      const a0 = axes[0],
+        a1 = axes[1];
+      const i0 = indices[0],
+        i1 = indices[1];
+      const has0 =
+        i0 > 0 &&
+        axisVals[0] <= a0.bands[i0].max &&
+        a0.bands[i0].max > a0.bands[i0 - 1].max;
+      const has1 =
+        i1 > 0 &&
+        axisVals[1] <= a1.bands[i1].max &&
+        a1.bands[i1].max > a1.bands[i1 - 1].max;
       const d0 = has0 ? a0.bands[i0].max - a0.bands[i0 - 1].max : 0;
       const d1 = has1 ? a1.bands[i1].max - a1.bands[i1 - 1].max : 0;
       const t0 = has0 ? (axisVals[0] - a0.bands[i0 - 1].max) / d0 : 0;
@@ -266,14 +303,33 @@
         const e10 = indexGrid(grid, [r0 + (has0 ? 1 : 0), c0]);
         const e01 = indexGrid(grid, [r0, c0 + (has1 ? 1 : 0)]);
         const e11 = indexGrid(grid, [r0 + (has0 ? 1 : 0), c0 + (has1 ? 1 : 0)]);
-        if (!e00 || !e10 || !e01 || !e11 || e00[f] == null || e10[f] == null || e01[f] == null || e11[f] == null) return null;
-        return lerpLog(lerpLog(e00[f], e10[f], t0), lerpLog(e01[f], e11[f], t0), t1);
+        if (
+          !e00 ||
+          !e10 ||
+          !e01 ||
+          !e11 ||
+          e00[f] == null ||
+          e10[f] == null ||
+          e01[f] == null ||
+          e11[f] == null
+        )
+          return null;
+        return lerpLog(
+          lerpLog(e00[f], e10[f], t0),
+          lerpLog(e01[f], e11[f], t0),
+          t1,
+        );
       };
-      const hr = field('hr');
-      const hrLow = field('hrLow');
-      const hrHigh = field('hrHigh');
+      const hr = field("hr");
+      const hrLow = field("hrLow");
+      const hrHigh = field("hrHigh");
       if (hr === null) return null;
-      out = { hr, hrLow: hrLow === null ? hr : hrLow, hrHigh: hrHigh === null ? hr : hrHigh, axisValues: axisVals };
+      out = {
+        hr,
+        hrLow: hrLow === null ? hr : hrLow,
+        hrHigh: hrHigh === null ? hr : hrHigh,
+        axisValues: axisVals,
+      };
     } else {
       const cell = indexGrid(grid, indices);
       if (!cell || cell.hr === undefined) return null;
@@ -303,14 +359,22 @@
     denIdx[r.axis] = r.referent;
     const den = indexGrid(grid, denIdx);
     if (!den || den.hr === undefined) return num;
-    const sigma = (e) => (e.hrLow !== undefined && e.hrHigh !== undefined
-      ? (Math.log(e.hrHigh) - Math.log(e.hrLow)) / (2 * 1.96)
-      : null);
-    const sn = sigma(num), sd = sigma(den);
+    const sigma = (e) =>
+      e.hrLow !== undefined && e.hrHigh !== undefined
+        ? (Math.log(e.hrHigh) - Math.log(e.hrLow)) / (2 * 1.96)
+        : null;
+    const sn = sigma(num),
+      sd = sigma(den);
     const hr = num.hr / den.hr;
-    if (sn === null || sd === null) return { hr, hrLow: hr, hrHigh: hr, axisValues: num.axisValues };
+    if (sn === null || sd === null)
+      return { hr, hrLow: hr, hrHigh: hr, axisValues: num.axisValues };
     const s = Math.sqrt(sn * sn + sd * sd);
-    return { hr, hrLow: hr * Math.exp(-1.96 * s), hrHigh: hr * Math.exp(1.96 * s), axisValues: num.axisValues };
+    return {
+      hr,
+      hrLow: hr * Math.exp(-1.96 * s),
+      hrHigh: hr * Math.exp(1.96 * s),
+      axisValues: num.axisValues,
+    };
   }
 
   // 'score' lookup: weighted per-input fractions -> gradient step. Each
@@ -323,8 +387,9 @@
     const credit = {};
     for (const c of lookup.components || []) {
       let v = resolveValue(c.input);
-      if (c.valueOf && v !== undefined && c.valueOf[v] !== undefined) v = c.valueOf[v];
-      if (typeof v !== 'number' || !isFinite(v)) continue;
+      if (c.valueOf && v !== undefined && c.valueOf[v] !== undefined)
+        v = c.valueOf[v];
+      if (typeof v !== "number" || !isFinite(v)) continue;
       const fraction = c.max > 0 ? clamp(v, 0, c.max) / c.max : 0;
       const weight = c.weight !== undefined ? c.weight : 1;
       score += weight * fraction;
@@ -336,7 +401,8 @@
       hr: step.hr,
       hrLow: step.hrLow !== undefined ? step.hrLow : step.hr,
       hrHigh: step.hrHigh !== undefined ? step.hrHigh : step.hr,
-      score, credit,
+      score,
+      credit,
     };
   }
 
@@ -352,7 +418,8 @@
   // (Momma). Offsets depend only on the model, so they are cached.
   const calibrateCache = new Map();
   function calibrateOffsets(model) {
-    if (!model.jointModels || !model.jointModels.some((jm) => jm.calibrate)) return null;
+    if (!model.jointModels || !model.jointModels.some((jm) => jm.calibrate))
+      return null;
     if (calibrateCache.has(model)) return calibrateCache.get(model);
     const fx = evalEffects(model, {}).fx;
     const resolveDefault = makeResolver(model, {});
@@ -370,14 +437,17 @@
         for (const m of mine) {
           const e = fx[m] && fx[m][output];
           if (e && e.logHr !== undefined) membersLog += e.logHr;
-          else if (m === 'bmi' && model.bmi) {
+          else if (m === "bmi" && model.bmi) {
             // Derived member (3.3): its marginal at DEFAULTS. bodyFat is
             // gated off on the defaults profile, so the bmi marginal IS the
             // whole members' product there (and for cancer there is no bmi
             // marginal — product 1.0).
-            const steps = output === 'mortality'
-              ? model.bmi.steps
-              : (output === 'cvd' && model.bmi.cvd ? model.bmi.cvd.steps : null);
+            const steps =
+              output === "mortality"
+                ? model.bmi.steps
+                : output === "cvd" && model.bmi.cvd
+                  ? model.bmi.cvd.steps
+                  : null;
             if (steps) {
               const s = lookupSteps(steps, computeBmi(defaults(model)));
               if (s) membersLog += Math.log(s.hr);
@@ -397,29 +467,48 @@
   function shifted(t, offset) {
     if (!offset) return t;
     const k = Math.exp(offset);
-    return { hr: t.hr * k, hrLow: t.hrLow * k, hrHigh: t.hrHigh * k, score: t.score, credit: t.credit, axisValues: t.axisValues };
+    return {
+      hr: t.hr * k,
+      hrLow: t.hrLow * k,
+      hrHigh: t.hrHigh * k,
+      score: t.score,
+      credit: t.credit,
+      axisValues: t.axisValues,
+    };
   }
 
   // One joint model's total for one HR output; null when the model has no
   // coverage for that output (caller falls back to the marginal product).
   // A top-level `lookup` alone is shorthand for `outputs: { mortality: lookup }`.
   function clusterTotalFor(jm, output, resolveValue, values, model) {
-    const lookup = jm.outputs ? jm.outputs[output] : (output === 'mortality' ? jm.lookup : null);
+    const lookup = jm.outputs
+      ? jm.outputs[output]
+      : output === "mortality"
+        ? jm.lookup
+        : null;
     if (!lookup) return null;
-    return jm.model === 'score' ? scoreTotal(jm, lookup, resolveValue) : gridTotal(jm, lookup, resolveValue, values, model, output);
+    return jm.model === "score"
+      ? scoreTotal(jm, lookup, resolveValue)
+      : gridTotal(jm, lookup, resolveValue, values, model, output);
   }
 
   function makeResolver(model, values) {
     const defaultById = {};
     for (const input of model.inputs) defaultById[input.id] = input.default;
     return (id) => {
-      if (id === 'bmi') {
+      if (id === "bmi") {
         // Derived input (3.3): joint-model axes may read it on ANY profile,
         // including the calibration/average profiles that evaluate with {}
         // — fall back to the default height/weight when the profile does
         // not carry them.
-        const h = values.heightCm !== undefined ? values.heightCm : defaultById.heightCm;
-        const w = values.weightKg !== undefined ? values.weightKg : defaultById.weightKg;
+        const h =
+          values.heightCm !== undefined
+            ? values.heightCm
+            : defaultById.heightCm;
+        const w =
+          values.weightKg !== undefined
+            ? values.weightKg
+            : defaultById.weightKg;
         return computeBmi({ heightCm: h, weightKg: w });
       }
       return values[id] !== undefined ? values[id] : defaultById[id];
@@ -444,18 +533,24 @@
     const fx = {};
     const contributions = {};
     for (const o of OUTPUTS) contributions[o] = [];
-    const widen = model.constants.uncertaintyWiden || { high: 1, moderate: 1, low: 1 };
+    const widen = model.constants.uncertaintyWiden || {
+      high: 1,
+      moderate: 1,
+      low: 1,
+    };
     const isOn = (key) => !!values[key];
     const superseded = (flag) => flag && isOn(flag);
     for (const input of model.inputs) {
       if (input.gatedBy && !isOn(input.gatedBy)) continue; // advanced inputs only count when enabled
-      const value = values[input.id] !== undefined ? values[input.id] : input.default;
+      const value =
+        values[input.id] !== undefined ? values[input.id] : input.default;
       const perInput = {};
       for (const effect of input.effects) {
         if (superseded(effect.supersededBy)) continue; // e.g. measured VO2max replaces reported cardio
         const r = evalEffect(effect, value);
         const rd = evalEffect(effect, input.default); // effect at the average value
-        const w = widen[effect.evidence] !== undefined ? widen[effect.evidence] : 1;
+        const w =
+          widen[effect.evidence] !== undefined ? widen[effect.evidence] : 1;
         const record = {
           inputId: input.id,
           label: input.label,
@@ -465,9 +560,14 @@
           note: effect.note,
           ...r,
         };
-        const out = perInput[effect.output] || (perInput[effect.output] = {
-          id: input.id, record, rdHr: rd.hr !== undefined ? rd.hr : undefined, rdPoints: rd.points !== undefined ? rd.points : 0,
-        });
+        const out =
+          perInput[effect.output] ||
+          (perInput[effect.output] = {
+            id: input.id,
+            record,
+            rdHr: rd.hr !== undefined ? rd.hr : undefined,
+            rdPoints: rd.points !== undefined ? rd.points : 0,
+          });
         if (r.hr !== undefined) {
           out.hr = r.hr;
           out.logHr = Math.log(r.hr);
@@ -527,7 +627,11 @@
   const _jmDefaultCache = new WeakMap();
   function computeJmTotalsCore(model, values) {
     const resolveValue = makeResolver(model, values);
-    const widen = model.constants.uncertaintyWiden || { high: 1, moderate: 1, low: 1 };
+    const widen = model.constants.uncertaintyWiden || {
+      high: 1,
+      moderate: 1,
+      low: 1,
+    };
     const offsets = calibrateOffsets(model);
     const jmTotals = new Map();
     for (const jm of model.jointModels || []) {
@@ -540,7 +644,9 @@
         const w = widen[jm.evidence] !== undefined ? widen[jm.evidence] : 1;
         perOutput[output] = {
           id: jm.id,
-          hr: c.hr, hrLow: c.hrLow, hrHigh: c.hrHigh,
+          hr: c.hr,
+          hrLow: c.hrLow,
+          hrHigh: c.hrHigh,
           logHr: Math.log(c.hr),
           sigma2: sigma2(c.hr, c.hrLow, c.hrHigh, w),
           credit: c.credit || null,
@@ -571,8 +677,14 @@
     const report = [];
     for (const o of model.overlaps || []) {
       const entry = {
-        a: o.a, b: o.b, rho: o.rho, rhoU: o.rhoU,
-        kind: o.kind, tier: o.tier, note: o.note, source: o.source,
+        a: o.a,
+        b: o.b,
+        rho: o.rho,
+        rhoU: o.rhoU,
+        kind: o.kind,
+        tier: o.tier,
+        note: o.note,
+        source: o.source,
         outputs: {},
       };
       for (const output of HR_OUTPUTS) {
@@ -602,7 +714,8 @@
         const factor = 1 - o.rho;
         weaker.logHr = Math.log(rdW) + factor * excess;
         weaker.hr = Math.exp(weaker.logHr);
-        if (weaker.record) weaker.record.overlapBlend = { pair: other.id, rho: o.rho };
+        if (weaker.record)
+          weaker.record.overlapBlend = { pair: other.id, rho: o.rho };
         entry.outputs[output] = { active: true, blended: weaker.id, factor };
         if (jmBlend && weaker.record === undefined) {
           const cur = jmBlend.get(weaker.id) || {};
@@ -613,7 +726,8 @@
       for (const output of POINTS_OUTPUTS) {
         const a = fx[o.a] ? fx[o.a][output] : undefined;
         const b = fx[o.b] ? fx[o.b][output] : undefined;
-        if (!a || !b || a.points === undefined || b.points === undefined) continue;
+        if (!a || !b || a.points === undefined || b.points === undefined)
+          continue;
         // Points blend mirrors the HR side: discount the deviation from the
         // default points (rdPoints), so nothing blends when both members sit
         // at their average values.
@@ -622,11 +736,15 @@
         if (Math.abs(dA) <= EPS || Math.abs(dB) <= EPS) continue;
         const weaker = Math.abs(dA) <= Math.abs(dB) ? a : b;
         const other = weaker === a ? b : a;
-        const rdP = weaker === a ? (a.rdPoints || 0) : (b.rdPoints || 0);
+        const rdP = weaker === a ? a.rdPoints || 0 : b.rdPoints || 0;
         const dev = weaker === a ? dA : dB;
         weaker.points = rdP + (1 - o.rho) * dev;
         weaker.record.overlapBlend = { pair: other.id, rho: o.rho };
-        entry.outputs[output] = { active: true, blended: weaker.id, factor: 1 - o.rho };
+        entry.outputs[output] = {
+          active: true,
+          blended: weaker.id,
+          factor: 1 - o.rho,
+        };
       }
       report.push(entry);
     }
@@ -646,12 +764,14 @@
     for (const key of Object.keys(fx)) {
       const out = fx[key];
       fxCopy[key] = {};
-      for (const outName of Object.keys(out)) fxCopy[key][outName] = { ...out[outName] };
+      for (const outName of Object.keys(out))
+        fxCopy[key][outName] = { ...out[outName] };
     }
     const jmCopy = new Map();
     for (const [id, perOutput] of jmTotals) {
       const c = {};
-      for (const outName of Object.keys(perOutput)) c[outName] = { ...perOutput[outName] };
+      for (const outName of Object.keys(perOutput))
+        c[outName] = { ...perOutput[outName] };
       jmCopy.set(id, c);
     }
     const jmBlend = new Map();
@@ -659,14 +779,17 @@
     return { blended: fxCopy, jmTotals: jmCopy, jmBlend, report };
   }
 
-// Active overlap pairs for the current values (per output: which member
+  // Active overlap pairs for the current values (per output: which member
   // was blended, by how much). Mirrors sourceIndex/sourceTags' drift-proof
   // pattern — the conflation table and per-slider chips read from here.
   function activeOverlaps(model, values) {
     const { fx } = evalEffects(model, values);
     const jmTotals = computeJmTotals(model, values);
     const { report } = blendOverlaps(model, fx, jmTotals);
-    return report.map((e) => ({ ...e, active: Object.keys(e.outputs).length > 0 }));
+    return report.map((e) => ({
+      ...e,
+      active: Object.keys(e.outputs).length > 0,
+    }));
   }
 
   // conflationGroups (the grouping/ownership walk) lives in js/schema.js —
@@ -690,7 +813,11 @@
     const groups = G.groups;
     const groupOf = G.groupOf;
     const jmTotals = computeJmTotals(model, values);
-    const widen = model.constants.uncertaintyWiden || { high: 1, moderate: 1, low: 1 };
+    const widen = model.constants.uncertaintyWiden || {
+      high: 1,
+      moderate: 1,
+      low: 1,
+    };
     const out = {};
     for (const output of HR_OUTPUTS) {
       const ind = { hr: 1, sigma2: 0 };
@@ -730,7 +857,7 @@
           }
           continue;
         }
-        if (g.key.startsWith('pair:') && candidates.length < 2) {
+        if (g.key.startsWith("pair:") && candidates.length < 2) {
           // Pair with only one active member: not a conflation group here —
           // its member multiplies like an unclustered input. A lone CLUSTER
           // side is already counted by the cluster's own group (e.g. rhr
@@ -779,27 +906,35 @@
     // The independence endpoint always keeps the marginal product.
     const bmi = computeBmi(values);
     const isOn = (key) => !!values[key];
-    if (bmi !== null && model.bmi && !(model.bmi.supersededBy && isOn(model.bmi.supersededBy))) {
-      const bmiOwner = clusterForMember(model, 'bmi');
+    if (
+      bmi !== null &&
+      model.bmi &&
+      !(model.bmi.supersededBy && isOn(model.bmi.supersededBy))
+    ) {
+      const bmiOwner = clusterForMember(model, "bmi");
       const bmiCovered = (output) => {
         if (!bmiOwner) return false;
         const t = jmTotals.get(bmiOwner.id);
         return !!(t && t[output]);
       };
       const step = lookupSteps(model.bmi.steps, bmi);
-      const w = widen[model.bmi.evidence] !== undefined ? widen[model.bmi.evidence] : 1;
+      const w =
+        widen[model.bmi.evidence] !== undefined ? widen[model.bmi.evidence] : 1;
       out.mortality.ind.hr *= step.hr;
       out.mortality.ind.sigma2 += sigma2(step.hr, step.hrLow, step.hrHigh, w);
-      if (!bmiCovered('mortality')) {
+      if (!bmiCovered("mortality")) {
         out.mortality.red.hr *= step.hr;
         out.mortality.red.sigma2 += sigma2(step.hr, step.hrLow, step.hrHigh, w);
       }
       if (model.bmi.cvd) {
         const cs = lookupSteps(model.bmi.cvd.steps, bmi);
-        const cw = widen[model.bmi.cvd.evidence] !== undefined ? widen[model.bmi.cvd.evidence] : 1;
+        const cw =
+          widen[model.bmi.cvd.evidence] !== undefined
+            ? widen[model.bmi.cvd.evidence]
+            : 1;
         out.cvd.ind.hr *= cs.hr;
         out.cvd.ind.sigma2 += sigma2(cs.hr, cs.hrLow, cs.hrHigh, cw);
-        if (!bmiCovered('cvd')) {
+        if (!bmiCovered("cvd")) {
           out.cvd.red.hr *= cs.hr;
           out.cvd.red.sigma2 += sigma2(cs.hr, cs.hrLow, cs.hrHigh, cw);
         }
@@ -813,7 +948,10 @@
         hrLow: acc.hr * Math.exp(-1.96 * Math.sqrt(acc.sigma2)),
         hrHigh: acc.hr * Math.exp(1.96 * Math.sqrt(acc.sigma2)),
       });
-      result[output] = { independence: mk(out[output].ind), redundancy: mk(out[output].red) };
+      result[output] = {
+        independence: mk(out[output].ind),
+        redundancy: mk(out[output].red),
+      };
     }
     return result;
   }
@@ -837,8 +975,21 @@
   //   overlapReport  per-pair active outputs (for the covariance term)
   //   contributions  the shared record arrays (BMI pushes land here)
   // Returns { totals, points, jmMeta }.
-  function accumulateHr(model, values, blended, jmTotals, covJmTotals, jmBlend, overlapReport, contributions) {
-    const widen = model.constants.uncertaintyWiden || { high: 1, moderate: 1, low: 1 };
+  function accumulateHr(
+    model,
+    values,
+    blended,
+    jmTotals,
+    covJmTotals,
+    jmBlend,
+    overlapReport,
+    contributions,
+  ) {
+    const widen = model.constants.uncertaintyWiden || {
+      high: 1,
+      moderate: 1,
+      low: 1,
+    };
     // One accumulator per HR output (mortality/cancer/cvd all share the same
     // accumulate path — marginal product, quadrature sigma, joint-model
     // replacement, covariance, BMI derived effect; cognition/happiness are
@@ -892,7 +1043,10 @@
         if (acc && !perLeverCluster) {
           if (jm) {
             let jacc = jmAcc.get(jm.id);
-            if (!jacc) { jacc = {}; jmAcc.set(jm.id, jacc); }
+            if (!jacc) {
+              jacc = {};
+              jmAcc.set(jm.id, jacc);
+            }
             const o = jacc[output] || (jacc[output] = { prod: 1, sigma2: 0 });
             o.prod *= out.hr;
             o.sigma2 += out.sigma2;
@@ -925,47 +1079,65 @@
     // cluster total then carries the adiposity risk and the bmi marginal
     // retires on that output, first-owner rule 3.3).
     const bmi = computeBmi(values);
-    const bmiOwner = clusterForMember(model, 'bmi');
+    const bmiOwner = clusterForMember(model, "bmi");
     const bmiCovered = (output) => {
       if (!bmiOwner) return false;
       const t = jmTotals.get(bmiOwner.id);
       return !!(t && t[output]);
     };
     if (bmi !== null && model.bmi && !superseded(model.bmi.supersededBy)) {
-      if (!bmiCovered('mortality')) {
+      if (!bmiCovered("mortality")) {
         const step = lookupSteps(model.bmi.steps, bmi);
         const bmiDefault = computeBmi(defaults(model));
         const stepDefault = lookupSteps(model.bmi.steps, bmiDefault);
-        const w = widen[model.bmi.evidence] !== undefined ? widen[model.bmi.evidence] : 1;
+        const w =
+          widen[model.bmi.evidence] !== undefined
+            ? widen[model.bmi.evidence]
+            : 1;
         totals.mortality.hr *= step.hr;
         totals.mortality.sigma2 += sigma2(step.hr, step.hrLow, step.hrHigh, w);
         contributions.mortality.push({
-          inputId: 'bmi',
-          label: 'BMI ' + bmi.toFixed(1),
+          inputId: "bmi",
+          label: "BMI " + bmi.toFixed(1),
           value: bmi,
           evidence: model.bmi.evidence,
           source: model.bmi.source,
           note: model.bmi.note,
-          hr: step.hr, hrLow: step.hrLow, hrHigh: step.hrHigh,
+          hr: step.hr,
+          hrLow: step.hrLow,
+          hrHigh: step.hrHigh,
           hrDelta: step.hr / stepDefault.hr, // vs average
         });
       }
 
       // BMI CVD effect.
-      if (model.bmi.cvd && !bmiCovered('cvd')) {
+      if (model.bmi.cvd && !bmiCovered("cvd")) {
         const cvdStep = lookupSteps(model.bmi.cvd.steps, bmi);
-        const cvdStepDefault = lookupSteps(model.bmi.cvd.steps, computeBmi(defaults(model)));
-        const cvdW = widen[model.bmi.cvd.evidence] !== undefined ? widen[model.bmi.cvd.evidence] : 1;
+        const cvdStepDefault = lookupSteps(
+          model.bmi.cvd.steps,
+          computeBmi(defaults(model)),
+        );
+        const cvdW =
+          widen[model.bmi.cvd.evidence] !== undefined
+            ? widen[model.bmi.cvd.evidence]
+            : 1;
         totals.cvd.hr *= cvdStep.hr;
-        totals.cvd.sigma2 += sigma2(cvdStep.hr, cvdStep.hrLow, cvdStep.hrHigh, cvdW);
+        totals.cvd.sigma2 += sigma2(
+          cvdStep.hr,
+          cvdStep.hrLow,
+          cvdStep.hrHigh,
+          cvdW,
+        );
         contributions.cvd.push({
-          inputId: 'bmi',
-          label: 'BMI ' + bmi.toFixed(1),
+          inputId: "bmi",
+          label: "BMI " + bmi.toFixed(1),
           value: bmi,
           evidence: model.bmi.cvd.evidence,
           source: model.bmi.cvd.source,
           note: model.bmi.cvd.note,
-          hr: cvdStep.hr, hrLow: cvdStep.hrLow, hrHigh: cvdStep.hrHigh,
+          hr: cvdStep.hr,
+          hrLow: cvdStep.hrLow,
+          hrHigh: cvdStep.hrHigh,
           hrDelta: cvdStep.hr / cvdStepDefault.hr,
         });
       }
@@ -1017,14 +1189,26 @@
     // space). Pure call: returns the blended value maps ({ blended, jmTotals,
     // jmBlend, report }) — the accumulation below reads `blended`, not `fx`.
     const jmTotals = computeJmTotals(model, values);
-    const { blended, jmTotals: blendedJmTotals, jmBlend, report: overlapReport } = blendOverlaps(model, fx, jmTotals);
+    const {
+      blended,
+      jmTotals: blendedJmTotals,
+      jmBlend,
+      report: overlapReport,
+    } = blendOverlaps(model, fx, jmTotals);
 
     // Accumulate (single named step): marginal product + quadrature sigma per
     // output, with per-lever exclusion, joint-model replacement, covariance
     // and the derived BMI effect folded in (see accumulateHr). Contribution
     // records get hrDelta/pointsDelta/cluster/perLever tags here too.
     const { totals, points, jmMeta, bmi } = accumulateHr(
-      model, values, blended, jmTotals, blendedJmTotals, jmBlend, overlapReport, contributions
+      model,
+      values,
+      blended,
+      jmTotals,
+      blendedJmTotals,
+      jmBlend,
+      overlapReport,
+      contributions,
     );
 
     // Attribution tags on HR records: viaJoint = this input's marginal was
@@ -1038,12 +1222,13 @@
         const meta = jmMeta.get(jm.id);
         if (!meta) continue;
         if (meta.outputs[output] === jm.id) rec.viaJoint = jm.id;
-        if (meta.credit && meta.credit[rec.inputId] !== undefined) rec.partialCredit = meta.credit[rec.inputId];
+        if (meta.credit && meta.credit[rec.inputId] !== undefined)
+          rec.partialCredit = meta.credit[rec.inputId];
       }
     };
-    mark(contributions.mortality, 'mortality');
-    mark(contributions.cancer, 'cancer');
-    mark(contributions.cvd, 'cvd');
+    mark(contributions.mortality, "mortality");
+    mark(contributions.cancer, "cancer");
+    mark(contributions.cvd, "cvd");
 
     // Bounds around each HR total (log-space, 95%).
     const withBounds = (t) => {
@@ -1059,10 +1244,19 @@
     const v = withBounds(totals.cvd);
 
     return {
-      hr: m.hr, hrLow: m.hrLow, hrHigh: m.hrHigh,
-      hrCancer: c.hr, hrCancerLow: c.hrLow, hrCancerHigh: c.hrHigh,
-      hrCvd: v.hr, hrCvdLow: v.hrLow, hrCvdHigh: v.hrHigh,
-      points, contributions, bmi, values,
+      hr: m.hr,
+      hrLow: m.hrLow,
+      hrHigh: m.hrHigh,
+      hrCancer: c.hr,
+      hrCancerLow: c.hrLow,
+      hrCancerHigh: c.hrHigh,
+      hrCvd: v.hr,
+      hrCvdLow: v.hrLow,
+      hrCvdHigh: v.hrHigh,
+      points,
+      contributions,
+      bmi,
+      values,
       findings: evaluateFindings(model, values),
       bounds: boundsEndpoints(model, values),
     };
@@ -1072,7 +1266,8 @@
   // averages). Everything the user sees is anchored against this.
   const _avgCache = new WeakMap();
   function averageEval(model) {
-    if (!_avgCache.has(model)) _avgCache.set(model, evaluateRaw(model, defaults(model)));
+    if (!_avgCache.has(model))
+      _avgCache.set(model, evaluateRaw(model, defaults(model)));
     return _avgCache.get(model);
   }
 
@@ -1088,7 +1283,9 @@
     const hrAvg = clamp(hrAvgRaw, cap.hrFloor, cap.hrCeiling);
     const sigma = (Math.log(rawHigh) - Math.log(rawLow)) / (2 * 1.96);
     return {
-      hrAvg, hrAvgRaw, clamped,
+      hrAvg,
+      hrAvgRaw,
+      clamped,
       hrAvgLow: hrAvg * Math.exp(-1.96 * sigma),
       hrAvgHigh: hrAvg * Math.exp(1.96 * sigma),
     };
@@ -1106,10 +1303,17 @@
     }
     const withOut = new Set();
     for (const input of model.inputs) {
-      for (const e of input.effects) if (e.output === output) withOut.add(input.id);
+      for (const e of input.effects)
+        if (e.output === output) withOut.add(input.id);
     }
     return model.inputs
-      .filter((i) => i.group !== 'you' && i.effects.length > 0 && !withOut.has(i.id) && !clusterCovered.has(i.id))
+      .filter(
+        (i) =>
+          i.group !== "you" &&
+          i.effects.length > 0 &&
+          !withOut.has(i.id) &&
+          !clusterCovered.has(i.id),
+      )
       .map((i) => i.label);
   }
 
@@ -1127,18 +1331,39 @@
     // normalize -> clamp -> CI-around-clamped path; no years translation
     // for cancer/cvd.
     const m = normHr(raw.hr, raw.hrLow, raw.hrHigh, avg.hr, cap);
-    const c = normHr(raw.hrCancer, raw.hrCancerLow, raw.hrCancerHigh, avg.hrCancer, cap);
+    const c = normHr(
+      raw.hrCancer,
+      raw.hrCancerLow,
+      raw.hrCancerHigh,
+      avg.hrCancer,
+      cap,
+    );
     const v = normHr(raw.hrCvd, raw.hrCvdLow, raw.hrCvdHigh, avg.hrCvd, cap);
 
-    const cancerNoData = noDataInputs(model, 'cancer');
-    const cvdNoData = noDataInputs(model, 'cvd');
+    const cancerNoData = noDataInputs(model, "cancer");
+    const cvdNoData = noDataInputs(model, "cvd");
 
-    const years = clamp(hrToYears(model, m.hrAvg), -cap.yearsCapLoss, cap.yearsCapGain);
+    const years = clamp(
+      hrToYears(model, m.hrAvg),
+      -cap.yearsCapLoss,
+      cap.yearsCapGain,
+    );
     // Pessimistic bound = upper HR; optimistic bound = lower HR.
-    const yearsLow = clamp(hrToYears(model, m.hrAvgHigh), -cap.yearsCapLoss, cap.yearsCapGain);
-    const yearsHigh = clamp(hrToYears(model, m.hrAvgLow), -cap.yearsCapLoss, cap.yearsCapGain);
+    const yearsLow = clamp(
+      hrToYears(model, m.hrAvgHigh),
+      -cap.yearsCapLoss,
+      cap.yearsCapGain,
+    );
+    const yearsHigh = clamp(
+      hrToYears(model, m.hrAvgLow),
+      -cap.yearsCapLoss,
+      cap.yearsCapGain,
+    );
 
-    const sex = model.baseline.lifeExpectancy[raw.values.sex] !== undefined ? raw.values.sex : 'unspecified';
+    const sex =
+      model.baseline.lifeExpectancy[raw.values.sex] !== undefined
+        ? raw.values.sex
+        : "unspecified";
     const baselineLe = model.baseline.lifeExpectancy[sex];
 
     // Marker fuzz for the mind outputs: grows with every active low-evidence
@@ -1146,9 +1371,12 @@
     const fuzz = (outputId) => {
       const c = model.constants;
       const lows = raw.contributions[outputId].filter(
-        (x) => x.evidence === 'low' && Math.abs(x.points || 0) > 0.001
+        (x) => x.evidence === "low" && Math.abs(x.points || 0) > 0.001,
       ).length;
-      return Math.min(c.bandFuzzMax, c.bandFuzzBase + lows * c.bandFuzzPerLowEvidence);
+      return Math.min(
+        c.bandFuzzMax,
+        c.bandFuzzBase + lows * c.bandFuzzPerLowEvidence,
+      );
     };
 
     const relCognition = raw.points.cognition - avg.points.cognition;
@@ -1183,11 +1411,18 @@
       bounds,
       mortality: {
         // vs the studies' reference strata (transparent internals):
-        hr: raw.hr, hrLow: raw.hrLow, hrHigh: raw.hrHigh,
+        hr: raw.hr,
+        hrLow: raw.hrLow,
+        hrHigh: raw.hrHigh,
         // vs the average person (what the UI shows):
-        hrAvg: m.hrAvg, hrAvgRaw: m.hrAvgRaw,
-        hrAvgLow: m.hrAvgLow, hrAvgHigh: m.hrAvgHigh,
-        clamped: m.clamped, years, yearsLow, yearsHigh,
+        hrAvg: m.hrAvg,
+        hrAvgRaw: m.hrAvgRaw,
+        hrAvgLow: m.hrAvgLow,
+        hrAvgHigh: m.hrAvgHigh,
+        clamped: m.clamped,
+        years,
+        yearsLow,
+        yearsHigh,
       },
       lifeExpectancy: {
         baseline: baselineLe,
@@ -1198,26 +1433,34 @@
       },
       cancer: {
         hr: raw.hrCancer,
-        hrAvg: c.hrAvg, hrAvgRaw: c.hrAvgRaw,
-        hrAvgLow: c.hrAvgLow, hrAvgHigh: c.hrAvgHigh,
+        hrAvg: c.hrAvg,
+        hrAvgRaw: c.hrAvgRaw,
+        hrAvgLow: c.hrAvgLow,
+        hrAvgHigh: c.hrAvgHigh,
         clamped: c.clamped,
         noData: cancerNoData,
       },
       cvd: {
         hr: raw.hrCvd,
-        hrAvg: v.hrAvg, hrAvgRaw: v.hrAvgRaw,
-        hrAvgLow: v.hrAvgLow, hrAvgHigh: v.hrAvgHigh,
+        hrAvg: v.hrAvg,
+        hrAvgRaw: v.hrAvgRaw,
+        hrAvgLow: v.hrAvgLow,
+        hrAvgHigh: v.hrAvgHigh,
         clamped: v.clamped,
         noData: cvdNoData,
       },
       scores: {
         cognition: {
-          points: raw.points.cognition, relPoints: relCognition,
-          fuzz: fuzz('cognition'), ...bandFor(model, relCognition),
+          points: raw.points.cognition,
+          relPoints: relCognition,
+          fuzz: fuzz("cognition"),
+          ...bandFor(model, relCognition),
         },
         happiness: {
-          points: raw.points.happiness, relPoints: relHappiness,
-          fuzz: fuzz('happiness'), ...bandFor(model, relHappiness),
+          points: raw.points.happiness,
+          relPoints: relHappiness,
+          fuzz: fuzz("happiness"),
+          ...bandFor(model, relHappiness),
         },
       },
       contributions: raw.contributions,
@@ -1231,9 +1474,19 @@
     if (!model.findings) return [];
     return model.findings
       .filter((f) => {
-        try { return f.when(values); } catch { return false; }
+        try {
+          return f.when(values);
+        } catch {
+          return false;
+        }
       })
-      .map((f) => ({ dir: f.dir, input: f.input, text: f.text, source: f.source, mode: f.mode }));
+      .map((f) => ({
+        dir: f.dir,
+        input: f.input,
+        text: f.text,
+        source: f.source,
+        mode: f.mode,
+      }));
   }
 
   // Default values for every input (used to initialise the UI).
@@ -1254,9 +1507,14 @@
   // they always match.
   function sourceIndex(model) {
     const order = [];
-    const push = (s) => { if (s && !order.includes(s)) order.push(s); };
-    const pushAll = (keys) => { if (keys) (Array.isArray(keys) ? keys : [keys]).forEach(push); };
-    for (const input of model.inputs) for (const e of input.effects) pushAll(e.source);
+    const push = (s) => {
+      if (s && !order.includes(s)) order.push(s);
+    };
+    const pushAll = (keys) => {
+      if (keys) (Array.isArray(keys) ? keys : [keys]).forEach(push);
+    };
+    for (const input of model.inputs)
+      for (const e of input.effects) pushAll(e.source);
     for (const f of model.findings) pushAll(f.source);
     pushAll(model.bmi.source);
     pushAll(model.baseline.source);
@@ -1286,10 +1544,12 @@
     // A finding's subject label (e.g. "Strength", "Iron") is often just a
     // short form of the input label (e.g. "Strength training"); fold it in
     // rather than showing two chips for the same subject.
-    const covered = (labels, label) => labels.some((l) => {
-      const a = l.toLowerCase(), b = label.toLowerCase();
-      return a.includes(b) || b.includes(a);
-    });
+    const covered = (labels, label) =>
+      labels.some((l) => {
+        const a = l.toLowerCase(),
+          b = label.toLowerCase();
+        return a.includes(b) || b.includes(a);
+      });
     for (const input of model.inputs) {
       const label = shortLabel(input.label);
       for (const e of input.effects) add(e.source, label);
@@ -1301,8 +1561,12 @@
       }
     }
     add(model.bmi.source, shortLabel(model.bmi.label));
-    add(model.baseline.source, 'Life expectancy baseline');
-    for (const jm of model.jointModels || []) add(jm.source, jm.cluster.charAt(0).toUpperCase() + jm.cluster.slice(1) + ' score');
+    add(model.baseline.source, "Life expectancy baseline");
+    for (const jm of model.jointModels || [])
+      add(
+        jm.source,
+        jm.cluster.charAt(0).toUpperCase() + jm.cluster.slice(1) + " score",
+      );
     return tags;
   }
 
@@ -1314,14 +1578,22 @@
     const offsets = calibrateOffsets(model);
     const out = [];
     for (const jm of model.jointModels || []) {
-      const entry = { id: jm.id, cluster: jm.cluster, model: jm.model, outputs: {} };
-      for (const output of ['mortality', 'cancer', 'cvd']) {
+      const entry = {
+        id: jm.id,
+        cluster: jm.cluster,
+        model: jm.model,
+        outputs: {},
+      };
+      for (const output of ["mortality", "cancer", "cvd"]) {
         const t = clusterTotalFor(jm, output, resolveValue, values, model);
         if (!t) continue;
         const off = offsets ? (offsets.get(jm.id) || {})[output] : 0;
         const c = shifted(t, off);
         entry.outputs[output] = { hr: c.hr, hrLow: c.hrLow, hrHigh: c.hrHigh };
-        if (c.score !== undefined) { entry.score = c.score; entry.credit = c.credit; }
+        if (c.score !== undefined) {
+          entry.score = c.score;
+          entry.credit = c.credit;
+        }
       }
       out.push(entry);
     }
@@ -1338,7 +1610,10 @@
     const activeIds = new Set();
     for (const jm of model.jointModels || []) {
       for (const m of jm.members || []) {
-        if (values[m] !== undefined && values[m] !== defaultById[m]) { activeIds.add(jm.id); break; }
+        if (values[m] !== undefined && values[m] !== defaultById[m]) {
+          activeIds.add(jm.id);
+          break;
+        }
       }
     }
     return clusterTotals(model, values).filter((t) => activeIds.has(t.id));
@@ -1366,20 +1641,23 @@
     const actsOn = (id, output) => {
       if (jmById.has(id)) return clusterCovers(id, output);
       const input = byId.get(id);
-      return !!(input && (input.effects || []).some((e) => e.output === output));
+      return !!(
+        input && (input.effects || []).some((e) => e.output === output)
+      );
     };
     const pairFor = (id, output) => {
       for (const o of model.overlaps || []) {
         const other = o.a === id ? o.b : o.b === id ? o.a : null;
         if (other === null) continue;
-        if (actsOn(id, output) && actsOn(other, output)) return { rho: o.rho, other };
+        if (actsOn(id, output) && actsOn(other, output))
+          return { rho: o.rho, other };
       }
       return null;
     };
     const shareHow = (jm, output, effFor) => {
       const e = effFor(output);
       return {
-        how: 'share',
+        how: "share",
         detail: jm.id,
         evidence: e ? e.evidence : jm.evidence,
         source: e ? (e.source || []).slice() : (jm.source || []).slice(),
@@ -1389,98 +1667,178 @@
     return model.inputs.map((input) => {
       const effects = input.effects || [];
       const effFor = (output) => effects.find((e) => e.output === output);
-      const isGateToggle = effects.length === 0 && input.kind === 'toggle';
-      const gatedSliders = isGateToggle ? model.inputs.filter((i) => i.gatedBy === input.id) : [];
-      const supersededInputs = isGateToggle
-        ? model.inputs.filter((i) => (i.effects || []).some((e) => e.supersededBy === input.id))
+      const isGateToggle = effects.length === 0 && input.kind === "toggle";
+      const gatedSliders = isGateToggle
+        ? model.inputs.filter((i) => i.gatedBy === input.id)
         : [];
-      const replacesBmi = isGateToggle && !!(model.bmi && model.bmi.supersededBy === input.id);
+      const supersededInputs = isGateToggle
+        ? model.inputs.filter((i) =>
+            (i.effects || []).some((e) => e.supersededBy === input.id),
+          )
+        : [];
+      const replacesBmi =
+        isGateToggle && !!(model.bmi && model.bmi.supersededBy === input.id);
 
-    const hows = {};
-    for (const output of OUTPUTS) {
-      const eff = effFor(output);
-      let how = null;
-      if (isGateToggle) {
-        const affected = new Set();
-        if (replacesBmi) { affected.add('mortality'); affected.add('cvd'); }
-        for (const s of supersededInputs) for (const e of s.effects || []) if (e.supersededBy === input.id) affected.add(e.output);
-        for (const s of gatedSliders) for (const e of s.effects || []) affected.add(e.output);
-        if (affected.has(output)) {
-          const targets = [];
-          if (replacesBmi) targets.push('BMI');
-          for (const s of supersededInputs) if (!targets.includes(s.label)) targets.push(s.label);
-          const gatedNames = gatedSliders.map((s) => s.label).join(' / ');
-          how = {
-            how: targets.length ? 'replaces' : 'enables',
-            detail: targets.length
-              ? (targets.join(' and ') + ' when enabled')
-              : (gatedNames + ' input'),
-            evidence: (gatedSliders[0] && gatedSliders[0].effects[0] && gatedSliders[0].effects[0].evidence) || 'moderate',
-            source: (gatedSliders[0] && gatedSliders[0].effects[0] && gatedSliders[0].effects[0].source) || [],
-          };
-        } else {
-          how = { how: 'none' };
-        }
-      } else if (input.id === 'sex') {
-        how = { how: 'none' };
-      } else if (input.id === 'heightCm' || input.id === 'weightKg') {
-        if (output === 'mortality' || output === 'cvd') {
-          how = { how: 'via-bmi', detail: 'derived BMI → PA × body weight cluster', evidence: model.bmi.evidence, source: (model.bmi.source || []).slice() };
-        } else {
-          how = { how: 'none' };
-        }
-      } else if (eff) {
-        const pl = perLeverOf.get(input.id);
-        if (pl) {
-          const points = OUTPUTS.indexOf(output) >= 3;
-          how = {
-            how: points ? 'per-lever-points' : 'per-lever',
-            detail: 'psychosocial — ' + (points ? 'points count into the band' : 'not in the total'),
-            evidence: eff.evidence,
-            source: (eff.source || []).slice(),
-          };
-        } else {
-          const jm = jmForInput.get(input.id);
-          if (jm && clusterCovers(jm.id, output)) {
-            how = shareHow(jm, output, effFor);
-          } else {
-            const pair = pairFor(input.id, output);
-            if (pair) how = { how: 'overlap', detail: pair.other, rho: pair.rho, evidence: eff.evidence, source: (eff.source || []).slice() };
-            else how = { how: 'marginal', evidence: eff.evidence, source: (eff.source || []).slice() };
+      const hows = {};
+      for (const output of OUTPUTS) {
+        const eff = effFor(output);
+        let how = null;
+        if (isGateToggle) {
+          const affected = new Set();
+          if (replacesBmi) {
+            affected.add("mortality");
+            affected.add("cvd");
           }
+          for (const s of supersededInputs)
+            for (const e of s.effects || [])
+              if (e.supersededBy === input.id) affected.add(e.output);
+          for (const s of gatedSliders)
+            for (const e of s.effects || []) affected.add(e.output);
+          if (affected.has(output)) {
+            const targets = [];
+            if (replacesBmi) targets.push("BMI");
+            for (const s of supersededInputs)
+              if (!targets.includes(s.label)) targets.push(s.label);
+            const gatedNames = gatedSliders.map((s) => s.label).join(" / ");
+            how = {
+              how: targets.length ? "replaces" : "enables",
+              detail: targets.length
+                ? targets.join(" and ") + " when enabled"
+                : gatedNames + " input",
+              evidence:
+                (gatedSliders[0] &&
+                  gatedSliders[0].effects[0] &&
+                  gatedSliders[0].effects[0].evidence) ||
+                "moderate",
+              source:
+                (gatedSliders[0] &&
+                  gatedSliders[0].effects[0] &&
+                  gatedSliders[0].effects[0].source) ||
+                [],
+            };
+          } else {
+            how = { how: "none" };
+          }
+        } else if (input.id === "sex") {
+          how = { how: "none" };
+        } else if (input.id === "heightCm" || input.id === "weightKg") {
+          if (output === "mortality" || output === "cvd") {
+            how = {
+              how: "via-bmi",
+              detail: "derived BMI → Body composition cluster",
+              evidence: model.bmi.evidence,
+              source: (model.bmi.source || []).slice(),
+            };
+          } else {
+            how = { how: "none" };
+          }
+        } else if (eff) {
+          const pl = perLeverOf.get(input.id);
+          if (pl) {
+            const points = OUTPUTS.indexOf(output) >= 3;
+            how = {
+              how: points ? "per-lever-points" : "per-lever",
+              detail:
+                "psychosocial — " +
+                (points ? "points count into the band" : "not in the total"),
+              evidence: eff.evidence,
+              source: (eff.source || []).slice(),
+            };
+          } else {
+            const jm = jmForInput.get(input.id);
+            if (jm && clusterCovers(jm.id, output)) {
+              how = shareHow(jm, output, effFor);
+            } else {
+              const pair = pairFor(input.id, output);
+              if (pair)
+                how = {
+                  how: "overlap",
+                  detail: pair.other,
+                  rho: pair.rho,
+                  evidence: eff.evidence,
+                  source: (eff.source || []).slice(),
+                };
+              else
+                how = {
+                  how: "marginal",
+                  evidence: eff.evidence,
+                  source: (eff.source || []).slice(),
+                };
+            }
+          }
+        } else if (effects.length > 0) {
+          const jm = jmForInput.get(input.id);
+          if (jm && clusterCovers(jm.id, output))
+            how = shareHow(jm, output, effFor);
+          else how = { how: "no-data" };
+        } else {
+          how = { how: "none" };
         }
-      } else if (effects.length > 0) {
-        const jm = jmForInput.get(input.id);
-        if (jm && clusterCovers(jm.id, output)) how = shareHow(jm, output, effFor);
-        else how = { how: 'no-data' };
-      } else {
-        how = { how: 'none' };
+        // Gated sliders (vo2max/bodyFat/grip/rhr): everything is conditional on
+        // the gate toggle. Tag the classification rather than a separate 'how'
+        // value so share/overlap/marginal all read as gated too.
+        if (how && input.gatedBy) {
+          const gate = byId.get(input.gatedBy);
+          how.gated = true;
+          how.gateLabel = gate ? gate.label : input.gatedBy;
+        }
+        if (how) hows[output] = how;
       }
-      // Gated sliders (vo2max/bodyFat/grip/rhr): everything is conditional on
-      // the gate toggle. Tag the classification rather than a separate 'how'
-      // value so share/overlap/marginal all read as gated too.
-      if (how && input.gatedBy) {
-        const gate = byId.get(input.gatedBy);
-        how.gated = true;
-        how.gateLabel = gate ? gate.label : input.gatedBy;
-      }
-      if (how) hows[output] = how;
-    }
 
       const seen = new Set();
       const sources = [];
-      const add = (arr) => { for (const k of arr || []) if (!seen.has(k)) { seen.add(k); sources.push(k); } };
-      for (const output of OUTPUTS) { const h = hows[output]; if (h && h.source) add(h.source); }
+      const add = (arr) => {
+        for (const k of arr || [])
+          if (!seen.has(k)) {
+            seen.add(k);
+            sources.push(k);
+          }
+      };
+      for (const output of OUTPUTS) {
+        const h = hows[output];
+        if (h && h.source) add(h.source);
+      }
       if (sources.length === 0 && isGateToggle) {
-        for (const s of gatedSliders) for (const e of s.effects || []) add(e.source);
-        for (const s of supersededInputs) for (const e of s.effects || []) add(e.source);
+        for (const s of gatedSliders)
+          for (const e of s.effects || []) add(e.source);
+        for (const s of supersededInputs)
+          for (const e of s.effects || []) add(e.source);
         if (replacesBmi) add(model.bmi.source);
       }
-      if (sources.length === 0 && input.id === 'sex') add(model.baseline.source);
+      if (sources.length === 0 && input.id === "sex")
+        add(model.baseline.source);
 
-      return { id: input.id, label: input.label, group: input.group, hows, sources };
+      return {
+        id: input.id,
+        label: input.label,
+        group: input.group,
+        hows,
+        sources,
+      };
     });
   }
 
-  return { alpha, hrToYears, yearsToHr, evalEffect, computeBmi, evaluate, evaluateRaw, averageEval, evaluateFindings, defaults, sourceIndex, sourceTags, clusterTotals, activeJoint, activeOverlaps, boundsEndpoints, inputDisclosure, shortLabel, esc, displayName, OUTPUTS };
+  return {
+    alpha,
+    hrToYears,
+    yearsToHr,
+    evalEffect,
+    computeBmi,
+    evaluate,
+    evaluateRaw,
+    averageEval,
+    evaluateFindings,
+    defaults,
+    sourceIndex,
+    sourceTags,
+    clusterTotals,
+    activeJoint,
+    activeOverlaps,
+    boundsEndpoints,
+    inputDisclosure,
+    shortLabel,
+    esc,
+    displayName,
+    OUTPUTS,
+  };
 });

@@ -27,6 +27,7 @@
                                 name="mode"
                                 value="simple"
                                 data-mode="simple"
+                                checked
                             />
                             <span>Simple</span>
                         </label>
@@ -36,7 +37,6 @@
                                 name="mode"
                                 value="advanced"
                                 data-mode="advanced"
-                                checked
                             />
                             <span>Advanced</span>
                         </label>
@@ -93,22 +93,6 @@
                                 <div class="le-range" id="le-range"></div>
                             </div>
                         </div>
-                        <details>
-                            <summary>More</summary>
-                            <p class="output-blurb"></p>
-                            <p class="le-method">
-                                Life expectancy is estimated from a US
-                                sex-specific baseline (NCHS 2023) shifted by
-                                your combined mortality risk. The translation
-                                uses a Gompertz approximation in which adult
-                                mortality risk doubles every ~7 years: ΔLE ≈
-                                −ln(HR) / (ln2 / 7). This approach reproduces
-                                published estimates such as +4.5 years for high
-                                exercise (Moore 2012) and −10 years for smoking
-                                (Jha 2013). These are rough population-level
-                                associations, not individual predictions.
-                            </p>
-                        </details>
                     </div>
                     <hr class="output-divider" />
                     <div class="output-card" id="out-mortality">
@@ -152,8 +136,7 @@
                             ></div>
                             <ul class="contrib" id="contrib-mortality"></ul>
                             <p class="ci-note">
-                                Ranges combine 95% CI, widened where evidence is
-                                thin.
+                                Plausible ranges combine studies' 95% CI.
                             </p>
                         </details>
                     </div>
@@ -193,8 +176,7 @@
                                 ></div>
                                 <ul class="contrib" id="contrib-cancer"></ul>
                                 <p class="ci-note">
-                                    Ranges combine 95% CI, widened where
-                                    evidence is thin.
+                                    Plausible ranges combine studies' 95% CI.
                                 </p>
                                 <p class="output-blurb"></p>
                                 <p
@@ -235,8 +217,7 @@
                                 ></div>
                                 <ul class="contrib" id="contrib-cvd"></ul>
                                 <p class="ci-note">
-                                    Ranges combine 95% CI, widened where
-                                    evidence is thin.
+                                    Plausible ranges combine studies' 95% CI.
                                 </p>
                                 <p class="output-blurb"></p>
                                 <p class="coverage-note" id="cvd-coverage"></p>

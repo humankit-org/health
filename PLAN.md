@@ -296,7 +296,7 @@ per-cluster totals and is tested).
       css/style.css): for each output card, when `engine.activeJoint(model,
       state)` returns a cluster covering that output, render inside the card's
       More panel (above the contrib list) a note of the form: "cardio + steps +
-      sitting are counted as ONE joint estimate (PA × sitting cluster [n]):
+      sitting are counted as ONE joint estimate (Movement cluster (PA × sitting) [n]):
       combined effect 0.433 (range 0.415–0.433). Each slider's chip is a share
       of this one estimate — they don't multiply." Data: activeJoint()
       per-output {hr, hrLow, hrHigh} normalized to the "vs average person"
@@ -499,7 +499,7 @@ Both features are pure app.js + css + (maybe) template work.
   "counted via …", "psychosocial — shown individually"). The `.confl-more-note`
   header note STAYS (it is the explanation; the group headers are navigation).
   The strength-training reference the human flagged is the `jointNote` "counted
-  via Aerobic × strength cluster" row tag — gone with the inline tags (and on
+  via Aerobic × strength (Exercise) cluster" row tag — gone with the inline tags (and on
   chips the cluster name replaces it).
 - **Card-level cluster notes REMOVED (2026-08-06):** the 4.5.2 `.cluster-note`
   divs (and their `updateClusterNotes`/`clusterNote` code + CSS) are gone —

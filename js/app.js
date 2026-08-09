@@ -37,8 +37,8 @@
   // from engine tags and needs zero mode branches here — only the copy that is
   // itself a conflation claim (cluster notes / More-panel note) is gated on
   // mode. Default = Advanced (the honest one).
-  let activeModel = model;
-  let mode = "advanced";
+  let activeModel = simpleModel;
+  let mode = "simple";
 
   const GROUPS = [
     { id: "you", title: "About you" },
@@ -142,9 +142,7 @@
     return false;
   };
   const updateMoreNotes = (on) => {
-    const note = on
-      ? `The values below already account for overlapping effects: joint-model members are shares of one published estimate, overlap pairs are counted at partial strength, and psychosocial factors are shown per lever only. <a href="conflation.html#math">Full breakdown: how inputs are combined →</a>`
-      : "";
+    const note = "";
     for (const outputId of schema.OUTPUTS) {
       const host = document.getElementById("confl-more-" + outputId);
       if (host) host.innerHTML = note;
@@ -521,16 +519,6 @@
       c.hrAvgHigh,
       `${fmtPctFromHr(c.hrAvg)} · plausible range ${c.hrAvgLow.toFixed(2)}–${c.hrAvgHigh.toFixed(2)}`,
     );
-    const cancerCoverage = document.getElementById("cancer-coverage");
-    if (c.noData.length) {
-      cancerCoverage.textContent =
-        "No cancer-specific data yet for: " +
-        c.noData.join(", ") +
-        " — those still count in all-cause mortality above.";
-      cancerCoverage.style.display = "";
-    } else {
-      cancerCoverage.style.display = "none";
-    }
   }
 
   function updateCvd(result) {
@@ -548,16 +536,6 @@
       c.hrAvgHigh,
       `${fmtPctFromHr(c.hrAvg)} · plausible range ${c.hrAvgLow.toFixed(2)}–${c.hrAvgHigh.toFixed(2)}`,
     );
-    const cvdCoverage = document.getElementById("cvd-coverage");
-    if (c.noData.length) {
-      cvdCoverage.textContent =
-        "No CVD-specific data yet for: " +
-        c.noData.join(", ") +
-        " — those still count in all-cause mortality above.";
-      cvdCoverage.style.display = "";
-    } else {
-      cvdCoverage.style.display = "none";
-    }
   }
 
   function updateBand(id, score) {
@@ -726,7 +704,7 @@
       );
     if (!nonzero.length) {
       host.innerHTML =
-        '<li class="contrib-empty">Nothing pushing this yet — move some sliders.</li>';
+        '<li class="contrib-empty">Nothing pushing this yet, move some sliders.</li>';
       return;
     }
     if (field === "hr" && activeClusters && activeClusters.length) {
