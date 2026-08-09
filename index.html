@@ -1,161 +1,345 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HumanKit Health — lifestyle in, estimates out</title>
-  <meta name="description" content="Interactive, fully client-side explorer of how lifestyle factors (exercise, sleep, diet, smoking…) are associated with life expectancy, cognition and wellbeing. Every estimate cites published research.">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-
-  <header class="site-header">
-    <div class="topbar">
-      <h1>HumanKit <span class="accent">Health</span></h1>
-      <div class="topbar-right">
-        <div class="mode-toggle" id="mode-toggle" role="radiogroup" aria-label="Model mode">
-          <label class="seg-option">
-            <input type="radio" name="mode" value="simple" data-mode="simple">
-            <span>Simple</span>
-          </label>
-          <label class="seg-option">
-            <input type="radio" name="mode" value="advanced" data-mode="advanced" checked>
-            <span>Advanced</span>
-          </label>
-        </div>
-        <nav class="page-nav" aria-label="Pages">
-          <a href="index.html" aria-current="page">Calculator</a>
-          <a href="conflation.html">Conflation</a>
-          <a href="sources.html">Method &amp; Sources</a>
-        </nav>
-      </div>
-    </div>
-    <p class="tagline">An overview of what matters, and how much. What lifestyle changes are associated with, according to published research.</p>
-    <p class="mode-caption" id="mode-caption"></p>
-    <!--<span class="privacy-pill">100% client-side: everything you enter stays in this browser tab. Nothing is stored, sent, or logged — there isn't even a server to send it to.</span>
--->
-    <div class="disclaimer" role="note">
-      <strong>These numbers are rough estimates, and should be taken with a large grain of salt. </strong>
-      This is a tool that gives stats based on published scientific research, describing averages across thousands of people, and cannot predict your future. Please read the <a href="sources.html">about page</a>. Talk to a doctor as your source of truth, <strong>not</strong> a website.
-    </div>
-  </header>
-
-  <main>
-    <div id="inputs">
-      <div class="reset-row"><button id="reset" type="button">Reset all inputs</button></div>
-    </div>
-
-    <template id="outputs-template">
-      <div class="output-tiles">
-      <div class="output-card" id="out-lifeExpectancy">
-        <h3>Estimated life expectancy</h3>
-        <div class="output-main">
-          <div class="output-highlight">
-            <div class="le-big"><output id="le-estimate">–</output><span class="le-unit">years</span></div>
-          </div>
-          <div class="output-info">
-            <div class="le-delta" id="le-delta"></div>
-            <div class="le-range" id="le-range"></div>
-          </div>
-        </div>
-        <details><summary>More</summary><p class="output-blurb"></p><p class="le-method">Life expectancy is estimated from a US sex-specific baseline (NCHS 2023) shifted by your combined mortality risk. The translation uses a Gompertz approximation in which adult mortality risk doubles every ~7 years: ΔLE ≈ −ln(HR) / (ln2 / 7). This approach reproduces published estimates such as +4.5 years for high exercise (Moore 2012) and −10 years for smoking (Jha 2013). These are rough population-level associations, not individual predictions.</p></details>
-      </div>
-      <hr class="output-divider">
-      <div class="output-card" id="out-mortality">
-        <h3>All-cause mortality risk</h3>
-        <div class="mort-top">
-          <div class="output-highlight">
-            <div class="hr-big"><output id="hr-estimate">–</output><span class="hr-unit">× reference</span></div>
-          </div>
-          <div class="mort-right">
-            <div class="hr-sub" id="hr-sub"></div>
-            <div class="gauge" id="hr-gauge" role="img" aria-label="Mortality hazard gauge">
-              <div class="gauge-band" id="hr-band"></div>
-              <div class="gauge-marker" id="hr-marker"></div>
-              <div class="gauge-ref" title="Reference lifestyle = 1.0"></div>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>HumanKit Health — lifestyle in, estimates out</title>
+        <meta
+            name="description"
+            content="Interactive, fully client-side explorer of how lifestyle factors (exercise, sleep, diet, smoking…) are associated with life expectancy, cognition and wellbeing. Every estimate cites published research."
+        />
+        <link rel="stylesheet" href="css/style.css" />
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="topbar">
+                <h1>HumanKit <span class="accent">Health</span></h1>
+                <div class="topbar-right">
+                    <div
+                        class="mode-toggle"
+                        id="mode-toggle"
+                        role="radiogroup"
+                        aria-label="Model mode"
+                    >
+                        <label class="seg-option">
+                            <input
+                                type="radio"
+                                name="mode"
+                                value="simple"
+                                data-mode="simple"
+                            />
+                            <span>Simple</span>
+                        </label>
+                        <label class="seg-option">
+                            <input
+                                type="radio"
+                                name="mode"
+                                value="advanced"
+                                data-mode="advanced"
+                                checked
+                            />
+                            <span>Advanced</span>
+                        </label>
+                    </div>
+                    <nav class="page-nav" aria-label="Pages">
+                        <a href="index.html" aria-current="page">Calculator</a>
+                        <a href="conflation.html"
+                            >How the advanced model works</a
+                        >
+                        <a href="sources.html">About &amp; Sources</a>
+                    </nav>
+                </div>
             </div>
-            <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
-          </div>
-        </div>
-        <details><summary>More</summary><div class="confl-more-note" id="confl-more-mortality"></div><ul class="contrib" id="contrib-mortality"></ul><p class="ci-note">Ranges combine 95% CI, widened where evidence is thin.</p></details>
-      </div>
-      <div class="output-row split">
-      <div class="output-card" id="out-cancer">
-        <h3>Cancer mortality risk</h3>
-        <div class="hr-big"><output id="cancer-estimate">–</output><span class="hr-unit">× reference</span></div>
-        <div class="hr-sub" id="cancer-sub"></div>
-        <div class="gauge" id="cancer-gauge" role="img" aria-label="Cancer mortality hazard gauge">
-          <div class="gauge-band" id="cancer-band"></div>
-          <div class="gauge-marker" id="cancer-marker"></div>
-          <div class="gauge-ref" title="Average person = 1.0"></div>
-        </div>
-        <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
-        <details><summary>More</summary><div class="confl-more-note" id="confl-more-cancer"></div><ul class="contrib" id="contrib-cancer"></ul><p class="ci-note">Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cancer-coverage"></p></details>
-      </div>
-      <div class="output-card" id="out-cvd">
-        <h3>Cardiovascular mortality risk</h3>
-        <div class="hr-big"><output id="cvd-estimate">–</output><span class="hr-unit">× reference</span></div>
-        <div class="hr-sub" id="cvd-sub"></div>
-        <div class="gauge" id="cvd-gauge" role="img" aria-label="Cardiovascular mortality hazard gauge">
-          <div class="gauge-band" id="cvd-band"></div>
-          <div class="gauge-marker" id="cvd-marker"></div>
-          <div class="gauge-ref" title="Average person = 1.0"></div>
-        </div>
-        <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
-        <details><summary>More</summary><div class="confl-more-note" id="confl-more-cvd"></div><ul class="contrib" id="contrib-cvd"></ul><p class="ci-note">Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cvd-coverage"></p></details>
-      </div>
-      </div>
-      <hr class="output-divider">
-      <div class="output-row split">
-      <div class="output-card" id="out-cognition">
-        <h3>Cognitive function</h3>
-        <div class="band-meter" id="meter-cognition" role="img">
-          <div class="band-ref" title="Average"></div>
-          <div class="band-marker" id="marker-cognition"></div>
-        </div>
-        <div class="band-label" id="band-cognition">–</div>
-        <p class="qual-text" style="margin-top:0.01cm;">qualitative estimate, generally thin evidence</p>
-        <details><summary>More</summary><div class="confl-more-note" id="confl-more-cognition"></div><p class="output-blurb"></p><ul class="contrib" id="contrib-cognition"></ul></details>
-      </div>
-      <div class="output-card" id="out-happiness">
-        <h3>Happiness / wellbeing</h3>
-        <div class="band-meter" id="meter-happiness" role="img">
-          <div class="band-ref" title="Average"></div>
-          <div class="band-marker" id="marker-happiness"></div>
-        </div>
-        <div class="band-label" id="band-happiness">–</div>
-        <p class="qual-text" style="margin-top:0.01cm;">qualitative estimate, generally thin evidence</p>
-        <details><summary>More</summary><div class="confl-more-note" id="confl-more-happiness"></div><p class="output-blurb"></p><ul class="contrib" id="contrib-happiness"></ul></details>
-      </div>
-      </div>
-      </div>
-      <hr class="output-divider">
-      <div class="output-card findings-card" id="out-findings">
-        <h3>More findings</h3>
-        <ul class="findings" id="findings-list"></ul>
-      </div>
-      <p class="confl-foot" id="confl-foot"></p>
-    </template>
+            <p class="tagline">
+                An overview of what matters, and how much. What lifestyle
+                changes are associated with, according to published research.
+            </p>
+            <p class="mode-caption" id="mode-caption"></p>
+            <!--<span class="privacy-pill">100% client-side: everything you enter stays in this browser tab. Nothing is stored, sent, or logged — there isn't even a server to send it to.</span>
+-->
+            <div class="disclaimer" role="note">
+                <strong
+                    >These numbers are rough estimates, and should be taken with
+                    a large grain of salt.
+                </strong>
+                This is a tool that gives stats based on published scientific
+                research, describing averages across thousands of people, and
+                cannot predict your future. Please read the
+                <a href="sources.html">about page</a>. Talk to a doctor as your
+                source of truth, <strong>not</strong> a website.
+            </div>
+        </header>
 
-    <div id="outputs" aria-live="polite"></div>
-  </main>
+        <main>
+            <div id="inputs">
+                <div class="reset-row">
+                    <button id="reset" type="button">Reset all inputs</button>
+                </div>
+            </div>
 
-  <footer>
-    <p>Educational estimates from population-level research — not medical advice.
-    <a href="sources.html">Full method, limitations &amp; sources →</a></p>
-    <p>HumanKit Health · open source (MIT) · model v<span id="model-version"></span></p>
-  </footer>
+            <template id="outputs-template">
+                <div class="output-tiles">
+                    <div class="output-card" id="out-lifeExpectancy">
+                        <h3>Estimated life expectancy</h3>
+                        <div class="output-main">
+                            <div class="output-highlight">
+                                <div class="le-big">
+                                    <output id="le-estimate">–</output
+                                    ><span class="le-unit">years</span>
+                                </div>
+                            </div>
+                            <div class="output-info">
+                                <div class="le-delta" id="le-delta"></div>
+                                <div class="le-range" id="le-range"></div>
+                            </div>
+                        </div>
+                        <details>
+                            <summary>More</summary>
+                            <p class="output-blurb"></p>
+                            <p class="le-method">
+                                Life expectancy is estimated from a US
+                                sex-specific baseline (NCHS 2023) shifted by
+                                your combined mortality risk. The translation
+                                uses a Gompertz approximation in which adult
+                                mortality risk doubles every ~7 years: ΔLE ≈
+                                −ln(HR) / (ln2 / 7). This approach reproduces
+                                published estimates such as +4.5 years for high
+                                exercise (Moore 2012) and −10 years for smoking
+                                (Jha 2013). These are rough population-level
+                                associations, not individual predictions.
+                            </p>
+                        </details>
+                    </div>
+                    <hr class="output-divider" />
+                    <div class="output-card" id="out-mortality">
+                        <h3>All-cause mortality risk</h3>
+                        <div class="mort-top">
+                            <div class="output-highlight">
+                                <div class="hr-big">
+                                    <output id="hr-estimate">–</output
+                                    ><span class="hr-unit">× reference</span>
+                                </div>
+                            </div>
+                            <div class="mort-right">
+                                <div class="hr-sub" id="hr-sub"></div>
+                                <div
+                                    class="gauge"
+                                    id="hr-gauge"
+                                    role="img"
+                                    aria-label="Mortality hazard gauge"
+                                >
+                                    <div class="gauge-band" id="hr-band"></div>
+                                    <div
+                                        class="gauge-marker"
+                                        id="hr-marker"
+                                    ></div>
+                                    <div
+                                        class="gauge-ref"
+                                        title="Reference lifestyle = 1.0"
+                                    ></div>
+                                </div>
+                                <div class="gauge-scale">
+                                    <span>0.3×</span><span>1.0×</span
+                                    ><span>3.0×</span>
+                                </div>
+                            </div>
+                        </div>
+                        <details>
+                            <summary>More</summary>
+                            <div
+                                class="confl-more-note"
+                                id="confl-more-mortality"
+                            ></div>
+                            <ul class="contrib" id="contrib-mortality"></ul>
+                            <p class="ci-note">
+                                Ranges combine 95% CI, widened where evidence is
+                                thin.
+                            </p>
+                        </details>
+                    </div>
+                    <div class="output-row split">
+                        <div class="output-card" id="out-cancer">
+                            <h3>Cancer mortality risk</h3>
+                            <div class="hr-big">
+                                <output id="cancer-estimate">–</output
+                                ><span class="hr-unit">× reference</span>
+                            </div>
+                            <div class="hr-sub" id="cancer-sub"></div>
+                            <div
+                                class="gauge"
+                                id="cancer-gauge"
+                                role="img"
+                                aria-label="Cancer mortality hazard gauge"
+                            >
+                                <div class="gauge-band" id="cancer-band"></div>
+                                <div
+                                    class="gauge-marker"
+                                    id="cancer-marker"
+                                ></div>
+                                <div
+                                    class="gauge-ref"
+                                    title="Average person = 1.0"
+                                ></div>
+                            </div>
+                            <div class="gauge-scale">
+                                <span>0.3×</span><span>1.0×</span
+                                ><span>3.0×</span>
+                            </div>
+                            <details>
+                                <summary>More</summary>
+                                <div
+                                    class="confl-more-note"
+                                    id="confl-more-cancer"
+                                ></div>
+                                <ul class="contrib" id="contrib-cancer"></ul>
+                                <p class="ci-note">
+                                    Ranges combine 95% CI, widened where
+                                    evidence is thin.
+                                </p>
+                                <p class="output-blurb"></p>
+                                <p
+                                    class="coverage-note"
+                                    id="cancer-coverage"
+                                ></p>
+                            </details>
+                        </div>
+                        <div class="output-card" id="out-cvd">
+                            <h3>Cardiovascular mortality risk</h3>
+                            <div class="hr-big">
+                                <output id="cvd-estimate">–</output
+                                ><span class="hr-unit">× reference</span>
+                            </div>
+                            <div class="hr-sub" id="cvd-sub"></div>
+                            <div
+                                class="gauge"
+                                id="cvd-gauge"
+                                role="img"
+                                aria-label="Cardiovascular mortality hazard gauge"
+                            >
+                                <div class="gauge-band" id="cvd-band"></div>
+                                <div class="gauge-marker" id="cvd-marker"></div>
+                                <div
+                                    class="gauge-ref"
+                                    title="Average person = 1.0"
+                                ></div>
+                            </div>
+                            <div class="gauge-scale">
+                                <span>0.3×</span><span>1.0×</span
+                                ><span>3.0×</span>
+                            </div>
+                            <details>
+                                <summary>More</summary>
+                                <div
+                                    class="confl-more-note"
+                                    id="confl-more-cvd"
+                                ></div>
+                                <ul class="contrib" id="contrib-cvd"></ul>
+                                <p class="ci-note">
+                                    Ranges combine 95% CI, widened where
+                                    evidence is thin.
+                                </p>
+                                <p class="output-blurb"></p>
+                                <p class="coverage-note" id="cvd-coverage"></p>
+                            </details>
+                        </div>
+                    </div>
+                    <hr class="output-divider" />
+                    <div class="output-row split">
+                        <div class="output-card" id="out-cognition">
+                            <h3>Cognitive function</h3>
+                            <div
+                                class="band-meter"
+                                id="meter-cognition"
+                                role="img"
+                            >
+                                <div class="band-ref" title="Average"></div>
+                                <div
+                                    class="band-marker"
+                                    id="marker-cognition"
+                                ></div>
+                            </div>
+                            <div class="band-label" id="band-cognition">–</div>
+                            <p class="qual-text" style="margin-top: 0.01cm">
+                                qualitative estimate, generally thin evidence
+                            </p>
+                            <details>
+                                <summary>More</summary>
+                                <div
+                                    class="confl-more-note"
+                                    id="confl-more-cognition"
+                                ></div>
+                                <p class="output-blurb"></p>
+                                <ul class="contrib" id="contrib-cognition"></ul>
+                            </details>
+                        </div>
+                        <div class="output-card" id="out-happiness">
+                            <h3>Happiness / wellbeing</h3>
+                            <div
+                                class="band-meter"
+                                id="meter-happiness"
+                                role="img"
+                            >
+                                <div class="band-ref" title="Average"></div>
+                                <div
+                                    class="band-marker"
+                                    id="marker-happiness"
+                                ></div>
+                            </div>
+                            <div class="band-label" id="band-happiness">–</div>
+                            <p class="qual-text" style="margin-top: 0.01cm">
+                                qualitative estimate, generally thin evidence
+                            </p>
+                            <details>
+                                <summary>More</summary>
+                                <div
+                                    class="confl-more-note"
+                                    id="confl-more-happiness"
+                                ></div>
+                                <p class="output-blurb"></p>
+                                <ul class="contrib" id="contrib-happiness"></ul>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+                <hr class="output-divider" />
+                <div class="output-card findings-card" id="out-findings">
+                    <h3>More findings</h3>
+                    <ul class="findings" id="findings-list"></ul>
+                </div>
+                <p class="confl-foot" id="confl-foot"></p>
+            </template>
 
-  <noscript>This tool needs JavaScript — but it runs entirely on your own machine.</noscript>
-  <script src="js/factors.js"></script>
-  <script src="js/schema.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/joint/joint-models.js"></script>
-  <script src="js/joint/overlaps.js"></script>
-  <script src="js/joint/per-lever-only.js"></script>
-  <script src="js/joint/joint-sources.js"></script>
-  <script src="js/joint/findings.js"></script>
-  <script src="js/joint/index.js"></script>
-  <script src="js/app.js"></script>
-</body>
+            <div id="outputs" aria-live="polite"></div>
+        </main>
+
+        <footer>
+            <p>
+                Educational estimates from population-level research — not
+                medical advice.
+                <a href="sources.html"
+                    >Full method, limitations &amp; sources →</a
+                >
+            </p>
+            <p>
+                HumanKit Health · open source (MIT) · model v<span
+                    id="model-version"
+                ></span>
+            </p>
+        </footer>
+
+        <noscript
+            >This tool needs JavaScript — but it runs entirely on your own
+            machine.</noscript
+        >
+        <script src="js/factors.js"></script>
+        <script src="js/schema.js"></script>
+        <script src="js/engine.js"></script>
+        <script src="js/joint/joint-models.js"></script>
+        <script src="js/joint/overlaps.js"></script>
+        <script src="js/joint/per-lever-only.js"></script>
+        <script src="js/joint/joint-sources.js"></script>
+        <script src="js/joint/findings.js"></script>
+        <script src="js/joint/index.js"></script>
+        <script src="js/app.js"></script>
+    </body>
 </html>
