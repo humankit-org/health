@@ -42,6 +42,8 @@
     low: 'Low confidence: single cohorts, cross-sectional or indirect evidence. Directionally suggestive only.',
   };
 
+  const FINDING_ICON = { good: '↓', bad: '↑', neutral: '↔' };
+
   // ------------------------------------------------------------- rendering
 
   function el(html) {
@@ -246,6 +248,7 @@
           <select id="profile-select">${profileOptions}</select>
         </label>
         <p class="start-note">Country default follows the life-expectancy baseline and uses WHO country data where available. Presets are illustrative averages, not official statistics.</p>
+        <p class="start-note" id="country-default-note"></p>
       </div>`;
     document.getElementById('baseline-select').value = state.baselineId;
     document.getElementById('profile-select').value = state.profileId;
@@ -280,9 +283,18 @@
     update(engine.evaluate(model, state));
   }
 
-  function updateProfileSummary() {
+  function updateStartNote() {
+    const host = document.getElementById('country-default-note');
+    if (!host) return;
+    const p = baselines.profileForPopulation(state.baselineId);
+    const bmi = scoreEngine.computeBmi(p.values);
+    host.textContent = `${p.label}: BMI ${bmi.toFixed(1)}, ${p.values.alcohol} drinks/week, ${p.values.cardio} min/week. Country data: WHO/World Bank; diet pattern is regional.`;
+  }
+
+  function updateProfileSummary(result) {
     const host = document.getElementById('profile-summary');
     if (!host || !scoreEngine || !baselines) return;
+    updateStartNote();
     const baseline = baselines.populations.find((p) => p.id === state.baselineId) || baselines.populations[0];
     const s = scoreEngine.evaluate(model, state, { baseline });
     const levers = scoreEngine.topLevers(model, state, { baseline }, 3);
@@ -302,6 +314,27 @@
         <div class="factor-bar"><div class="factor-fill" style="width:${(f.score / f.max) * 100}%"></div></div>
         <div class="factor-detail" title="${esc(f.detail)}">${esc(f.detail)}</div>
       </li>`).join('');
+    const preferredSources = ['manson2019omega3', 'manson2019', 'jha2013', 'lancet2025steps', 'pan2012', 'sherrington2019', 'poole2017', 'laukkanen2015'];
+    const sourceKeys = (f) => Array.isArray(f.source) ? f.source : [f.source];
+    const findings = (result && result.findings ? [...result.findings] : [])
+      .sort((a, b) => {
+        const ai = preferredSources.findIndex((s) => sourceKeys(a).includes(s));
+        const bi = preferredSources.findIndex((s) => sourceKeys(b).includes(s));
+        return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+      })
+      .slice(0, 3);
+    const mythHtml = findings.length
+      ? `<section class="profile-card myth-card">
+          <h3>Did you know?</h3>
+          <ul class="myth-list">
+            ${findings.map((f) => `<li class="myth-item ${f.dir}">
+              <span class="myth-icon" aria-hidden="true">${FINDING_ICON[f.dir] || '±'}</span>
+              <span class="myth-text">${esc(f.text)}</span>
+              <span class="myth-meta">${esc(f.input)} ${refLink(f.source)}</span>
+            </li>`).join('')}
+          </ul>
+        </section>`
+      : '';
 
     host.innerHTML = `
       <div class="profile-summary">
@@ -334,10 +367,13 @@
         <section class="profile-card factors-card">
           <h3>Your five factors</h3>
           <ul class="factor-list">${factorHtml}</ul>
+          <p class="score-formula">${s.factors.map((f) => `${esc(f.label)} ${f.score}`).join(' + ')} = ${s.score}/25</p>
           <p class="profile-note">Not included in this score: sleep, stress, social contact, purpose, sauna, coffee, supplements, air pollution, sun, strength training, steps, sitting, VO2 max, body fat, grip and resting heart rate. Those are explored separately.</p>
         </section>
 
-        <p class="profile-footnote">Population associations, not a prediction. The score is calibrated to the Li 2018 joint cohort; the life-expectancy number uses a simple life-table model.</p>
+        ${mythHtml}
+
+        <p class="profile-footnote">Population associations, not a prediction. The score is calibrated to the Li 2018 joint cohort; the life-expectancy number uses a simple life-table model and treats smoking separately.</p>
       </div>`;
   }
 
@@ -365,7 +401,7 @@
   // ------------------------------------------------------------- updating
 
   function update(result) {
-    updateProfileSummary();
+    updateProfileSummary(result);
     updateInputReadouts(result);
     updateChips(result);
     updateLifeExpectancy(result);
@@ -400,10 +436,9 @@
       host.innerHTML = '<li class="findings-empty">Nothing yet — findings appear here as your inputs match sourced effects.</li>';
       return;
     }
-    const ICON = { good: '↓', bad: '↑', neutral: '↔' };
     host.innerHTML = findings.map((f) => `
       <li class="finding ${f.dir}">
-        <span class="finding-icon" aria-hidden="true">${ICON[f.dir] || '±'}</span>
+        <span class="finding-icon" aria-hidden="true">${FINDING_ICON[f.dir] || '±'}</span>
         <span class="finding-text">${f.text}</span>
         <span class="finding-meta">${f.input} ${refLink(f.source)}</span>
       </li>`).join('');

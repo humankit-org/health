@@ -844,3 +844,57 @@ footer {
   line-height: 1.4;
   font-weight: 600;
 }
+
+/* score formula + myth cards + motion */
+.score-formula {
+  margin: 0.55rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.myth-card h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.myth-list { list-style: none; margin: 0; padding: 0; }
+.myth-item {
+  display: grid;
+  grid-template-columns: 1rem 1fr auto;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.84rem;
+}
+.myth-item:first-child { border-top: 0; padding-top: 0; }
+.myth-icon { font-weight: 800; text-align: center; }
+.myth-item.good .myth-icon { color: var(--good); }
+.myth-item.bad .myth-icon { color: var(--bad); }
+.myth-item.neutral .myth-icon { color: var(--ink-soft); }
+.myth-text { line-height: 1.45; }
+.myth-meta { color: var(--ink-soft); font-size: 0.72rem; white-space: nowrap; }
+
+@keyframes number-pop {
+  from { transform: translateY(3px); opacity: 0.55; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.score-number, .le-number { animation: number-pop 0.28s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .score-number, .le-number { animation: none; }
+}
+
+@media (max-width: 600px) {
+  .score-number { font-size: 2.8rem; }
+  .le-number { font-size: 2.7rem; }
+  .profile-card { padding: 0.95rem 1rem; }
+  .top-lever { flex-wrap: wrap; }
+  .top-from { order: 3; }
+  .myth-item { grid-template-columns: 1rem 1fr; }
+  .myth-meta { grid-column: 2; }
+}

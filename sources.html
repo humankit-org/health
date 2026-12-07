@@ -29,6 +29,17 @@
       <p><strong>Why the change:</strong> the old model's healthy profile had a raw combined HR of 0.165 against the average person. Li 2018's healthiest-vs-least-healthy HR is 0.26 — and that is against the least healthy, not the average. The clamp was hiding a large overclaim.</p>
     </div>
 
+    <h3>How the headline score works</h3>
+    <p>The score is the Li 2018 expanded low-risk score (6–25). Each of five factors scores 1–5: BMI, smoking, physical activity, diet quality and alcohol. The total maps to the NHANES 2013–2014 score distribution for the percentile.</p>
+    <p>The life-expectancy estimate is deliberately <strong>not</strong> the same five-factor curve. Smoking is such a strong, independent risk factor that a single habit score can rank an obese non-smoker above a smoker. So the LE model uses the Li 2018 smoking-stratified table: smoking is a separate axis (never / past / current), and the other four factors form a 0–4 non-smoking count. That preserves the message that a treadmill does not cancel cigarettes.</p>
+    <ul>
+      <li><strong>Score vs risk:</strong> the score counts habits; the LE estimate treats smoking separately. A high score with current smoking can still be at average risk.</li>
+      <li><strong>Percentile:</strong> US adults, NHANES 2013–2014. Country-specific percentile distributions are not available yet.</li>
+      <li><strong>Age and country:</strong> a simple Gompertz life-table model calibrated to the US reference, shifted by the selected country's life expectancy at birth. This is approximate; real age-specific life tables are a future upgrade.</li>
+      <li><strong>Country defaults:</strong> WHO mean BMI (2016), alcohol per capita (2024) and insufficient physical activity (2022), plus a regional diet pattern. Diet is the main approximation.</li>
+    </ul>
+    <p>The text under <em>How it works</em> below describes the legacy marginal model, which is still shown under <strong>Advanced</strong> for comparison.</p>
+
     <h3>None of your data is stored</h3>
     <p>This is a static site. Nothing is sent anywhere.</p>
 
@@ -39,8 +50,8 @@
       <li><span class="ev" data-ev="low">low</span> Single cohorts, cross-sectional snapshots, or indirect citations.</li>
     </ul>
 
-    <h3>How it works</h3>
-    <p>Each input maps to a <strong>hazard ratio (HR)</strong> from a published study, e.g.
+    <h3>How the legacy marginal model works</h3>
+    <p>This is the model under <strong>Advanced</strong> on the calculator. Each input maps to a <strong>hazard ratio (HR)</strong> from a published study, e.g.
     meeting exercise guidelines corresponds to HR 0.69, a 31% lower mortality hazard. HRs
     are combined <strong>multiplicatively, assuming independence</strong>. Sometimes the numbers differ from the study, as we try to get our reference points (HR = 1) to be the average value for a given input. For example, 20 BMI = 1.0 HR, and 30 BMI = 1.07, but we instead divide and get 20 BMI = 0.93 and 30 BMI = 1.0 as 30 BMI is closer to the average.
     We <strong>cap the total</strong>
@@ -57,14 +68,14 @@
 
     </ul>
 
-    <h3>This math is <strong>NOT</strong> a doctor!</h3>
-    <p>A lot of mistakes are likely being made in the calculation, so don't take the final result as accurate. There's NO scientific basis for the math we do in this site. Take nothing on this site as truth uncritically, and please read the attached sources.</p>
-    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so how can the study be sure, when measuring exercise, whether it's the exercise, sleep, diet or daily movement that's increasing your life expectancy? As such, multiplying the -20% mortality from both the exercise, sleep, diet and daily movement studies as if they were independent likely conflates and overstates benefit.</p>
-    <p>Furthermore, some of these studies have a lot more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that that applies to *you* specifically is very hard to find. Even more so when some studies do account for confounding variables, like one of our sun exposure studies accounting for the fact that exercisers spend more time in the sun. If you'd like to help, feel free to reach out on the <a href="https://github.com/humankit-org/health">GitHub</a></p>
-    <p>Similarly, cognition and happiness are deliberately very fuzzy, as there's no real measure of "brain score".</p>
+    <h3>This is a model, not a doctor</h3>
+    <p>The estimates are approximations built from published population studies. They describe averages and associations, not your individual future. The score is calibrated to a joint cohort, but it cannot account for clinical risk factors, genetics, healthcare access, or everything else that shapes health. Read the sources, and talk to a clinician about your own situation.</p>
+    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so how can the study be sure, when measuring exercise, whether it's the exercise, sleep, diet or daily movement that's increasing your life expectancy? The joint score reduces the double-counting problem, but it does not eliminate confounding. That is why we no longer multiply 30 marginal HRs into one number.</p>
+    <p>Some studies have more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that applies to *you* specifically is hard to find, even more so when some studies account for confounders, like the sun-exposure study that adjusts for exercisers spending more time outdoors. The two-axis model treats smoking separately because it is too strong to be one of five equal factors. If you'd like to help, reach out on <a href="https://github.com/humankit-org/health">GitHub</a>.</p>
+    <p>Cognition and happiness are deliberately fuzzy, as there is no real measure of a "brain score".</p>
     <h3>Caveats</h3>
-    <p>The reference attempts to be the "average citizen", meaning better than the reference is only better than average, not necessarily "good".</p>
-    <p>The goal of the website is only to give a collected overview of insights into what kind of lifestyle factors affect your health and by how much, whilst maybe sharing some new information. Is a daily multivitamin 'healthy' enough to offset never exercising? (no).</p>
+    <p>The score reference is the median US adult (16/25); better than the reference is better than median, not necessarily "optimal". Country baselines change life expectancy but not the score percentile.</p>
+    <p>The goal is to give a collected overview of how lifestyle factors are associated with health, and by how much, while sharing some new information. Is a daily multivitamin "healthy" enough to offset never exercising? (No.)</p>
 
   </section>
 
