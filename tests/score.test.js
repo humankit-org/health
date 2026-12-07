@@ -16,10 +16,6 @@ function ok(cond, msg) {
 function approx(a, b, tol, msg) {
   ok(Math.abs(a - b) <= tol, `${msg} (got ${a.toFixed(4)}, want ~${b.toFixed(4)} ±${tol})`);
 }
-function profile(id) {
-  const p = baselines.defaultProfiles[id];
-  return { ...model ? require('../js/engine.js').defaults(model) : {}, ...p.values };
-}
 const engine = require('../js/engine.js');
 const defaults = engine.defaults(model);
 
