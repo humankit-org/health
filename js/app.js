@@ -13,13 +13,13 @@
   const engine = globalThis.HEALTH_ENGINE;
   const baselines = globalThis.HEALTH_BASELINES;
   const scoreEngine = globalThis.HEALTH_SCORE;
-  // Default to the US because the score's evidence base and percentile
-  // reference are US. The baseline/profile selectors make this easy to change.
+  // Default to Denmark + the EU-style starting profile. The score's evidence
+  // base and percentile reference are still US; the card says so explicitly.
   const state = {
     ...engine.defaults(model),
-    ...(baselines.defaultProfiles.us ? baselines.defaultProfiles.us.values : {}),
-    baselineId: 'us',
-    profileId: 'us',
+    ...(baselines.defaultProfiles.eu ? baselines.defaultProfiles.eu.values : {}),
+    baselineId: 'dk',
+    profileId: 'eu',
   };
   const refs = engine.sourceIndex(model); // shared citation numbering (sources.html uses the same)
 
