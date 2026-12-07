@@ -833,3 +833,14 @@ footer {
   line-height: 1.4;
   color: var(--ink-soft);
 }
+
+.score-warning {
+  margin: 0.55rem 0 0;
+  padding: 0.45rem 0.6rem;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  font-weight: 600;
+}

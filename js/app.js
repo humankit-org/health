@@ -313,6 +313,7 @@
             <div class="percentile-fill" style="width:${pct}%"></div>
           </div>
           <p class="score-note">Median US adult: ${s.medianScore}/25. Percentile reference: US adults (NHANES 2013–2014). Based on smoking, weight, activity, diet and alcohol; the extras are not included.</p>
+          ${state.smoking === 'current' ? '<p class="score-warning">Smoking is scored separately in the life-expectancy estimate. A high habit score does not cancel it.</p>' : ''}
         </section>
 
         <section class="profile-card le-card">
