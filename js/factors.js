@@ -24,8 +24,8 @@
 const HEALTH_MODEL = {
   meta: {
     name: 'HumanKit Health',
-    version: '0.1.1',
-    updated: '2026-07-29',
+    version: '0.3.0-redesign',
+    updated: '2026-12-07',
   },
 
   constants: {
