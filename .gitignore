@@ -4,6 +4,8 @@ dist/
 .DS_Store
 Thumbs.db
 *.md
+!REDESIGN.md
+!PLAN.md
 
 # wrangler files
 .wrangler

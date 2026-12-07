@@ -27,18 +27,26 @@ keep it honest.
 
 ## Current status
 
-Working v0.2: plain HTML/CSS/JS, zero build step, zero runtime dependencies.
+Working v0.3-redesign (branch `redesign-score-first`): plain HTML/CSS/JS, zero
+build step, zero runtime dependencies. The headline is now a joint 6–25
+lifestyle score (Li 2018 expanded score); the old marginal model is retained
+under "Advanced" for comparison. See `REDESIGN.md`.
 
 ```
-index.html          main page: nav, short disclaimer, calculator (inputs/outputs)
+index.html          main page: profile score/LE summary + inputs + Advanced
 sources.html        method, limitations, full disclaimer, reference list
-PLAN.md             roadmap + candidate-factor backlog (sources needed)
+REDESIGN.md         full diagnosis + score-first implementation plan
+PLAN.md             roadmap + candidate-factor backlog (when present)
 css/style.css       all styling
-js/factors.js       THE MODEL — every number + its citation (see below)
-js/engine.js        pure math: values -> estimates (no DOM; also runs in node)
+js/factors.js       marginal effects + score metadata; every number + citation
+js/baselines.js     selectable populations + starting profiles (data)
+js/life.js          Gompertz life-table math (no DOM; also runs in node)
+js/score.js         headline score/percentile/LE math (no DOM; also runs in node)
+js/engine.js        legacy marginal math: values -> estimates (no DOM)
 js/app.js           main-page DOM rendering/wiring only; no numbers in this file
 js/sources.js       renders the reference list on sources.html
-tests/engine.test.js  dependency-free smoke tests: `node tests/engine.test.js`
+tests/engine.test.js  legacy marginal smoke tests
+tests/score.test.js   score/baseline/life tests
 ```
 
 Cloudflare Pages deployment planned, not confirmed. Site is fully static; serve
@@ -46,8 +54,11 @@ the repo root and it's deployed.
 
 ## The golden rule of the data model
 
-**Every number lives in `js/factors.js`, right next to the study it came
-from.** Never put a coefficient in `engine.js` or `app.js`. Each effect has:
+**Every number lives in a data file, right next to the study it came from.**
+Marginal effects and headline score metadata live in `js/factors.js`;
+selectable populations and starting profiles live in `js/baselines.js`. Never
+put a health coefficient in `engine.js`, `score.js`, `life.js` or `app.js`.
+Each marginal effect has:
 `source` (key into the `sources` map with DOI/PMID), `note` (what the study
 actually found + any approximation we made), `evidence` (high|moderate|low),
 and CI bounds where published. The reference list on sources.html and the
@@ -149,8 +160,9 @@ integrity: sorted steps, bracketing CIs, existing sources).
 - Serve: `python3 -m http.server 8000` (or any static server) →
   http://localhost:8000. Opening `index.html` directly also works (no modules,
   no fetch).
-- Test: `node tests/engine.test.js` — run after any change to `js/factors.js`
-  or `js/engine.js`.
+- Test: `node tests/engine.test.js` and `node tests/score.test.js` - run both
+  after any change to `js/factors.js`, `js/baselines.js`, `js/life.js`,
+  `js/score.js` or `js/engine.js`.
 
 ## Related
 
