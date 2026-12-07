@@ -290,6 +290,17 @@ A toggle: "Add these up anyway (may double count)." Show the naive product of se
 - Changing a slider switches the preset label to "Custom."
 - The score percentile is US-referenced until country-specific score distributions exist. Label it clearly: "Percentile: US adults (NHANES 2013–2014)." Add country-specific distributions later.
 
+### 3.4b Country defaults (implemented)
+
+The "Country default" profile follows the selected life-expectancy baseline. It merges a regional base pattern (EU / US / Asia / Japan / World) with WHO country data where available:
+
+- **BMI** (WHO mean BMI, adults 18+, 2016) → weight at 170 cm.
+- **Alcohol** (WHO total alcohol per capita, 15+, 2024) → drinks/week.
+- **Insufficient physical activity** (WHO, adults 18+, 2022) → moderate-equivalent minutes/week via a rough mapping: `60 + (100 − %inactive) × 1.5`, rounded to the slider step.
+- **Diet pattern** comes from the regional base, not a national food survey. This is the main approximation; a future data pass can use FAO/OECD food-supply data.
+
+Examples: Denmark default = BMI 25.3 (73 kg at 170 cm), 13 drinks/week, 195 min/week, EU-style diet. Japan default = BMI 22.7 (66 kg), 8.5 drinks/week, 135 min/week, Japan-style diet (fish lots). The profile is a starting point, not a claim about the user; changing any slider switches to "Custom" and stops following the baseline.
+
 ### 3.5 Fun, without head-to-head
 
 The user does not want a "versus" mode. The fun comes from:
@@ -416,12 +427,13 @@ No DOM.
 **Acceptance:** a health-conscious profile scores ~22/25 and gains ~5–7 years vs median, not +8 and not clamped; a smoker/obese profile scores lower than a lean non-smoker; the LE number moves with age and baseline.
 
 ### Phase 2 — Profile page polish
-- [ ] Move old outputs fully into "Details" or a separate advanced section.
+- [x] Move old outputs into the "Advanced" details.
+- [x] Country default profile follows the selected baseline (WHO BMI/alcohol/PA + regional diet pattern).
 - [ ] Add cigarettes/day conditional slider for current smokers.
-- [ ] Add country-specific default profiles for the main baselines (or label them illustrative).
-- [ ] Add score animations, percentile bar, better copy.
+- [ ] Country-specific diet patterns from FAO/OECD (replace regional proxies).
+- [ ] Add score animations, better copy.
 - [ ] Add myth cards / "did you know" based on inputs.
-- [ ] Add presets UI and "Custom" detection.
+- [ ] Add presets UI polish and a clearer "Custom" state.
 - [ ] Update `sources.html` method section with the score model and sources.
 
 ### Phase 3 — Explore + Stack
@@ -500,7 +512,7 @@ No DOM.
 ## 9. Decision log
 
 - **Global baselines:** yes, selectable populations (World, regions, countries) with LE by sex. Country-specific score distributions later; US percentile labelled until then.
-- **Default population:** United States, because the score evidence and percentile reference are US. The selector is prominent; Denmark/EU/World are one click away.
+- **Default population:** Denmark + "Country default" profile. The country default follows the selected baseline using WHO BMI/alcohol/PA data and a regional diet pattern.
 - **Headline:** score/percentile first, life-expectancy number second (the satisfying number).
 - **Cancer/CVD/cognition/happiness:** collapsed into the "Advanced" details; they do not compete with the headline.
 - **Sliders in the headline:** only the five core factors. Extras stay in Explore/Stack.
@@ -515,9 +527,9 @@ No DOM.
 
 ## 10. Open questions for the next check-in
 
-1. Is Denmark + EU-style the right first experience, or should it default to World? (Current plan: Denmark + EU-style, because the project's home audience is Danish/European.)
-2. The EU-style and US model-default profiles both score 19/25 (80th percentile). Does that feel too high for "defaults"? We can adjust the default profile inputs, but not the score distribution.
+1. Denmark + "Country default" is now the first experience. Does the initial score/LE feel right? (Current: Denmark default scores 18/25, ~72nd percentile, LE ~87 at age 40.)
+2. Country defaults use a regional diet pattern, not a national food survey. How much do you want to invest in FAO/OECD diet data?
 3. Smoking: keep categorical in Phase 1, or add cigarettes/day immediately? (Current plan: categorical in Phase 1, dose slider in Phase 2.)
 4. Diet: use the 6-component simplified score, or add more AHEI components (whole grains, sodium, trans fat)? (Current plan: simplified, documented.)
 5. Life model: accept the Gompertz + country-shift approximation, or invest in UN/Eurostat age-specific life tables now? (Current plan: approximation first, real tables later.)
-6. The two-axis table compresses within-category gradients (e.g. BMI 30 vs 35). Do we add a separate adiposity axis, or accept the compression? (Current plan: accept for now, revisit after country-specific defaults.)
+6. The two-axis table compresses within-category gradients (e.g. BMI 30 vs 35). Do we add a separate adiposity axis, or accept the compression? (Current plan: accept for now, revisit after the profile page is polished.)

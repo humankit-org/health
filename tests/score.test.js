@@ -162,6 +162,25 @@ console.log('\n[8] Baselines');
   ok(jp.expectedAge > us.expectedAge, 'same score gives higher expected age in Japan');
 }
 
+console.log('\n[8b] Country default profiles');
+{
+  for (const p of baselines.populations) {
+    ok(!!baselines.defaultProfiles[p.defaultProfile], p.id + ' defaultProfile exists');
+  }
+  const dk = baselines.profileForPopulation('dk');
+  approx(dk.values.weightKg, 73, 0.6, 'Denmark BMI 25.3 -> 73 kg');
+  approx(dk.values.alcohol, 13, 0.1, 'Denmark alcohol -> 13 drinks/week');
+  approx(dk.values.cardio, 195, 0.1, 'Denmark insufficient PA -> 195 min/week');
+  ok(dk.values.fiber === 20, 'Denmark inherits the EU diet pattern');
+  const jp = baselines.profileForPopulation('jp');
+  ok(jp.values.fish === 'lots', 'Japan profile uses fish lots');
+  approx(jp.values.weightKg, 66, 0.6, 'Japan BMI 22.7 -> 66 kg');
+  const jpScore = score.totalScore(model, withValues(jp.values));
+  ok(jpScore >= 20 && jpScore <= 22, 'Japan default scores ~21 (' + jpScore + ')');
+  const us = baselines.profileForPopulation('us');
+  approx(us.values.weightKg, 84, 0.6, 'US BMI 28.9 -> 84 kg');
+}
+
 console.log('\n[9] Default profiles');
 {
   for (const [id, p] of Object.entries(baselines.defaultProfiles)) {
@@ -171,7 +190,7 @@ console.log('\n[9] Default profiles');
     }
   }
   const us = score.totalScore(model, withValues(baselines.defaultProfiles.us.values));
-  ok(us === 19, 'Average US profile scores 19/25');
+  ok(us === 18, 'US-style profile scores 18/25');
   const healthy = score.totalScore(model, withValues(baselines.defaultProfiles.healthy.values));
   ok(healthy > 20, 'Health-conscious profile scores >20');
 }

@@ -75,7 +75,7 @@ const HEALTH_MODEL = {
   // Sources used by the headline score and the selectable baselines. Appended
   // to the citation index so the sources page can render them without
   // renumbering the existing marginal citations.
-  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024'],
+  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024', 'who2024'],
 
   // Score bands for the mind outputs (points -> label).
   bands: [
@@ -2980,6 +2980,14 @@ const HEALTH_MODEL = {
       title: 'Life expectancy at birth, 2024: 79.0 total (76.5 male, 81.4 female)',
       journal: 'NCHS FastStats',
       url: 'https://www.cdc.gov/nchs/fastats/life-expectancy.htm',
+      pmid: null,
+    },
+    who2024: {
+      authors: 'World Health Organization (Global Health Observatory)',
+      year: 2026,
+      title: 'Mean BMI (2016), total alcohol per capita (2024), insufficient physical activity (2022)',
+      journal: 'WHO Global Health Observatory',
+      url: 'https://www.who.int/data/gho',
       pmid: null,
     },
   },

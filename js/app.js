@@ -13,13 +13,15 @@
   const engine = globalThis.HEALTH_ENGINE;
   const baselines = globalThis.HEALTH_BASELINES;
   const scoreEngine = globalThis.HEALTH_SCORE;
-  // Default to Denmark + the EU-style starting profile. The score's evidence
+  // Default to Denmark and its country default profile. The score's evidence
   // base and percentile reference are still US; the card says so explicitly.
+  const initialBaselineId = 'dk';
+  const initialProfile = baselines.profileForPopulation(initialBaselineId);
   const state = {
     ...engine.defaults(model),
-    ...(baselines.defaultProfiles.eu ? baselines.defaultProfiles.eu.values : {}),
-    baselineId: 'dk',
-    profileId: 'eu',
+    ...initialProfile.values,
+    baselineId: initialBaselineId,
+    profileId: 'country',
   };
   const refs = engine.sourceIndex(model); // shared citation numbering (sources.html uses the same)
 
@@ -229,9 +231,10 @@
         .join('');
       return `<optgroup label="${esc(group)}">${opts}</optgroup>`;
     }).join('');
-    const profileOptions = Object.entries(baselines.defaultProfiles)
-      .map(([id, p]) => `<option value="${id}">${esc(p.label)}</option>`)
-      .join('') + '<option value="custom">Custom</option>';
+    const profileOptions = '<option value="country">Country default (follows baseline)</option>' +
+      Object.entries(baselines.defaultProfiles)
+        .map(([id, p]) => `<option value="${id}">${esc(p.label)}</option>`)
+        .join('') + '<option value="custom">Custom</option>';
     host.innerHTML = `
       <div class="start-controls">
         <label class="start-field">
@@ -242,7 +245,7 @@
           <span>Start from</span>
           <select id="profile-select">${profileOptions}</select>
         </label>
-        <p class="start-note">The baseline changes life expectancy; the score is the same. Presets are illustrative averages, not official statistics.</p>
+        <p class="start-note">Country default follows the life-expectancy baseline and uses WHO country data where available. Presets are illustrative averages, not official statistics.</p>
       </div>`;
     document.getElementById('baseline-select').value = state.baselineId;
     document.getElementById('profile-select').value = state.profileId;
@@ -264,7 +267,9 @@
   }
 
   function applyProfile(profileId) {
-    const p = baselines.defaultProfiles[profileId];
+    const p = profileId === 'country'
+      ? baselines.profileForPopulation(state.baselineId)
+      : baselines.defaultProfiles[profileId];
     if (!p) return;
     const keep = { age: state.age, sex: state.sex };
     const baselineId = state.baselineId;
@@ -563,16 +568,21 @@
 
     document.getElementById('reset').addEventListener('click', () => {
       const baselineId = state.baselineId;
-      Object.assign(state, engine.defaults(model), { baselineId, profileId: 'us' });
+      const p = baselines.profileForPopulation(baselineId);
+      Object.assign(state, engine.defaults(model), p.values, { baselineId, profileId: 'country' });
       syncInputs();
       const select = document.getElementById('profile-select');
-      if (select) select.value = 'us';
+      if (select) select.value = 'country';
       update(engine.evaluate(model, state));
     });
 
     document.getElementById('baseline-select').addEventListener('change', (e) => {
       state.baselineId = e.target.value;
-      update(engine.evaluate(model, state));
+      if (state.profileId === 'country') {
+        applyProfile('country');
+      } else {
+        update(engine.evaluate(model, state));
+      }
     });
 
     document.getElementById('profile-select').addEventListener('change', (e) => {
