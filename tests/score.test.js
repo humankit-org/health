@@ -74,6 +74,21 @@ console.log('\n[4] HR curve from the published LE table');
   ok(score.hrForScore(model, 21, 'female') < 1, 'score 21 female HR < 1');
 }
 
+console.log('\n[4b] Two-axis smoking model');
+{
+  const healthy = withValues(baselines.defaultProfiles.healthy.values);
+  const smoker = { ...healthy, smoking: 'current' };
+  const hf = score.factorScores(model, healthy);
+  const sf = score.factorScores(model, smoker);
+  const neverLe = score.twoAxisLe50(model, hf, healthy, 'female');
+  const currentLe = score.twoAxisLe50(model, sf, smoker, 'female');
+  ok(neverLe > currentLe, 'never-smoker LE50 > current-smoker LE50 at the same other factors');
+  ok(score.hrForLe50(model, neverLe, 'female') < score.hrForLe50(model, currentLe, 'female'),
+    'never-smoker HR is better than current-smoker HR');
+  approx(score.referenceLe50(model, 'female'), 35.1, 1e-9, 'female reference LE50 = 35.1');
+  approx(score.referenceLe50(model, 'male'), 30.1, 1e-9, 'male reference LE50 = 30.1');
+}
+
 console.log('\n[5] Life model');
 {
   const le79 = life.leWithHr(79, 0, 1);
@@ -93,8 +108,8 @@ console.log('\n[6] Score scenarios');
   approx(score.hrForScore(model, 16, 'unspecified'), 1, 1e-9, 'score 16 HR = 1');
   const medianProfile = score.evaluate(model, withValues(baselines.defaultProfiles.smoker.values), { baseline: us });
   ok(medianProfile.score === 16, 'smoker preset is a score-16 profile');
-  approx(medianProfile.hr, 1, 1e-9, 'score-16 profile HR = 1');
-  approx(medianProfile.delta, 0, 1e-9, 'score-16 profile LE delta = 0');
+  ok(medianProfile.hr > 1, 'score-16 smoker is worse than the median risk (two-axis model)');
+  ok(medianProfile.delta < 0, 'score-16 smoker loses years vs the median risk');
   ok(medianProfile.expectedAge > medianProfile.age, 'score-16 profile expected age > current age');
 
   const healthy = score.evaluate(model, withValues(baselines.defaultProfiles.healthy.values), { baseline: baselines.populations.find((p) => p.id === 'us') });

@@ -230,6 +230,25 @@ This is a proportional-hazards transport assumption: the score's relative effect
 
 **Implementation note (Phase 1):** the Gompertz model is calibrated to the US reference LE at birth (79.0). For other baselines, the whole age curve is shifted by the country's LE-at-birth gap (e.g., Japan +5.1 years, World −5.5 years). This avoids the Gompertz model giving a 40-year-old in a high-mortality country a lower expected age at death than LE at birth. It is an approximation; real UN/Eurostat life tables by age are the next step.
 
+### 2.4b Two-axis smoking model (implemented after the calibration examples)
+
+The single 6–25 score treats smoking as one of five equal factors. In the calibration examples, a smoker with otherwise average inputs (16/25) landed at HR 1.00, while an obese non-smoker (18/25) landed at 0.82 — the wrong ranking. The LE estimate therefore uses the Li 2018 eFigure 4 table: LE at 50 by 0–4 non-smoking low-risk factors and smoking status (never / past / current). The non-smoking axis is the site's BMI + activity + diet + alcohol subscore (4–20) mapped linearly to 0–4. The 6–25 score remains the habit/percentile score.
+
+Approximate eFigure 4 values used (female / male), LE at 50:
+
+| Smoking | 0 | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|---:|
+| Never, female | 33.7 | 35.7 | 38.2 | 39.8 | 43.3 |
+| Past, female | 30.3 | 32.0 | 34.3 | 37.7 | 40.1 |
+| Current, female | 26.7 | 28.3 | 30.7 | 33.2 | 36.2 |
+| Never, male | 32.6 | 32.6 | 33.8 | 36.6 | 39.1 |
+| Past, male | 27.6 | 28.9 | 31.0 | 33.0 | 37.2 |
+| Current, male | 22.9 | 24.3 | 26.2 | 28.2 | 32.6 |
+
+The table preserves the key message: a never-smoker with all four non-smoking factors is at 43.3 (female) / 39.1 (male), while a current smoker with the same four factors is at 36.2 / 32.6. Quitting is worth ~7 years even at the same other habits. The male never-smoker 0/1 bars are pooled to keep the curve monotonic.
+
+**Caveats:** the values are approximate reads from the published figure; exact extraction is a TODO. The non-smoking axis is a coarse 0–4 count (via the expanded subscore), so within-category gradients (e.g. BMI 30 vs 35) are compressed. This is the price of using a published joint table instead of multiplying marginals.
+
 ### 2.5 What the score does *not* include
 
 The headline score includes only the five factors with joint evidence: smoking, BMI, activity, diet, alcohol. Everything else is **explore-only** by default:
@@ -249,8 +268,8 @@ This is deliberate. The extras are interesting, but they overlap and/or have thi
 
 The visitor sets age, sex, and the core inputs. The output is:
 
-1. **Score card** — `22 / 25`, a percentile bar, "better than ~96% of US adults", and a one-line explanation: "The median US adult scores 16/25."
-2. **Life-expectancy card** — the satisfying number: `Expected age at death: 84.6` (big), plus `≈ 44.6 more years from age 40` and a plausible range. The number moves as sliders move; no clamp cliff.
+1. **Score card** — `22 / 25`, a percentile bar, "better than ~96% of US adults", and a one-line explanation: "The median US adult scores 16/25." The score is a habit count; the life-expectancy estimate treats smoking separately, so a 16/25 smoker can still be below median risk.
+2. **Life-expectancy card** — the satisfying number: `Expected age at death: 84.6` (big), plus `≈ 44.6 more years from age 40` and a plausible range. The number moves as sliders move; no clamp cliff. Smoking is shown as a separate axis, so it cannot be cancelled by the other four factors.
 3. **Top 3 levers** — the three score factors where the user has the most headroom, each with the LE gain if that factor were maxed. This is computed within the joint score, so it does not double count.
 4. **Factor checklist** — five rows with score/5, a small bar, and a short "what would move it" note.
 5. **What this includes** — a clear note that the five core factors are included and the extras are not.
@@ -385,6 +404,7 @@ No DOM.
 - [x] `js/baselines.js` with 29 populations/regions, default profiles, sources.
 - [x] `js/life.js` with Gompertz math and tests.
 - [x] `js/score.js` with expanded score, distribution, LE-at-50 table, HR derivation, percentile, top levers.
+- [x] Two-axis LE model: smoking-stratified eFigure 4 table + non-smoking subscore (fixes smoker/obese misranking).
 - [x] Add `age` input to `factors.js` (no marginal effects).
 - [x] `tests/score.test.js` with data integrity + scenario tests.
 - [x] Minimal profile summary in `index.html`/`app.js`: score, percentile, LE, top 3, factor checklist.
@@ -486,6 +506,7 @@ No DOM.
 - **Sliders in the headline:** only the five core factors. Extras stay in Explore/Stack.
 - **No head-to-head mode.** Fun comes from score movement, percentile, top 3, myths, presets, and clear copy.
 - **No clamp in the headline.** The score model uses published joint LE/HR anchors; the old clamp stays only in the marginal stack toy.
+- **Two-axis LE model:** the 6–25 score is the habit/percentile score; the LE estimate uses the smoking-stratified Li 2018 eFigure 4 table (smoking separate + 0–4 non-smoking factors). This fixes the smoker/obese misranking.
 - **Alcohol:** flattened 0–7 drinks/week = 5, 8–14 = 4, >14 = 2. The published J-shape is documented but not used, to avoid penalizing abstainers or recommending drinking.
 - **Age model:** Gompertz calibrated to the US reference, with a constant LE-at-birth shift for other countries. Real age-specific life tables later.
 - **Branch:** `redesign-score-first`; keep `main` intact.
@@ -494,8 +515,9 @@ No DOM.
 
 ## 10. Open questions for the next check-in
 
-1. Is the US default the right first experience, or should it default to World/Denmark? (Current plan: US, because the score and percentile are US-referenced.)
-2. The US model-default profile scores 19/25 (80th percentile). Does that feel too high for "defaults"? We can adjust the default profile inputs, but not the score distribution.
+1. Is Denmark + EU-style the right first experience, or should it default to World? (Current plan: Denmark + EU-style, because the project's home audience is Danish/European.)
+2. The EU-style and US model-default profiles both score 19/25 (80th percentile). Does that feel too high for "defaults"? We can adjust the default profile inputs, but not the score distribution.
 3. Smoking: keep categorical in Phase 1, or add cigarettes/day immediately? (Current plan: categorical in Phase 1, dose slider in Phase 2.)
 4. Diet: use the 6-component simplified score, or add more AHEI components (whole grains, sodium, trans fat)? (Current plan: simplified, documented.)
 5. Life model: accept the Gompertz + country-shift approximation, or invest in UN/Eurostat age-specific life tables now? (Current plan: approximation first, real tables later.)
+6. The two-axis table compresses within-category gradients (e.g. BMI 30 vs 35). Do we add a separate adiposity axis, or accept the compression? (Current plan: accept for now, revisit after country-specific defaults.)

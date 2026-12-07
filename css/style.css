@@ -826,3 +826,10 @@ footer {
 }
 .method-callout h3 { margin-top: 0; }
 .method-callout p { margin: 0.5rem 0 0; }
+
+.le-axis-note {
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}

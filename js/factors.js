@@ -207,6 +207,40 @@ const HEALTH_MODEL = {
       male:   [23.7, 18.6, 20.8, 22.6, 25.3, 25.7, 26.7, 27.1, 28.3, 29.2,
                30.1, 31.1, 31.9, 32.6, 33.6, 35.7, 35.6, 37.7, 37.5, 43.3],
     },
+    /*
+     * Two-axis life-expectancy model (the headline LE estimate).
+     *
+     * The 6–25 score above is a habit count; it treats smoking as one of five
+     * equal factors, which can rank an obese non-smoker above a smoker. The LE
+     * estimate therefore uses Li 2018 eFigure 4: LE at 50 by the number of
+     * non-smoking low-risk factors (0–4) and smoking status. The smoking axis
+     * is separate, so a smoker cannot cancel it with the other four factors.
+     *
+     * Values are approximate reads from the published figure (eFigure 4),
+     * rounded to one decimal. The figure's two panels are used as female and
+     * male; the male never-smoker 0/1 bars are pooled to keep the curve
+     * monotonic. The non-smoking axis is the site's 4-factor subscore
+     * (BMI + activity + diet + alcohol, 4–20) mapped linearly to 0–4.
+     */
+    twoAxis: {
+      source: ['li2018'],
+      note: 'LE at 50 by 0–4 non-smoking low-risk factors and smoking status (Li 2018 eFigure 4). Approximate figure reads; smoking is a separate axis so it cannot be cancelled by the other four factors.',
+      leAt50: {
+        female: {
+          never: [33.7, 35.7, 38.2, 39.8, 43.3],
+          past: [30.3, 32.0, 34.3, 37.7, 40.1],
+          current: [26.7, 28.3, 30.7, 33.2, 36.2],
+        },
+        male: {
+          never: [32.6, 32.6, 33.8, 36.6, 39.1],
+          past: [27.6, 28.9, 31.0, 33.0, 37.2],
+          current: [22.9, 24.3, 26.2, 28.2, 32.6],
+        },
+      },
+      nonSmokingInputs: ['bmi', 'activity', 'diet', 'alcohol'],
+      minSubscore: 4,
+      maxSubscore: 20,
+    },
     // NHANES 2013–2014 distribution (Li 2018 supplement, eFigure 8 note).
     // Shares are percentages; score 5–6 is combined as 6.
     distribution: [

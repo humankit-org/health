@@ -315,6 +315,7 @@
           <div class="le-number">${s.expectedAge.toFixed(1)} <span class="le-unit">years</span></div>
           <div class="le-sub">≈ ${s.remaining.toFixed(1)} more years from age ${s.age} · plausible ${s.expectedLow.toFixed(1)}–${s.expectedHigh.toFixed(1)}</div>
           <div class="le-delta ${deltaClass}">${fmtSigned(s.delta)} years vs the baseline life table for your age and sex</div>
+          <div class="le-axis-note">Smoking is treated as a separate risk axis, so it cannot be cancelled by the other four factors.</div>
           <div class="le-baseline">Baseline: ${esc(baseline.label)} (${s.baselineLe.toFixed(1)} years at birth) · <a href="sources.html#methodology">how this works</a></div>
         </section>
 

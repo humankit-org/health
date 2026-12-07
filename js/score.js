@@ -193,16 +193,72 @@
     throw new Error('baseline has no life expectancy for ' + sex);
   }
 
-  function evaluate(model, values, options) {
+  function sexKey(sex) {
+    return sex === 'female' || sex === 'male' ? sex : 'unspecified';
+  }
+
+  function smokingStatus(values) {
+    if (values.smoking === 'current') return 'current';
+    if (values.smoking === 'former') return 'past';
+    return 'never';
+  }
+
+  function nonSmokingSubscore(factors) {
+    return factors.reduce((s, f) => s + (f.id === 'smoking' ? 0 : f.score), 0);
+  }
+
+  function twoAxisCount(model, factors) {
+    const t = model.score.twoAxis;
+    const sub = nonSmokingSubscore(factors);
+    return clamp((sub - t.minSubscore) / (t.maxSubscore - t.minSubscore) * 4, 0, 4);
+  }
+
+  function twoAxisLe50(model, factors, values, sex) {
+    const t = model.score.twoAxis;
+    const status = smokingStatus(values);
+    const f = t.leAt50.female[status];
+    const m = t.leAt50.male[status];
+    const arr = sex === 'female' ? f : sex === 'male' ? m : f.map((v, i) => (v + m[i]) / 2);
+    return life.interp(twoAxisCount(model, factors), [0, 1, 2, 3, 4], arr);
+  }
+
+  function referenceLe50(model, sex) {
+    const idx = model.score.medianScore - model.score.minScore;
+    const f = model.score.leAt50.female[idx];
+    const m = model.score.leAt50.male[idx];
+    return sex === 'female' ? f : sex === 'male' ? m : (f + m) / 2;
+  }
+
+  const _baseMuCache = new WeakMap();
+  function baseMu0(model, sex) {
+    if (!_baseMuCache.has(model)) _baseMuCache.set(model, {});
+    const cache = _baseMuCache.get(model);
+    if (cache[sex] === undefined) cache[sex] = life.calibrateMu0(referenceLe50(model, sex), 50);
+    return cache[sex];
+  }
+
+  function hrForLe50(model, le50, sex) {
+    const key = sexKey(sex);
+    if (key === 'unspecified') {
+      const f = hrForLe50(model, le50, 'female');
+      const m = hrForLe50(model, le50, 'male');
+      return Math.sqrt(f * m);
+    }
+    const ref = referenceLe50(model, key);
+    if (Math.abs(le50 - ref) < 1e-9) return 1;
+    return life.hrForTargetLe(baseMu0(model, key), 50, le50);
+  }
+
+  function evaluateFactors(model, values, factors, options) {
     const opts = options || {};
     const baseline = opts.baseline || { le: model.baseline.lifeExpectancy };
     const age = values.age === undefined ? 40 : values.age;
-    const sex = values.sex === 'female' || values.sex === 'male' ? values.sex : 'unspecified';
+    const sex = sexKey(values.sex);
     const leBase = baselineLe(baseline, sex);
-    const factors = factorScores(model, values);
     const rawScore = factors.reduce((s, f) => s + f.score, 0);
     const score = clamp(rawScore, model.score.minScore, model.score.maxScore);
-    const hr = hrForScore(model, score, sex);
+    const le50 = twoAxisLe50(model, factors, values, sex);
+    const hr = hrForLe50(model, le50, sex);
     const se = model.score.uncertaintyLogSe || 0;
     const wide = life.widenHr(hr, se);
     // The score's HR curve is calibrated on US data. For other baselines we
@@ -225,6 +281,7 @@
       medianScore: model.score.medianScore,
       percentile: percentile(model, score),
       factors,
+      le50, twoAxisCount: twoAxisCount(model, factors), smokingStatus: smokingStatus(values),
       hr, hrLow: wide.low, hrHigh: wide.high,
       age, sex, baseline,
       baselineLe: leBase,
@@ -237,6 +294,10 @@
     };
   }
 
+  function evaluate(model, values, options) {
+    return evaluateFactors(model, values, factorScores(model, values), options);
+  }
+
   /*
    * One-factor "what if" within the joint score: if this factor were maxed,
    * how many years would the model add? These are deliberately NOT additive.
@@ -244,23 +305,17 @@
   function topLevers(model, values, options, n) {
     const opts = options || {};
     const current = evaluate(model, values, opts);
-    const baseline = current.baseline;
-    const leBase = current.baselineLe;
-    const age = current.age;
-    const sex = current.sex;
     const levers = [];
     for (const f of current.factors) {
       if (f.score >= MAX_FACTOR) continue;
-      const modified = current.factors.map((x) => x.id === f.id ? { ...x, score: MAX_FACTOR } : x);
-      const raw = modified.reduce((s, x) => s + x.score, 0);
-      const score = clamp(raw, model.score.minScore, model.score.maxScore);
-      const hr = hrForScore(model, score, sex);
-      const remaining = life.leWithHr(leBase, age, hr);
-      const gain = remaining - current.remaining;
+      const modifiedFactors = current.factors.map((x) => x.id === f.id ? { ...x, score: MAX_FACTOR } : x);
+      const modifiedValues = f.id === 'smoking' ? { ...values, smoking: 'never' } : values;
+      const modified = evaluateFactors(model, modifiedValues, modifiedFactors, opts);
+      const gain = modified.remaining - current.remaining;
       if (gain > 0.01) {
         levers.push({
           id: f.id, label: f.label, from: f.score, to: MAX_FACTOR,
-          score, gain,
+          score: modified.score, gain,
         });
       }
     }
@@ -278,6 +333,12 @@
     percentile,
     hrTable,
     hrForScore,
+    smokingStatus,
+    nonSmokingSubscore,
+    twoAxisCount,
+    twoAxisLe50,
+    referenceLe50,
+    hrForLe50,
     evaluate,
     topLevers,
     MAX_FACTOR,
