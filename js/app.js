@@ -13,6 +13,7 @@
   const engine = globalThis.HEALTH_ENGINE;
   const baselines = globalThis.HEALTH_BASELINES;
   const scoreEngine = globalThis.HEALTH_SCORE;
+  const life = globalThis.HEALTH_LIFE;
   // Default to Denmark and its country default profile. The score's evidence
   // base and percentile reference are still US; the card says so explicitly.
   const initialBaselineId = 'dk';
@@ -22,6 +23,9 @@
     ...initialProfile.values,
     baselineId: initialBaselineId,
     profileId: 'country',
+    mode: 'profile',
+    exploreInputId: 'cardio',
+    stackOn: false,
   };
   const refs = engine.sourceIndex(model); // shared citation numbering (sources.html uses the same)
 
@@ -291,12 +295,162 @@
     host.textContent = `${p.label}: BMI ${bmi.toFixed(1)}, ${p.values.alcohol} drinks/week, ${p.values.cardio} min/week. Country data: WHO/World Bank; diet pattern is regional.`;
   }
 
+  const OUTPUT_LABEL = {
+    mortality: 'All-cause mortality',
+    cancer: 'Cancer mortality',
+    cvd: 'CVD mortality',
+    cognition: 'Cognition',
+    happiness: 'Happiness',
+  };
+
+  const OVERLAP = {
+    cardio: 'Steps and sitting overlap with cardio; the headline score uses cardio as the activity anchor.',
+    steps: 'Overlaps cardio: both capture the same movement. The true combined effect lies between the two.',
+    strength: 'Overlaps cardio and grip; strength is not in the headline score.',
+    sitting: 'Overlaps cardio; the sitting effect attenuates in active people.',
+    rhr: 'Partly a proxy for cardiorespiratory fitness; not independent of cardio/VO2 max.',
+    grip: 'A marker of overall strength, not necessarily an independent lever.',
+    sleepRegularity: 'Overlaps sleep duration; the two sleep inputs are not independent.',
+    fiber: 'Part of the diet-quality cluster. The score treats the diet inputs together.',
+    fruitVeg: 'Part of the diet-quality cluster. The score treats the diet inputs together.',
+    nuts: 'Part of the diet-quality cluster. The score treats the diet inputs together.',
+    fish: 'Part of the diet-quality cluster. The score treats the diet inputs together.',
+    processedMeat: 'Part of the diet-quality cluster. The score treats the diet inputs together.',
+    ssb: 'Part of the diet-quality cluster. The score treats the diet inputs together.',
+    purpose: 'Overlaps stress and social contact; explore-only.',
+    stress: 'Overlaps purpose and social contact; explore-only.',
+    social: 'Overlaps purpose and stress; explore-only.',
+    sauna: 'One Finnish cohort; speculative and explore-only.',
+    coffee: 'Small, mostly observational; explore-only.',
+    omega3: 'Null in the VITAL RCT; explore-only.',
+    vitaminD: 'Deficiency matters; supplements are null in VITAL; explore-only.',
+    pm25: 'Environment exposure, not a personal habit lever.',
+    sunExposure: 'Trade-off between vitamin D/circadian benefits and skin cancer; explore-only.',
+    occupationalPA: 'Not the same as leisure exercise; the physical-activity paradox.',
+    screenTime: 'Affects happiness only; the mortality pathway runs through sitting/fitness.',
+  };
+
+  function renderModeNav() {
+    return `<div class="mode-nav" role="tablist" aria-label="View">
+      <button type="button" role="tab" data-mode="profile" class="${state.mode === 'profile' ? 'active' : ''}" aria-selected="${state.mode === 'profile'}">Profile</button>
+      <button type="button" role="tab" data-mode="explore" class="${state.mode === 'explore' ? 'active' : ''}" aria-selected="${state.mode === 'explore'}">Explore a lever</button>
+    </div>`;
+  }
+
+  function inputValueLabel(input) {
+    if (input.kind === 'slider') return `${state[input.id]} ${input.unit || ''}`.trim();
+    if (input.kind === 'segmented') {
+      const o = (input.options || []).find((x) => x.value === state[input.id]);
+      return o ? o.label : String(state[input.id]);
+    }
+    if (input.kind === 'toggle') return state[input.id] ? 'On' : 'Off';
+    return '';
+  }
+
+  function headlineScoreFactor(input) {
+    if (input.id === 'heightCm' || input.id === 'weightKg') return 'Healthy weight (BMI)';
+    const f = model.score.factors.find((x) => x.input === input.id || x.id === input.id);
+    if (f) return f.label;
+    const c = model.score.diet.components.find((x) => x.input === input.id);
+    if (c) return 'Diet quality';
+    return null;
+  }
+
+  function renderExplorePanel(result, s, baseline) {
+    const input = model.inputs.find((i) => i.id === state.exploreInputId) || model.inputs.find((i) => i.id === 'cardio');
+    const toggleTarget = { vo2maxOn: 'vo2max', bodyFatOn: 'bodyFat', gripOn: 'grip', rhrOn: 'rhr' };
+    const cid = input.id === 'heightCm' || input.id === 'weightKg' ? 'bmi' : (toggleTarget[input.id] || input.id);
+    const rows = [];
+    for (const out of ['mortality', 'cancer', 'cvd', 'cognition', 'happiness']) {
+      const c = result.contributions[out].find((x) => x.inputId === cid);
+      if (c) rows.push({ out, c });
+    }
+    const effects = rows.map(({ out, c }) => {
+      const isHr = c.hrDelta !== undefined;
+      const effect = isHr ? fmtPctFromHr(c.hrDelta) : fmtSigned(c.pointsDelta);
+      const dir = isHr ? (c.hrDelta < 1 ? 'good' : 'bad') : (c.pointsDelta > 0 ? 'good' : 'bad');
+      return `<li class="explore-effect ${dir}">
+        <span class="explore-output">${OUTPUT_LABEL[out]}</span>
+        <span class="explore-value">${effect}</span>
+        <span class="ev small" data-ev="${c.evidence}" title="${EVIDENCE_TITLE[c.evidence]}">${c.evidence}</span>
+        <span class="explore-cite">${refLink(c.source)}</span>
+      </li>`;
+    }).join('');
+    const allZero = rows.length && rows.every(({ c }) =>
+      (c.hrDelta !== undefined && Math.abs(c.hrDelta - 1) < 0.005) ||
+      (c.pointsDelta !== undefined && Math.abs(c.pointsDelta) < 0.001));
+    const zeroHint = allZero ? '<p class="explore-hint">This lever is at its no-effect level. Move the slider on the left to see the estimate.</p>' : '';
+    let empty = '';
+    if (!rows.length) {
+      if (input.id === 'age' || input.id === 'sex') {
+        empty = 'Used for the life-expectancy baseline and age adjustment, not a lifestyle effect.';
+      } else if (toggleTarget[input.id]) {
+        empty = 'This toggle enables the measured input below. Turn it on to see its effect.';
+      } else {
+        empty = 'No direct marginal estimate for this input.';
+      }
+    }
+    const scoreFactor = headlineScoreFactor(input);
+    const badge = scoreFactor
+      ? `<span class="explore-badge in">In the headline score: ${esc(scoreFactor)}</span>`
+      : '<span class="explore-badge out">Explore-only — not in the headline score</span>';
+    const note = rows.length ? rows[0].c.note : '';
+    const overlap = OVERLAP[input.id];
+    const options = GROUPS.map((g) => {
+      const items = model.inputs.filter((i) => i.group === g.id);
+      if (!items.length) return '';
+      return `<optgroup label="${esc(g.title)}">${items.map((i) => `<option value="${i.id}" ${i.id === input.id ? 'selected' : ''}>${esc(i.label)}</option>`).join('')}</optgroup>`;
+    }).join('');
+    const stackHr = result.mortality.hrAvg;
+    const stackRemaining = life.leWithHr(s.baselineLe, s.age, stackHr);
+    const baseRemaining = life.leWithHr(s.baselineLe, s.age, 1);
+    const stackDelta = stackRemaining - baseRemaining;
+    const stackExpected = s.age + stackRemaining;
+    const stackHtml = state.stackOn
+      ? `<div class="stack-card">
+          <div class="stack-kicker">Naive stack (toy)</div>
+          <div class="stack-main">${stackHr.toFixed(2)}× · ${fmtSigned(stackDelta)} years · expected age ${stackExpected.toFixed(1)}</div>
+          <p>Product of every marginal effect, clamped at 0.45–4.0. It double counts overlapping factors and is not the headline estimate. Use it to see direction, not size.</p>
+        </div>`
+      : '';
+
+    return `<section class="profile-card explore-card">
+      <div class="explore-head">
+        <div>
+          <div class="explore-kicker">Explore a lever</div>
+          <h3>${esc(input.label)}</h3>
+        </div>
+        <div class="explore-current">${esc(inputValueLabel(input))}</div>
+      </div>
+      <label class="explore-picker"><span>Choose a lever</span><select id="explore-input">${options}</select></label>
+      ${badge}
+      ${effects ? `<ul class="explore-effects">${effects}</ul>` : `<p class="explore-empty">${esc(empty)}</p>`}
+      ${zeroHint}
+      ${note ? `<p class="explore-note">${esc(note)}</p>` : ''}
+      ${overlap ? `<p class="explore-overlap">${esc(overlap)}</p>` : ''}
+      <label class="stack-toggle"><input type="checkbox" id="stack-toggle" ${state.stackOn ? 'checked' : ''}> Add all marginal effects to a naive stack</label>
+      ${stackHtml}
+    </section>`;
+  }
+
+  function highlightExploreInput() {
+    document.querySelectorAll('.input.explore-selected').forEach((el) => el.classList.remove('explore-selected'));
+    if (state.mode !== 'explore') return;
+    const card = document.getElementById('card-' + state.exploreInputId);
+    if (card) card.classList.add('explore-selected');
+  }
+
   function updateProfileSummary(result) {
     const host = document.getElementById('profile-summary');
     if (!host || !scoreEngine || !baselines) return;
+    if (!result) result = engine.evaluate(model, state);
     updateStartNote();
     const baseline = baselines.populations.find((p) => p.id === state.baselineId) || baselines.populations[0];
     const s = scoreEngine.evaluate(model, state, { baseline });
+    if (state.mode === 'explore') {
+      host.innerHTML = renderModeNav() + renderExplorePanel(result, s, baseline);
+      return;
+    }
     const levers = scoreEngine.topLevers(model, state, { baseline }, 3);
     const pct = Math.max(0, Math.min(100, s.percentile));
     const deltaClass = s.delta > 0.05 ? 'good' : s.delta < -0.05 ? 'bad' : 'neutral';
@@ -336,7 +490,7 @@
         </section>`
       : '';
 
-    host.innerHTML = `
+    host.innerHTML = renderModeNav() + `
       <div class="profile-summary">
         <section class="profile-card score-card">
           <div class="score-kicker">Your core lifestyle score</div>
@@ -402,6 +556,7 @@
 
   function update(result) {
     updateProfileSummary(result);
+    highlightExploreInput();
     updateInputReadouts(result);
     updateChips(result);
     updateLifeExpectancy(result);
@@ -599,7 +754,19 @@
         const select = document.getElementById('profile-select');
         if (select) select.value = 'custom';
       }
+      if (state.mode === 'explore') state.exploreInputId = id;
       update(engine.evaluate(model, state));
+    });
+
+    document.getElementById('inputs').addEventListener('click', (e) => {
+      if (state.mode !== 'explore') return;
+      const card = e.target.closest('.input');
+      if (!card) return;
+      const id = card.id.replace('card-', '');
+      if (id !== state.exploreInputId) {
+        state.exploreInputId = id;
+        update(engine.evaluate(model, state));
+      }
     });
 
     document.getElementById('reset').addEventListener('click', () => {
@@ -624,6 +791,24 @@
     document.getElementById('profile-select').addEventListener('change', (e) => {
       if (e.target.value === 'custom') return;
       applyProfile(e.target.value);
+    });
+
+    document.getElementById('profile-summary').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      state.mode = btn.dataset.mode;
+      update(engine.evaluate(model, state));
+    });
+
+    document.getElementById('profile-summary').addEventListener('change', (e) => {
+      if (e.target.id === 'explore-input') {
+        state.exploreInputId = e.target.value;
+        update(engine.evaluate(model, state));
+      }
+      if (e.target.id === 'stack-toggle') {
+        state.stackOn = e.target.checked;
+        update(engine.evaluate(model, state));
+      }
     });
   }
 

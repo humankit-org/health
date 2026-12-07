@@ -898,3 +898,155 @@ footer {
   .myth-item { grid-template-columns: 1rem 1fr; }
   .myth-meta { grid-column: 2; }
 }
+
+/* mode nav + explore panel */
+.mode-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem;
+  width: max-content;
+  max-width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.mode-nav button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.38rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mode-nav button.active { background: var(--accent); color: #fff; }
+.mode-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.explore-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.explore-kicker {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.explore-head h3 { margin: 0.1rem 0 0; font-size: 1.15rem; }
+.explore-current {
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.explore-picker {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.8rem 0 0.6rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.explore-picker select {
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.explore-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  margin: 0.1rem 0 0.55rem;
+}
+.explore-badge.in { background: var(--accent-soft); color: var(--good); }
+.explore-badge.out { background: var(--warn-bg); color: #8a6d1a; }
+
+.explore-effects { list-style: none; margin: 0.35rem 0 0; padding: 0; }
+.explore-effect {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 0.45rem;
+  align-items: baseline;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.84rem;
+}
+.explore-effect:first-child { border-top: 0; padding-top: 0; }
+.explore-output { color: var(--ink-soft); }
+.explore-value { font-weight: 800; font-variant-numeric: tabular-nums; }
+.explore-effect.good .explore-value { color: var(--good); }
+.explore-effect.bad .explore-value { color: var(--bad); }
+.explore-cite { font-size: 0.75rem; }
+.explore-note, .explore-overlap {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin: 0.55rem 0 0;
+}
+.explore-overlap { border-left: 2px solid var(--warn-line); padding-left: 0.55rem; }
+.explore-empty { font-size: 0.86rem; color: var(--ink-soft); margin: 0.6rem 0; }
+
+.stack-toggle {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  margin-top: 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.stack-toggle input { accent-color: var(--accent); }
+.stack-card {
+  margin-top: 0.6rem;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  border-radius: 10px;
+  padding: 0.7rem 0.8rem;
+}
+.stack-kicker {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 800;
+  color: #8a6d1a;
+}
+.stack-main { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0.15rem 0 0.2rem; }
+.stack-card p { margin: 0; font-size: 0.75rem; line-height: 1.4; color: var(--ink-soft); }
+
+@media (max-width: 600px) {
+  .explore-effect { grid-template-columns: 1fr auto auto; }
+  .explore-cite { grid-column: 2 / -1; }
+}
+
+.explore-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.input.explore-selected {
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 65%);
+}
