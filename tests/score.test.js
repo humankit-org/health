@@ -1,0 +1,169 @@
+/*
+ * score.test.js — tests for the score-first model.
+ * Run: node tests/score.test.js
+ */
+
+const model = require('../js/factors.js');
+const life = require('../js/life.js');
+const score = require('../js/score.js');
+const baselines = require('../js/baselines.js');
+
+let failures = 0;
+function ok(cond, msg) {
+  if (cond) console.log('  ok  ' + msg);
+  else { failures++; console.error('FAIL  ' + msg); }
+}
+function approx(a, b, tol, msg) {
+  ok(Math.abs(a - b) <= tol, `${msg} (got ${a.toFixed(4)}, want ~${b.toFixed(4)} ±${tol})`);
+}
+function profile(id) {
+  const p = baselines.defaultProfiles[id];
+  return { ...model ? require('../js/engine.js').defaults(model) : {}, ...p.values };
+}
+const engine = require('../js/engine.js');
+const defaults = engine.defaults(model);
+
+function withValues(over) { return { ...defaults, ...over }; }
+
+console.log('\n[1] Score data integrity');
+{
+  ok(!!model.score, 'model.score exists');
+  ok(model.score.factors.length === 5, 'five score factors');
+  const ids = model.score.factors.map((f) => f.id).join(',');
+  ok(ids === 'bmi,smoking,activity,diet,alcohol', 'factor order: ' + ids);
+  ok(model.score.leAt50.female.length === 20, 'female LE table has 20 entries');
+  ok(model.score.leAt50.male.length === 20, 'male LE table has 20 entries');
+  ok(model.score.distribution.length === 20, 'distribution has 20 entries');
+  const totalShare = model.score.distribution.reduce((s, r) => s + r.share, 0);
+  approx(totalShare, 99.34, 0.01, 'distribution shares sum to published 99.34%');
+  for (const key of model.score.source) ok(!!model.sources[key], 'score source exists: ' + key);
+  for (const key of model.extraSources) ok(!!model.sources[key], 'extra source exists: ' + key);
+}
+
+console.log('\n[2] Factor scoring');
+{
+  const d = score.factorScores(model, defaults);
+  const map = Object.fromEntries(d.map((f) => [f.id, f.score]));
+  ok(map.bmi === 3, 'default BMI 29.8 -> 3');
+  ok(map.smoking === 5, 'default never smoker -> 5');
+  ok(map.activity === 3, 'default 60 min/wk -> 3');
+  ok(map.diet === 3, 'default diet -> 3');
+  ok(map.alcohol === 5, 'default 2.5 drinks/wk -> 5 (flattened alcohol band)');
+  ok(score.totalScore(model, defaults) === 19, 'default profile scores 19/25');
+}
+
+console.log('\n[3] Percentiles');
+{
+  approx(score.percentile(model, 16), 49.9, 0.5, 'score 16 is ~50th percentile');
+  ok(score.percentile(model, 6) < 1, 'score 6 is near the bottom');
+  ok(score.percentile(model, 22) > 90, 'score 22 is above 90%');
+  ok(score.percentile(model, 25) > 99, 'score 25 is above 99%');
+  ok(score.percentile(model, 16) < score.percentile(model, 17), 'percentile increases with score');
+}
+
+console.log('\n[4] HR curve from the published LE table');
+{
+  const t = score.hrTable(model);
+  for (const sex of ['female', 'male']) {
+    const rows = t.bySex[sex];
+    ok(rows[10].score === 16, sex + ' median score is 16');
+    approx(rows[10].hr, 1, 1e-9, sex + ' median HR = 1');
+    ok(rows[0].hr > 1, sex + ' lowest score HR > 1');
+    ok(rows[rows.length - 1].hr < 1, sex + ' highest score HR < 1');
+    let mono = true;
+    for (let i = 1; i < rows.length; i++) if (rows[i].hr > rows[i - 1].hr + 1e-9) mono = false;
+    ok(mono, sex + ' HR curve is monotonic');
+  }
+  approx(score.hrForScore(model, 16, 'female'), 1, 1e-9, 'score 16 female HR = 1');
+  ok(score.hrForScore(model, 21, 'female') < 1, 'score 21 female HR < 1');
+}
+
+console.log('\n[5] Life model');
+{
+  const le79 = life.leWithHr(79, 0, 1);
+  approx(le79, 79, 0.2, 'Gompertz calibrated to LE 79 at birth');
+  const at40 = life.leWithHr(79, 40, 1);
+  ok(at40 > 30 && at40 < 45, 'LE at 40 is plausible (' + at40.toFixed(1) + ')');
+  const better = life.leWithHr(79, 40, 0.8);
+  ok(better > at40, 'HR 0.8 increases remaining LE');
+  const worse = life.leWithHr(79, 40, 1.5);
+  ok(worse < at40, 'HR 1.5 decreases remaining LE');
+  ok(life.leWithHr(79, 80, 0.8) < 15, 'remaining LE at 80 is small');
+}
+
+console.log('\n[6] Score scenarios');
+{
+  const us = baselines.populations.find((p) => p.id === 'us');
+  approx(score.hrForScore(model, 16, 'unspecified'), 1, 1e-9, 'score 16 HR = 1');
+  const medianProfile = score.evaluate(model, withValues(baselines.defaultProfiles.smoker.values), { baseline: us });
+  ok(medianProfile.score === 16, 'smoker preset is a score-16 profile');
+  approx(medianProfile.hr, 1, 1e-9, 'score-16 profile HR = 1');
+  approx(medianProfile.delta, 0, 1e-9, 'score-16 profile LE delta = 0');
+  ok(medianProfile.expectedAge > medianProfile.age, 'score-16 profile expected age > current age');
+
+  const healthy = score.evaluate(model, withValues(baselines.defaultProfiles.healthy.values), { baseline: baselines.populations.find((p) => p.id === 'us') });
+  ok(healthy.score >= 22 && healthy.score <= 24, 'health-conscious score is ~23 (' + healthy.score + ')');
+  ok(healthy.hr < 0.8, 'health-conscious HR < 0.8 (' + healthy.hr.toFixed(3) + ')');
+  ok(healthy.delta > 3 && healthy.delta < 8.5, 'health-conscious gain is 3–8.5 years (' + healthy.delta.toFixed(2) + ')');
+  ok(healthy.score < 25, 'health-conscious profile is not maxed');
+
+  const runner = score.evaluate(model, withValues(baselines.defaultProfiles.runner.values), { baseline: baselines.populations.find((p) => p.id === 'us') });
+  ok(runner.score >= healthy.score, 'runner score >= health-conscious score');
+  ok(runner.hr <= healthy.hr, 'runner HR <= health-conscious HR');
+
+  const smoker = score.evaluate(model, withValues({ ...baselines.defaultProfiles.healthy.values, smoking: 'current' }), { baseline: baselines.populations.find((p) => p.id === 'us') });
+  ok(smoker.score < healthy.score, 'smoker scores lower than non-smoker');
+  ok(smoker.hr > healthy.hr, 'smoker HR is worse than non-smoker');
+
+  const obese = score.evaluate(model, withValues({ ...baselines.defaultProfiles.healthy.values, heightCm: 178, weightKg: 111 }), { baseline: baselines.populations.find((p) => p.id === 'us') });
+  ok(obese.score < healthy.score, 'obese profile scores lower than lean profile');
+  ok(obese.hr > healthy.hr, 'obese HR is worse than lean profile');
+  ok(obese.hr < 2, 'obese HR is not absurd (' + obese.hr.toFixed(2) + ')');
+}
+
+console.log('\n[7] Top levers');
+{
+  const us = baselines.populations.find((p) => p.id === 'us');
+  const desk = withValues(baselines.defaultProfiles.desk.values);
+  const levers = score.topLevers(model, desk, { baseline: us }, 3);
+  ok(levers.length > 0, 'desk profile has levers');
+  ok(levers.length <= 3, 'top 3 returns at most 3');
+  ok(levers[0].gain >= levers[levers.length - 1].gain, 'levers sorted by gain');
+  const healthy = withValues(baselines.defaultProfiles.healthy.values);
+  const healthyLevers = score.topLevers(model, healthy, { baseline: us }, 3);
+  ok(healthyLevers.length <= levers.length, 'health-conscious profile has no more levers than desk profile');
+}
+
+console.log('\n[8] Baselines');
+{
+  ok(baselines.populations.length >= 20, 'at least 20 populations');
+  const byId = Object.fromEntries(baselines.populations.map((p) => [p.id, p]));
+  ok(!!byId.jp && !!byId.us && !!byId.world && !!byId.eu && !!byId.dk, 'key baselines exist');
+  ok(byId.jp.le.total > byId.us.le.total, 'Japan baseline > US');
+  ok(byId.eu.le.total > byId.us.le.total, 'EU baseline > US');
+  ok(byId.us.le.total > byId.world.le.total, 'US baseline > world');
+  for (const p of baselines.populations) {
+    ok(p.le.male > 0 && p.le.female > 0, p.id + ' has male/female LE');
+    ok(!!model.sources[p.source], p.id + ' source exists');
+  }
+  const us = score.evaluate(model, defaults, { baseline: byId.us });
+  const jp = score.evaluate(model, defaults, { baseline: byId.jp });
+  ok(jp.expectedAge > us.expectedAge, 'same score gives higher expected age in Japan');
+}
+
+console.log('\n[9] Default profiles');
+{
+  for (const [id, p] of Object.entries(baselines.defaultProfiles)) {
+    ok(!!p.label && p.values && typeof p.values === 'object', id + ' profile shape');
+    for (const key of Object.keys(p.values)) {
+      ok(model.inputs.some((i) => i.id === key), id + ' profile input exists: ' + key);
+    }
+  }
+  const us = score.totalScore(model, withValues(baselines.defaultProfiles.us.values));
+  ok(us === 19, 'Average US profile scores 19/25');
+  const healthy = score.totalScore(model, withValues(baselines.defaultProfiles.healthy.values));
+  ok(healthy > 20, 'Health-conscious profile scores >20');
+}
+
+console.log('\n' + (failures ? failures + ' FAILURES' : 'ALL SCORE TESTS PASSED'));
+process.exit(failures ? 1 : 0);

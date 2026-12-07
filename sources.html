@@ -22,6 +22,13 @@
   <section class="page-section" id="methodology">
     <h1>About & Sources</h1>
 
+    <div class="method-callout">
+      <h3>The headline is now a joint lifestyle score</h3>
+      <p>The main number on the calculator is the Li 2018 expanded low-risk score (6–25), built from smoking, BMI, physical activity, diet quality and alcohol. Each factor scores 1–5; the total maps to published life-expectancy-at-50 values by score and to the NHANES 2013–2014 score distribution. This avoids multiplying 30 overlapping marginal hazard ratios.</p>
+      <p>The old marginal model — every input's HR multiplied together, then clamped — is still shown under <strong>Advanced</strong> for comparison. The method text below describes that legacy model. The score method is described here and in <a href="https://github.com/humankit-org/health/blob/redesign-score-first/REDESIGN.md">REDESIGN.md</a>.</p>
+      <p><strong>Why the change:</strong> the old model's healthy profile had a raw combined HR of 0.165 against the average person. Li 2018's healthiest-vs-least-healthy HR is 0.26 — and that is against the least healthy, not the average. The clamp was hiding a large overclaim.</p>
+    </div>
+
     <h3>None of your data is stored</h3>
     <p>This is a static site. Nothing is sent anywhere.</p>
 

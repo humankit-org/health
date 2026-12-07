@@ -11,7 +11,16 @@
 
   const model = globalThis.HEALTH_MODEL;
   const engine = globalThis.HEALTH_ENGINE;
-  const state = engine.defaults(model);
+  const baselines = globalThis.HEALTH_BASELINES;
+  const scoreEngine = globalThis.HEALTH_SCORE;
+  // Default to the US because the score's evidence base and percentile
+  // reference are US. The baseline/profile selectors make this easy to change.
+  const state = {
+    ...engine.defaults(model),
+    ...(baselines.defaultProfiles.us ? baselines.defaultProfiles.us.values : {}),
+    baselineId: 'us',
+    profileId: 'us',
+  };
   const refs = engine.sourceIndex(model); // shared citation numbering (sources.html uses the same)
 
   const GROUPS = [
@@ -73,13 +82,13 @@
           <output class="input-value" id="val-${input.id}"></output>
         </div>
         <input type="range" id="in-${input.id}" data-id="${input.id}"
-               min="${input.min}" max="${input.max}" step="${input.step}" value="${input.default}"
+               min="${input.min}" max="${input.max}" step="${input.step}" value="${state[input.id]}"
                aria-describedby="hint-${input.id}">`;
     } else if (input.kind === 'segmented') {
       const opts = input.options.map((o) => `
         <label class="seg-option">
           <input type="radio" name="in-${input.id}" data-id="${input.id}" value="${o.value}"
-                 ${o.value === input.default ? 'checked' : ''}>
+                 ${o.value === state[input.id] ? 'checked' : ''}>
           <span>${o.label}</span>
         </label>`).join('');
       control = `
@@ -90,7 +99,7 @@
         <div class="input-head toggle-head">
           <label for="in-${input.id}">${input.label}</label>
           <label class="switch">
-            <input type="checkbox" id="in-${input.id}" data-id="${input.id}" ${input.default ? 'checked' : ''}>
+            <input type="checkbox" id="in-${input.id}" data-id="${input.id}" ${state[input.id] ? 'checked' : ''}>
             <span class="switch-track" aria-hidden="true"></span>
           </label>
         </div>`;
@@ -102,7 +111,7 @@
   }
 
   function renderOutputs() {
-    const host = document.getElementById('outputs');
+    const host = document.getElementById('marginal-outputs');
     host.innerHTML = `
       <div class="output-tiles">
       <div class="output-card" id="out-lifeExpectancy">
@@ -116,7 +125,7 @@
             <div class="le-range" id="le-range"></div>
           </div>
         </div>
-        <details><summary>More</summary><p class="output-blurb"></p><p class="le-method">Life expectancy is estimated from a US sex-specific baseline (NCHS 2023) shifted by your combined mortality risk. The translation uses a Gompertz approximation in which adult mortality risk doubles every ~7 years: ΔLE ≈ −ln(HR) / (ln2 / 7). This approach reproduces published estimates such as +4.5 years for high exercise (Moore 2012) and −10 years for smoking (Jha 2013). These are rough population-level associations, not individual predictions.</p></details>
+        <details><summary>More</summary><p class="output-blurb"></p><p class="le-method">Legacy marginal model: life expectancy is estimated from a US sex-specific baseline (NCHS 2024) shifted by the product of every marginal hazard ratio. The translation uses a Gompertz approximation in which adult mortality risk doubles every ~7 years: ΔLE ≈ −ln(HR) / (ln2 / 7). This is kept for comparison with the headline score; it overclaims when many overlapping inputs are moved at once.</p></details>
       </div>
       <hr class="output-divider">
       <div class="output-card" id="out-mortality">
@@ -202,6 +211,129 @@
     });
   }
 
+  // ------------------------------------------------------- profile summary
+
+  function esc(value) {
+    return String(value).replace(/[&<>"]/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+    }[c]));
+  }
+
+  function renderStartControls() {
+    const host = document.getElementById('start-controls');
+    const groups = [...new Set(baselines.populations.map((p) => p.group))];
+    const populationOptions = groups.map((group) => {
+      const opts = baselines.populations
+        .filter((p) => p.group === group)
+        .map((p) => `<option value="${p.id}">${esc(p.label)}</option>`)
+        .join('');
+      return `<optgroup label="${esc(group)}">${opts}</optgroup>`;
+    }).join('');
+    const profileOptions = Object.entries(baselines.defaultProfiles)
+      .map(([id, p]) => `<option value="${id}">${esc(p.label)}</option>`)
+      .join('') + '<option value="custom">Custom</option>';
+    host.innerHTML = `
+      <div class="start-controls">
+        <label class="start-field">
+          <span>Life-expectancy baseline</span>
+          <select id="baseline-select">${populationOptions}</select>
+        </label>
+        <label class="start-field">
+          <span>Start from</span>
+          <select id="profile-select">${profileOptions}</select>
+        </label>
+        <p class="start-note">The baseline changes life expectancy; the score is the same. Presets are illustrative averages, not official statistics.</p>
+      </div>`;
+    document.getElementById('baseline-select').value = state.baselineId;
+    document.getElementById('profile-select').value = state.profileId;
+  }
+
+  function syncInputs() {
+    for (const input of model.inputs) {
+      if (input.kind === 'slider') {
+        const el = document.getElementById('in-' + input.id);
+        if (el) el.value = state[input.id];
+      } else if (input.kind === 'segmented') {
+        const radio = document.querySelector(`input[name="in-${input.id}"][value="${state[input.id]}"]`);
+        if (radio) radio.checked = true;
+      } else if (input.kind === 'toggle') {
+        const el = document.getElementById('in-' + input.id);
+        if (el) el.checked = !!state[input.id];
+      }
+    }
+  }
+
+  function applyProfile(profileId) {
+    const p = baselines.defaultProfiles[profileId];
+    if (!p) return;
+    const keep = { age: state.age, sex: state.sex };
+    const baselineId = state.baselineId;
+    Object.assign(state, engine.defaults(model), p.values, keep, { baselineId, profileId });
+    syncInputs();
+    const select = document.getElementById('profile-select');
+    if (select) select.value = profileId;
+    update(engine.evaluate(model, state));
+  }
+
+  function updateProfileSummary() {
+    const host = document.getElementById('profile-summary');
+    if (!host || !scoreEngine || !baselines) return;
+    const baseline = baselines.populations.find((p) => p.id === state.baselineId) || baselines.populations[0];
+    const s = scoreEngine.evaluate(model, state, { baseline });
+    const levers = scoreEngine.topLevers(model, state, { baseline }, 3);
+    const pct = Math.max(0, Math.min(100, s.percentile));
+    const deltaClass = s.delta > 0.05 ? 'good' : s.delta < -0.05 ? 'bad' : 'neutral';
+    const leverHtml = levers.length
+      ? levers.map((l) => `<li class="top-lever">
+          <span class="top-label">${esc(l.label)}</span>
+          <span class="top-from">${l.from} → 5</span>
+          <span class="top-gain">+${l.gain.toFixed(1)} y</span>
+        </li>`).join('')
+      : s.score >= s.maxScore
+        ? '<li class="top-empty">You are at the top of the core score. The remaining uncertainty is in the extras we do not add.</li>'
+        : '<li class="top-empty">Your score can still rise, but the published life-expectancy table is flat at this level; the difference is within the noise of the estimate.</li>';
+    const factorHtml = s.factors.map((f) => `<li class="factor-row">
+        <div class="factor-head"><span>${esc(f.label)}</span><span class="factor-score">${f.score}/5</span></div>
+        <div class="factor-bar"><div class="factor-fill" style="width:${(f.score / f.max) * 100}%"></div></div>
+        <div class="factor-detail" title="${esc(f.detail)}">${esc(f.detail)}</div>
+      </li>`).join('');
+
+    host.innerHTML = `
+      <div class="profile-summary">
+        <section class="profile-card score-card">
+          <div class="score-kicker">Your core lifestyle score</div>
+          <div class="score-main"><span class="score-number">${s.score}</span><span class="score-denom">/ ${s.maxScore}</span></div>
+          <div class="score-percentile">Better than ~${Math.round(pct)}% of US adults</div>
+          <div class="percentile-track" role="img" aria-label="Percentile ${Math.round(pct)} of 100">
+            <div class="percentile-fill" style="width:${pct}%"></div>
+          </div>
+          <p class="score-note">Median US adult: ${s.medianScore}/25. Percentile reference: US adults (NHANES 2013–2014). Based on smoking, weight, activity, diet and alcohol; the extras are not included.</p>
+        </section>
+
+        <section class="profile-card le-card">
+          <div class="le-kicker">Expected age at death</div>
+          <div class="le-number">${s.expectedAge.toFixed(1)} <span class="le-unit">years</span></div>
+          <div class="le-sub">≈ ${s.remaining.toFixed(1)} more years from age ${s.age} · plausible ${s.expectedLow.toFixed(1)}–${s.expectedHigh.toFixed(1)}</div>
+          <div class="le-delta ${deltaClass}">${fmtSigned(s.delta)} years vs the baseline life table for your age and sex</div>
+          <div class="le-baseline">Baseline: ${esc(baseline.label)} (${s.baselineLe.toFixed(1)} years at birth) · <a href="sources.html#methodology">how this works</a></div>
+        </section>
+
+        <section class="profile-card top-card">
+          <h3>What would move the needle</h3>
+          <ol class="top-levers">${leverHtml}</ol>
+          <p class="top-note">One-factor changes within the joint score. They do not add together.</p>
+        </section>
+
+        <section class="profile-card factors-card">
+          <h3>Your five factors</h3>
+          <ul class="factor-list">${factorHtml}</ul>
+          <p class="profile-note">Not included in this score: sleep, stress, social contact, purpose, sauna, coffee, supplements, air pollution, sun, strength training, steps, sitting, VO2 max, body fat, grip and resting heart rate. Those are explored separately.</p>
+        </section>
+
+        <p class="profile-footnote">Population associations, not a prediction. The score is calibrated to the Li 2018 joint cohort; the life-expectancy number uses a simple life-table model.</p>
+      </div>`;
+  }
+
   // ------------------------------------------------------------- formatting
 
   function fmtSigned(x, digits = 1) {
@@ -226,6 +358,7 @@
   // ------------------------------------------------------------- updating
 
   function update(result) {
+    updateProfileSummary();
     updateInputReadouts(result);
     updateChips(result);
     updateLifeExpectancy(result);
@@ -419,27 +552,38 @@
       if (e.target.type === 'checkbox') state[id] = e.target.checked;
       else if (e.target.type === 'radio') state[id] = e.target.value;
       else state[id] = parseFloat(e.target.value);
-      update(engine.evaluate(model, state));
-    });
-    document.getElementById('reset').addEventListener('click', () => {
-      Object.assign(state, engine.defaults(model));
-      for (const input of model.inputs) {
-        if (input.kind === 'slider') {
-          document.getElementById('in-' + input.id).value = input.default;
-        } else if (input.kind === 'segmented') {
-          const radio = document.querySelector(`input[name="in-${input.id}"][value="${input.default}"]`);
-          if (radio) radio.checked = true;
-        } else if (input.kind === 'toggle') {
-          document.getElementById('in-' + input.id).checked = input.default;
-        }
+      if (id !== 'age' && id !== 'sex') {
+        state.profileId = 'custom';
+        const select = document.getElementById('profile-select');
+        if (select) select.value = 'custom';
       }
       update(engine.evaluate(model, state));
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      const baselineId = state.baselineId;
+      Object.assign(state, engine.defaults(model), { baselineId, profileId: 'us' });
+      syncInputs();
+      const select = document.getElementById('profile-select');
+      if (select) select.value = 'us';
+      update(engine.evaluate(model, state));
+    });
+
+    document.getElementById('baseline-select').addEventListener('change', (e) => {
+      state.baselineId = e.target.value;
+      update(engine.evaluate(model, state));
+    });
+
+    document.getElementById('profile-select').addEventListener('change', (e) => {
+      if (e.target.value === 'custom') return;
+      applyProfile(e.target.value);
     });
   }
 
   // ------------------------------------------------------------- init
 
   renderInputs();
+  renderStartControls();
   renderOutputs();
   wireEvents();
   update(engine.evaluate(model, state));

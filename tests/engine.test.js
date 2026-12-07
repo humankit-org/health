@@ -454,6 +454,7 @@ console.log('\n[16] Citation numbering (index.html <-> sources.html)');
   for (const f of model.findings) addAll(f.source);
   addAll(model.bmi.source);
   addAll(model.baseline.source);
+  addAll(model.extraSources);
   ok(Object.keys(refs).length === cited.size, 'sourceIndex covers every cited source');
   const nums = Object.values(refs).sort((a, b) => a - b);
   ok(nums.every((n, i) => n === i + 1), 'citation numbers contiguous from 1');

@@ -65,10 +65,17 @@ const HEALTH_MODEL = {
   },
 
   baseline: {
-    // US life expectancy at birth, 2023. VERIFY against the NCHS report below.
-    lifeExpectancy: { female: 81.1, male: 75.8, unspecified: 78.4 },
-    source: ['nchs2023'],
+    // US life expectancy at birth, 2024 (CDC/NCHS). The headline now uses the
+    // selectable baselines in js/baselines.js; this stays for the legacy
+    // marginal model shown under "Advanced".
+    lifeExpectancy: { female: 81.4, male: 76.5, unspecified: 79.0 },
+    source: ['nchs2024'],
   },
+
+  // Sources used by the headline score and the selectable baselines. Appended
+  // to the citation index so the sources page can render them without
+  // renumbering the existing marginal citations.
+  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024'],
 
   // Score bands for the mind outputs (points -> label).
   bands: [
@@ -78,6 +85,153 @@ const HEALTH_MODEL = {
     { max: 1.25, label: 'slightly above average' },
     { max: Infinity, label: 'likely above average' },
   ],
+
+  /*
+   * Headline score — Li 2018 expanded low-risk score (6–25).
+   *
+   * This replaces the old "multiply every marginal HR" total. Each of the
+   * five factors scores 1–5; the sum is mapped to a published life-expectancy
+   * estimate at age 50 (Li 2018 eFigure 8) and to the NHANES 2013–2014 score
+   * distribution. The score is a joint model by construction, so it does not
+   * double-count overlapping factors the way the marginal product did.
+   *
+   * All numbers here come from the Li 2018 supplement, except the alcohol
+   * abstainer adjustment (documented below) and the BMI <18.5 addition.
+   */
+  score: {
+    source: ['li2018'],
+    minScore: 6,
+    maxScore: 25,
+    medianScore: 16,
+    // Reference life expectancy at birth used by the age model. The score's
+    // relative effect is calibrated on US data; other baselines are handled as
+    // a constant shift from this reference (approximate; see score.js).
+    referenceLe: 79.0,
+    // Log-space standard error used to widen the score HR into a range.
+    // Placeholder until the published score-specific CIs are extracted.
+    uncertaintyLogSe: 0.10,
+    factors: [
+      {
+        id: 'bmi',
+        label: 'Healthy weight',
+        input: 'bmi',
+        kind: 'steps',
+        hint: 'BMI 18.5–22.9 = 5; 23–24.9 = 4; 25–29.9 = 3; 30–34.9 = 2; ≥35 = 1.',
+        steps: [
+          { max: 18.49, score: 2, label: 'underweight (our addition; Li 2018 excluded <18.5)' },
+          { max: 22.9, score: 5, label: 'BMI 18.5–22.9' },
+          { max: 24.9, score: 4, label: 'BMI 23–24.9' },
+          { max: 29.9, score: 3, label: 'BMI 25–29.9' },
+          { max: 34.9, score: 2, label: 'BMI 30–34.9' },
+          { max: Infinity, score: 1, label: 'BMI ≥35' },
+        ],
+      },
+      {
+        id: 'smoking',
+        label: 'Not smoking',
+        input: 'smoking',
+        kind: 'options',
+        hint: 'Never = 5; former = 4; current = 2 (mid category until a cigarettes/day slider lands).',
+        options: { never: 5, former: 4, current: 2 },
+      },
+      {
+        id: 'activity',
+        label: 'Active enough',
+        input: 'cardio',
+        kind: 'steps',
+        hint: 'Moderate-equivalent minutes/week: 0 = 1; 6–59 = 2; 60–209 = 3; 210–359 = 4; ≥360 = 5.',
+        steps: [
+          { max: 0, score: 1 },
+          { max: 5, score: 1 },
+          { max: 59, score: 2 },
+          { max: 209, score: 3 },
+          { max: 359, score: 4 },
+          { max: Infinity, score: 5 },
+        ],
+      },
+      {
+        id: 'diet',
+        label: 'Diet quality',
+        kind: 'composite',
+        hint: 'Simplified AHEI proxy: fiber, fruit/veg, nuts, fish, processed meat, sugary drinks. Average maps to 1–5.',
+      },
+      {
+        id: 'alcohol',
+        label: 'Alcohol',
+        input: 'alcohol',
+        kind: 'steps',
+        unit: 'drinks/week',
+        hint: '0–7 drinks/week = 5; 8–14 = 4; >14 = 2. A deliberate simplification of the published J-shape: we do not penalise abstainers or recommend drinking more.',
+        steps: [
+          { max: 7, score: 5, label: '0–7 drinks/week' },
+          { max: 14, score: 4, label: '8–14 drinks/week' },
+          { max: Infinity, score: 2, label: '>14 drinks/week' },
+        ],
+      },
+    ],
+    diet: {
+      components: [
+        {
+          id: 'fiber', input: 'fiber', label: 'Fiber',
+          steps: [{ max: 14, score: 0 }, { max: 24, score: 0.5 }, { max: Infinity, score: 1 }],
+        },
+        {
+          id: 'fruitVeg', input: 'fruitVeg', label: 'Fruit & vegetables',
+          steps: [{ max: 2.9, score: 0 }, { max: 4.9, score: 0.5 }, { max: Infinity, score: 1 }],
+        },
+        {
+          id: 'nuts', input: 'nuts', label: 'Nuts',
+          steps: [{ max: 4, score: 0 }, { max: 14, score: 0.5 }, { max: Infinity, score: 1 }],
+        },
+        {
+          id: 'fish', input: 'fish', label: 'Fish',
+          options: { none: 0, some: 0.5, lots: 1 },
+        },
+        {
+          id: 'processedMeat', input: 'processedMeat', label: 'Processed meat',
+          steps: [{ max: 1.9, score: 1 }, { max: 6.9, score: 0.5 }, { max: Infinity, score: 0 }],
+        },
+        {
+          id: 'ssb', input: 'ssb', label: 'Sugary drinks',
+          steps: [{ max: 0.9, score: 1 }, { max: 6.9, score: 0.5 }, { max: Infinity, score: 0 }],
+        },
+      ],
+      note: 'Simplified AHEI proxy; not the full 10-component AHEI. Chosen because these are the food inputs the site actually collects.',
+    },
+    // US 2014 life expectancy at age 50 by expanded score (Li 2018 eFigure 8B).
+    // Index 0 = score 6, index 19 = score 25. Raw published labels; the engine
+    // applies a monotonic smoother before deriving HRs.
+    leAt50: {
+      female: [23.6, 23.8, 25.5, 27.6, 28.8, 29.9, 31.1, 31.9, 32.8, 34.3,
+               35.1, 35.9, 36.9, 38.5, 38.7, 40.0, 41.1, 42.9, 42.2, 44.1],
+      male:   [23.7, 18.6, 20.8, 22.6, 25.3, 25.7, 26.7, 27.1, 28.3, 29.2,
+               30.1, 31.1, 31.9, 32.6, 33.6, 35.7, 35.6, 37.7, 37.5, 43.3],
+    },
+    // NHANES 2013–2014 distribution (Li 2018 supplement, eFigure 8 note).
+    // Shares are percentages; score 5–6 is combined as 6.
+    distribution: [
+      { score: 6, share: 0.14 },
+      { score: 7, share: 0.47 },
+      { score: 8, share: 1.30 },
+      { score: 9, share: 2.21 },
+      { score: 10, share: 2.30 },
+      { score: 11, share: 5.67 },
+      { score: 12, share: 6.51 },
+      { score: 13, share: 6.61 },
+      { score: 14, share: 9.56 },
+      { score: 15, share: 8.96 },
+      { score: 16, share: 12.29 },
+      { score: 17, share: 10.84 },
+      { score: 18, share: 8.41 },
+      { score: 19, share: 7.84 },
+      { score: 20, share: 6.06 },
+      { score: 21, share: 4.23 },
+      { score: 22, share: 2.65 },
+      { score: 23, share: 1.58 },
+      { score: 24, share: 1.42 },
+      { score: 25, share: 0.29 },
+    ],
+  },
 
   outputs: [
     {
@@ -126,6 +280,16 @@ const HEALTH_MODEL = {
 
   inputs: [
     // ---------------------------------------------------------------- You
+    {
+      id: 'age',
+      group: 'you',
+      label: 'Age',
+      kind: 'slider',
+      unit: 'years',
+      min: 18, max: 90, step: 1, default: 40,
+      hint: 'Used for the life-expectancy estimate. The score itself does not depend on age.',
+      effects: [],
+    },
     {
       id: 'sex',
       group: 'you',
@@ -2059,7 +2223,35 @@ const HEALTH_MODEL = {
     },
     {
       when: (v) => v.sunExposure <= 1, dir: 'bad', input: 'Sun exposure', source: ['lindqvist2014', 'stevenson2024'],
-      text: 'Too little sun also misses vitamin D, nitric oxide and circadian benefits.',
+      text: 'Too little sun: low sun exposure also misses vitamin D, nitric oxide and circadian benefits.',
+    },
+    {
+      when: (v) => v.vitaminD === 'supplement', dir: 'neutral', input: 'Vitamin D', source: ['manson2019'],
+      text: 'Vitamin D supplements did not reduce cancer, cardiovascular disease or mortality in the 26,000-person VITAL trial. Deficiency is worth treating; supplementation in people who are already sufficient is not a longevity lever.',
+    },
+    {
+      when: (v) => v.processedMeat >= 7, dir: 'bad', input: 'Processed meat', source: ['pan2012'],
+      text: 'Daily processed meat is associated with higher cancer mortality (HR ~1.16 per daily serving), driven mainly by colorectal cancer. The IARC classifies processed meat as a Group 1 carcinogen.',
+    },
+    {
+      when: (v) => v.omega3 === false && v.fish !== 'none', dir: 'neutral', input: 'Fish vs fish oil', source: ['manson2019omega3'],
+      text: 'Eating fish is not the same as taking fish oil. The VITAL trial found no mortality benefit from omega-3 supplements; the observational fish benefit is partly substitution for red meat and overall diet quality.',
+    },
+    {
+      when: (v) => v.steps > 0 && v.cardio > 0, dir: 'neutral', input: 'Steps + cardio', source: ['lancet2025steps'],
+      text: 'Steps and cardio partially capture the same movement. Adding both overstates the benefit; the true combined effect lies between the two estimates.',
+    },
+    {
+      when: (v) => v.fiber >= 25, dir: 'neutral', input: 'Fiber', source: ['aune2016grain'],
+      text: 'Whole grains are part of the fiber benefit and are not counted separately, to avoid double counting.',
+    },
+    {
+      when: (v) => v.sunExposure >= 2 && v.sunExposure < 3, dir: 'good', input: 'Sun exposure', source: ['adventist2025', 'stevenson2024'],
+      text: 'Around 2 hours outdoors was associated with lower all-cause mortality in the Adventist Health Study 2; sunlight also supports circadian entrainment, which may boost cognition.',
+    },
+    {
+      when: (v) => v.sunExposure >= 3, dir: 'good', input: 'Sun exposure', source: ['adventist2025', 'stevenson2024'],
+      text: 'Higher time outdoors was associated with lower all-cause mortality in the Adventist Health Study 2 and UK Biobank, even after accounting for activity. The skin-cancer trade-off is real; the net mortality signal in temperate climates is favourable.',
     },
   ],
 
@@ -2707,6 +2899,54 @@ const HEALTH_MODEL = {
       journal: 'BMC Public Health, 22:204',
       url: 'https://doi.org/10.1186/s12889-021-12463-4',
       pmid: '35090442',
+    },
+    li2018: {
+      authors: 'Li Y, Pan A, Wang DD, Liu X, Dhana K, Franco OH, Kaptoge S, Di Angelantonio E, Stampfer M, Willett WC, Hu FB',
+      year: 2018,
+      title: 'Impact of healthy lifestyle factors on life expectancies in the US population',
+      journal: 'Circulation, 138(4):345–355',
+      url: 'https://doi.org/10.1161/CIRCULATIONAHA.117.032047',
+      pmid: '29712712',
+    },
+    zhang2021: {
+      authors: 'Zhang YB, Pan XF, Chen J, Cao A, Xia L, Zhang Y, Wang J, Li H, Liu G, Pan A',
+      year: 2021,
+      title: 'Combined lifestyle factors, all-cause mortality and cardiovascular disease: a systematic review and meta-analysis of prospective cohort studies',
+      journal: 'Journal of Epidemiology and Community Health, 75(1):92–99',
+      url: 'https://doi.org/10.1136/jech-2020-214050',
+      pmid: '32892156',
+    },
+    loef2012: {
+      authors: 'Loef M, Walach H',
+      year: 2012,
+      title: 'The combined effects of healthy lifestyle behaviors on all cause mortality: a systematic review and meta-analysis',
+      journal: 'Preventive Medicine, 55(3):163–170',
+      url: 'https://doi.org/10.1016/j.ypmed.2012.06.017',
+      pmid: '22735042',
+    },
+    sun2022: {
+      authors: 'Sun Q, Yu D, Fan J, et al.',
+      year: 2022,
+      title: 'Healthy lifestyle and life expectancy at age 30 in Chinese adults: a prospective cohort study',
+      journal: 'The Lancet Public Health, 7(12):e994–e1004',
+      url: 'https://doi.org/10.1016/S2468-2667(22)00110-4',
+      pmid: '35926549',
+    },
+    worldbank2024: {
+      authors: 'World Bank',
+      year: 2026,
+      title: 'Life expectancy at birth, male and female (2024)',
+      journal: 'World Development Indicators',
+      url: 'https://data.worldbank.org/indicator/SP.DYN.LE00.MA.IN',
+      pmid: null,
+    },
+    nchs2024: {
+      authors: 'National Center for Health Statistics (CDC)',
+      year: 2026,
+      title: 'Life expectancy at birth, 2024: 79.0 total (76.5 male, 81.4 female)',
+      journal: 'NCHS FastStats',
+      url: 'https://www.cdc.gov/nchs/fastats/life-expectancy.htm',
+      pmid: null,
     },
   },
 };

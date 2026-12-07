@@ -17,7 +17,7 @@
         <a href="sources.html">Method &amp; Sources</a>
       </nav>
     </div>
-    <p class="tagline">An overview of what matters, and how much. What lifestyle changes are associated with, according to published research.</p>
+    <p class="tagline">A 6–25 lifestyle score, an estimated age at death, and the levers that move them. Every number links to published research.</p>
     <!--<span class="privacy-pill">100% client-side: everything you enter stays in this browser tab. Nothing is stored, sent, or logged — there isn't even a server to send it to.</span>
 -->
     <div class="disclaimer" role="note">
@@ -28,9 +28,17 @@
 
   <main>
     <div id="inputs">
+      <div id="start-controls"></div>
       <div class="reset-row"><button id="reset" type="button">Reset all inputs</button></div>
     </div>
-    <div id="outputs" aria-live="polite"></div>
+    <div id="outputs" aria-live="polite">
+      <div id="profile-summary"></div>
+      <details id="advanced-model">
+        <summary>Advanced: the old marginal model (for comparison)</summary>
+        <p class="advanced-note">This is the previous model that multiplied every marginal hazard ratio. It is kept for transparency and comparison, but it is not the headline estimate.</p>
+        <div id="marginal-outputs"></div>
+      </details>
+    </div>
   </main>
 
   <footer>
@@ -41,6 +49,9 @@
 
   <noscript>This tool needs JavaScript — but it runs entirely on your own machine.</noscript>
   <script src="js/factors.js"></script>
+  <script src="js/baselines.js"></script>
+  <script src="js/life.js"></script>
+  <script src="js/score.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/app.js"></script>
 </body>
