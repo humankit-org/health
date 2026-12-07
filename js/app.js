@@ -292,7 +292,7 @@
     if (!host) return;
     const p = baselines.profileForPopulation(state.baselineId);
     const bmi = scoreEngine.computeBmi(p.values);
-    host.textContent = `${p.label}: BMI ${bmi.toFixed(1)}, ${p.values.alcohol} drinks/week, ${p.values.cardio} min/week. Country data: WHO/World Bank; diet pattern is regional.`;
+    host.innerHTML = `${p.label}: BMI ${bmi.toFixed(1)}, ${p.values.alcohol} drinks/week, ${p.values.cardio} min/week. Country data: WHO/World Bank ${refLink(['who2024', 'worldbank2024'])}; diet pattern is regional.`;
   }
 
   const OUTPUT_LABEL = {
@@ -499,7 +499,7 @@
           <div class="percentile-track" role="img" aria-label="Percentile ${Math.round(pct)} of 100">
             <div class="percentile-fill" style="width:${pct}%"></div>
           </div>
-          <p class="score-note">Median US adult: ${s.medianScore}/25. Percentile reference: US adults (NHANES 2013–2014). Based on smoking, weight, activity, diet and alcohol; the extras are not included.</p>
+          <p class="score-note">Median US adult: ${s.medianScore}/25. Percentile reference: US adults (NHANES 2013–2014). Based on smoking, weight, activity, diet and alcohol ${refLink('li2018')}; the extras are not included.</p>
           ${state.smoking === 'current' ? '<p class="score-warning">Smoking is scored separately in the life-expectancy estimate. A high habit score does not cancel it.</p>' : ''}
         </section>
 
@@ -509,7 +509,7 @@
           <div class="le-sub">≈ ${s.remaining.toFixed(1)} more years from age ${s.age} · plausible ${s.expectedLow.toFixed(1)}–${s.expectedHigh.toFixed(1)}</div>
           <div class="le-delta ${deltaClass}">${fmtSigned(s.delta)} years vs the baseline life table for your age and sex</div>
           <div class="le-axis-note">Smoking is treated as a separate risk axis, so it cannot be cancelled by the other four factors.</div>
-          <div class="le-baseline">Baseline: ${esc(baseline.label)} (${s.baselineLe.toFixed(1)} years at birth) · <a href="sources.html#methodology">how this works</a></div>
+          <div class="le-baseline">Baseline: ${esc(baseline.label)} (${s.baselineLe.toFixed(1)} years at birth) · <a href="sources.html#methodology">how this works</a> · ${refLink(['li2018', 'worldbank2024'])}</div>
         </section>
 
         <section class="profile-card top-card">

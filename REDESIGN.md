@@ -1,7 +1,7 @@
 # HumanKit Health — score-first redesign
 
 **Branch:** `redesign-score-first`
-**Status:** plan + Phase 1 implementation in progress
+**Status:** plan + Phases 1–3 implemented; Phase 4 audit next
 **Goal:** turn the site from a clamped marginal-HR calculator into a clear, honest, satisfying explorer of what lifestyle factors do — with a headline score that does not max out for a merely healthy person.
 
 ---
@@ -25,6 +25,16 @@ The `origin/conflation-problem` branch attacked the right problem but at the wro
 > **Do not reconstruct a joint total from 30 marginals with pairwise patches. Use a published joint score for the total, and keep the marginals for exploration.**
 
 This branch implements that.
+
+### Shipped so far
+
+- **Score model:** Li 2018 expanded 6–25 habit score, NHANES percentile, per-factor breakdown.
+- **Life-expectancy model:** smoking-stratified two-axis table (smoking separate + 0–4 non-smoking factors), country/age transport, plausible range.
+- **Baselines:** 29 populations (world, regions, countries), 2024 life expectancy by sex.
+- **Country defaults:** WHO mean BMI (2016), alcohol per capita (2024), insufficient physical activity (2022), regional diet pattern.
+- **Profile page:** score/percentile, expected age at death, delta vs baseline, top 3 levers, five-factor checklist, myth cards, smoker warning.
+- **Explore mode:** per-input isolated effects, source/evidence, overlap notes, “in the headline score?” badges, input highlighting, optional naive stack.
+- **Docs/tests:** `REDESIGN.md`, updated `AGENTS.md`, `tests/score.test.js`, existing `tests/engine.test.js`.
 
 ---
 
@@ -431,24 +441,25 @@ No DOM.
 - [x] Country default profile follows the selected baseline (WHO BMI/alcohol/PA + regional diet pattern).
 - [ ] Add cigarettes/day conditional slider for current smokers.
 - [ ] Country-specific diet patterns from FAO/OECD (replace regional proxies).
-- [ ] Add score animations, better copy.
-- [ ] Add myth cards / "did you know" based on inputs.
-- [ ] Add presets UI polish and a clearer "Custom" state.
-- [ ] Update `sources.html` method section with the score model and sources.
+- [x] Add score/LE animations, clearer copy, and the score-vs-risk warning for smokers.
+- [x] Add myth cards / "did you know" based on inputs.
+- [x] Add presets UI and a clearer "Custom" state.
+- [x] Update `sources.html` method section with the score model and sources.
 
 ### Phase 3 — Explore + Stack
-- [ ] Mode toggle: Profile / Explore.
-- [ ] Explore cards for every input: isolated effect, source, evidence, overlap note.
-- [ ] "Included in score?" badge for each input.
-- [ ] Stack toggle with warning + waterfall/overlap visual.
-- [ ] Keep extras out of the headline by default.
+- [x] Mode toggle: Profile / Explore.
+- [x] Explore cards for every input: isolated effect, source, evidence, overlap note.
+- [x] "Included in score?" badge for each input.
+- [x] Stack toggle with warning + naive country-specific LE.
+- [x] Keep extras out of the headline by default.
+- [x] Highlight the selected input card in the left column.
 
 ### Phase 4 — Audit + scale
 - [ ] Defaults audit: every default sourced or labeled illustrative.
 - [ ] Source audit: replace indirect citations, verify NCHS 2024, sauna, etc.
 - [ ] Add more country baselines and country-specific score distributions where available.
 - [ ] Add age-specific life tables (replace Gompertz where data exists).
-- [ ] Update `AGENTS.md`, `README.md`, `PLAN.md` to match the new architecture.
+- [x] Update `AGENTS.md` and `REDESIGN.md` to match the new architecture; `README.md`/`PLAN.md` are still minimal/absent.
 - [ ] Accessibility, performance, print/share (optional).
 
 ---
