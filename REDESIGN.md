@@ -461,10 +461,11 @@ No DOM.
 - [x] Highlight the selected input card in the left column.
 
 ### Phase 4 — Audit + scale
-- [ ] Defaults audit: every default sourced or labeled illustrative.
-- [ ] Source audit: replace indirect citations, verify NCHS 2024, sauna, etc.
-- [ ] Add more country baselines and country-specific score distributions where available.
-- [ ] Add age-specific life tables (replace Gompertz where data exists).
+- [x] Audit the new score, two-axis table, smoking dose, and country data (`AUDIT.md`).
+- [x] Audit the new profile defaults and derived country values; range/option tests added.
+- [ ] Audit the legacy marginal defaults/sources (sauna HR, indirect mind citations, full defaults pass).
+- [ ] Add country-specific score distributions where available (percentile is still US-only).
+- [ ] Add age-specific life tables (replace Gompertz + country shift where data exists).
 - [x] Update `AGENTS.md` and `REDESIGN.md` to match the new architecture; `README.md`/`PLAN.md` are still minimal/absent.
 - [ ] Accessibility, performance, print/share (optional).
 
