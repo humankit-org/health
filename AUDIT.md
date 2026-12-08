@@ -281,7 +281,7 @@ The old marginal model's defaults remain in `factors.js`. Some are US averages w
 
 - **Exact eFigure 4/8 extraction:** values are pixel reads, ±0.3–0.5 years. A table or author data would be better.
 - **Female/male panel assignment:** assumed from the figure; not explicitly labelled in the extracted image.
-- **BMI within-category compression:** the two-axis non-smoking count is 0–4, so BMI 30 vs 35 is compressed. A separate adiposity axis is the clean fix.
+- **BMI within-category compression:** the two-axis non-smoking count is 0–4, so BMI 30 vs 35 is compressed. A within-category BMI HR ratio was prototyped and rejected: because the score's BMI points are coarse (25–29.9 vs 30–34.9), the ratio could make BMI 29 look worse than BMI 33. The clean fix is a joint adiposity×PA table (e.g. Mayo 2021), which the conflation branch already extracted; it is a separate modelling layer, not a multiplier on the current table.
 - **Alcohol deviation:** documented, but it means the score is not exactly the published expanded score.
 - **Diet proxy:** six components, not the 10-component AHEI.
 - **Country diet patterns:** regional, not national.
