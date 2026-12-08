@@ -2177,7 +2177,7 @@ const HEALTH_MODEL = {
   findings: [
     {
       when: (v) => v.smoking === 'current', dir: 'bad', input: 'Smoking', source: ['thun2013', 'jha2013'],
-      text: 'Current smokers have ~25× the lung-cancer death rate of never-smokers (and ~23× the COPD death rate). Significant increase in risk of COPD and vascular disease, also icnreasing mortality.',
+      text: 'Current smokers have ~25× the lung-cancer death rate of never-smokers (and ~23× the COPD death rate). Significant increase in risk of COPD and vascular disease, also increasing mortality.',
     },
     {
       when: (v) => v.strength < 1, dir: 'bad', input: 'Strength', source: ['sherrington2019'],
@@ -2205,7 +2205,7 @@ const HEALTH_MODEL = {
     },
     {
       when: (v) => v.alcohol > 0 && v.alcohol <= 14, dir: 'neutral', input: 'Alcohol', source: ['wood2018'],
-      text: 'light-to-moderate intake was associated with slightly lower myocardial infarction risk (~6% per 100 g/week), but no net all-cause benefit above ~7 drinks/week',
+      text: 'Light-to-moderate intake was associated with slightly lower myocardial infarction risk (~6% per 100 g/week), but no net all-cause benefit above ~7 drinks/week.',
     },
     {
       when: (v) => v.coffee >= 5 && v.sex === 'female', dir: 'bad', input: 'Coffee', source: ['poole2017'],
@@ -2465,14 +2465,6 @@ const HEALTH_MODEL = {
       journal: 'PNAS, 108(7):3017–3022',
       url: 'https://doi.org/10.1073/pnas.1015950108',
       pmid: '21282661',
-    },
-    nchs2023: {
-      authors: 'National Center for Health Statistics (CDC)',
-      year: 2024,
-      title: 'Deaths: Final Data for 2023 — life expectancy at birth 78.4 (male 75.8, female 81.1)',
-      journal: 'National Vital Statistics Reports. VERIFY exact figures against the published report.',
-      url: 'https://www.cdc.gov/nchs/fastats/life-expectancy.htm',
-      pmid: null,
     },
     kodama2009: {
       authors: 'Kodama S, Saito K, Tanaka S, et al.',
