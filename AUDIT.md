@@ -255,7 +255,33 @@ Sleep, stress, social contact, purpose, sleep regularity, sun, PM2.5, coffee, an
 
 ### 5.3 Legacy engine defaults
 
-The old marginal model's defaults remain in `factors.js`. Some are US averages with notes; some are illustrative guesses. They are used only under **Advanced** and in the Explore cards. A full defaults audit of the legacy model is still a TODO.
+The old marginal model's defaults remain in `factors.js`. Some are US averages with notes; some are illustrative guesses. They are used only under **Advanced** and in the Explore cards. The headline score uses only the five core factors, and the country default overrides BMI/alcohol/activity with WHO data.
+
+| Input | Default | Status |
+|---|---:|---|
+| Cardio | 60 min/wk | Illustrative; US leisure-time average not formally sourced |
+| Strength | 1 session/wk | Illustrative |
+| Stress | 3.5/10 | Illustrative |
+| Social contact | 3 days/wk | Illustrative |
+| Purpose | 6/10 | Illustrative |
+| Sleep regularity | 6/10 | Illustrative |
+| Screen time | 5 h/day | Illustrative |
+| Sun exposure | 1.5 h/day | Illustrative |
+| PM2.5 | 8 µg/m³ | US mean, noted in the input |
+| Magnesium | 280 mg/day | Typical intake, illustrative |
+| Coffee | 2 cups/day | Illustrative |
+| Height/weight | 168 cm / 84 kg | US-average BMI approximation |
+| Fiber | 15 g/day | US average, noted |
+| Fruit/veg | 2.6 servings/day | US average, noted |
+| Steps | 4,800/day | US average, noted |
+| Sitting | 9 h/day | US average, noted |
+| Processed meat | 1.5 servings/wk | US average, noted |
+| SSB | 4.9 servings/wk | US average, noted |
+| Nuts | 5 g/day | US average, noted |
+| Sleep | 7 h/night | Typical, noted |
+| Alcohol | 2.5 drinks/wk | Illustrative US average |
+
+A full legacy defaults pass — committing a source or an explicit “illustrative” label for every row — remains a TODO. The country-default selector already overrides the four most consequential inputs with WHO data.
 
 ---
 
@@ -274,6 +300,8 @@ The old marginal model's defaults remain in `factors.js`. Some are US averages w
    - WHO data plausibility ranges.
 6. **Replaced the Gompertz + constant country shift with UN WPP 2024 `ex(age)` tables**, shifted to the World Bank LE at birth. The Gompertz model now only supplies the relative HR shape within the real baseline.
 7. **Fixed source-list links:** non-DOI sources (World Bank, WHO, WPP, NCHS) are now labelled “Link” instead of “DOI.”
+8. **Verified Laukkanen 2015 sauna HRs:** 4–7 vs 1 session/week all-cause 0.60 (0.46–0.80), fatal CVD 0.50 (0.33–0.77), sudden cardiac death 0.37 (0.18–0.75). Updated the model and removed the “verify Table 2” TODO.
+9. **Audited indirect mind citations:** purpose/stress/social → happiness are now explicitly marked indirect (the sources are mortality studies). Sleep → happiness is downgraded to low because the meta-analysis is in adolescents, not adults.
 
 ---
 
@@ -289,7 +317,7 @@ The old marginal model's defaults remain in `factors.js`. Some are US averages w
 - **Age model:** real WPP `ex(age)` baseline + Gompertz relative HR shape; full `qx` scaling is the exact upgrade.
 - **Uncertainty:** fixed log-SE, not extracted CIs.
 - **Percentile:** US-only; country-specific distributions are not available yet.
-- **Legacy marginal sources:** sauna HR verification, indirect mind citations, and the full defaults audit remain.
+- **Legacy marginal sources:** sauna HRs are now verified and the purpose/stress/social/sleep happiness citations are explicitly marked indirect. The full legacy defaults audit and a dedicated adult sleep→wellbeing source remain.
 
 ---
 
@@ -308,6 +336,7 @@ Both should pass. The tests are the audit's regression net: if a country profile
 
 - Li Y, Pan A, Wang DD, et al. Impact of healthy lifestyle factors on life expectancies in the US population. *Circulation* 2018;138:345–355. DOI 10.1161/CIRCULATIONAHA.117.032047. PMID 29712712.
 - Li 2018 supplementary appendix (eFigure 4, eFigure 8, expanded score note).
+- Laukkanen T, Khan H, Zaccardi F, Laukkanen JA. Association between sauna bathing and fatal cardiovascular and all-cause mortality events. *JAMA Intern Med* 2015;175(4):542–548. DOI 10.1001/jamainternmed.2014.8187. PMID 25705824.
 - World Bank WDI 2024, life expectancy at birth, male/female.
 - United Nations, World Population Prospects 2024, abridged life tables, medium variant, 2024.
 - WHO Global Health Observatory: `NCD_BMI_MEAN`, `SA_0000001688`, `NCD_PAC`.

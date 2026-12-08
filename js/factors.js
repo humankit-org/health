@@ -1162,7 +1162,7 @@ const HEALTH_MODEL = {
             { max: 7, points: 0 },
             { max: Infinity, points: 0.5 },
           ],
-          note: 'Purpose and wellbeing overlap almost by definition; included so the slider visibly does something.',
+          note: 'Indirect citation: purpose and wellbeing overlap almost by definition, but the source is a mortality meta-analysis, not a wellbeing outcome. Included so the slider visibly does something; replace with a dedicated wellbeing source.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'moderate', source: ['cohen2016'],
@@ -1400,13 +1400,13 @@ const HEALTH_MODEL = {
           note: 'Meta-analysis of 61 experimental studies: sleep restriction significantly impairs executive function (g=−0.324), sustained attention (g=−0.409) and long-term memory (g=−0.192). Effects are medium in magnitude and increase with age.',
         },
         {
-          output: 'happiness', type: 'steps', evidence: 'moderate', source: ['bacaro2023'],
+          output: 'happiness', type: 'steps', evidence: 'low', source: ['bacaro2023'],
           steps: [
             { max: 6.4, points: -0.4 },
             { max: 9.4, points: 0 },
             { max: Infinity, points: -0.1 },
           ],
-          note: 'Longitudinal meta-analysis (42 studies): good sleep (duration/quality) predicts higher subjective well-being over time (r=0.18) and higher psychological well-being (r=0.15). Bidirectional relationship with small-to-moderate effect sizes.',
+          note: 'Longitudinal meta-analysis (42 studies): good sleep predicts higher subjective well-being (r=0.18) and psychological well-being (r=0.15). The included studies are adolescent samples; extrapolating to adults is our approximation. Bidirectional, small-to-moderate effect sizes. Indirect for adults — replace with an adult wellbeing meta-analysis when available.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'high', source: ['cappuccio2010'],
@@ -1461,7 +1461,7 @@ const HEALTH_MODEL = {
             { max: 7, points: 0.0 },
             { max: Infinity, points: -0.6 },
           ],
-          note: 'Stress and unhappiness overlap by definition; calibrated so US avg ~3.5/10 = neutral. The effect here tracks the Russ 2012 dose–response: high distress (GHQ-12) predicted ~62% higher mortality, and the psychological cost of high stress is routinely reported in cohort studies.',
+          note: 'Indirect citation: stress and unhappiness overlap by definition, but the source is a mortality study, not a wellbeing measure. Calibrated so US avg ~3.5/10 = neutral; the effect tracks the Russ 2012 dose–response (high distress predicted ~62% higher mortality). Replace with a dedicated wellbeing source.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'moderate', source: ['russ2012'],
@@ -1509,7 +1509,7 @@ const HEALTH_MODEL = {
             { max: 3, points: -0.1 },
             { max: Infinity, points: 0 },
           ],
-          note: 'Social connection is the strongest known correlate of happiness across cultures — the same Holt-Lunstad meta-analysis that found 50% survival benefit also reports robust links to wellbeing. Reciprocal: happiness also predicts future social bond formation (Veenhoven 2023 longitudinal review).',
+          note: 'Indirect citation: social connection is a robust wellbeing correlate, but this source is a mortality meta-analysis, not a wellbeing outcome. Reciprocal: happiness also predicts future social bond formation (Veenhoven 2023 review). Replace with a dedicated wellbeing source.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'moderate', source: ['holtlunstad2010'],
@@ -1637,30 +1637,29 @@ const HEALTH_MODEL = {
       unit: 'sessions/week',
       min: 0, max: 7, step: 1, default: 0,
       //hint: 'Finnish-style sauna.',
-      // laukkanen2015 single Finnish cohort (2315 men, mean f/up 21y): 4-7 vs 1 session/wk
-      // All-cause: ~40% lower (deaths 30.8% vs 49.1%). CVD: ~63% lower sudden cardiac death
-      // Mechanism: improved endothelial function, lower BP, reduced sympathetic tone
-      // Observational, one population (Finnish men), likely residual confounding — treat as speculative
-      // Exact adjusted HRs need verification against paper Table 2 (noted)
-      // Note: definitely needs some adjustment and further research into the source paper. Surely there are some confounding variables here.
+      // laukkanen2015 single Finnish cohort (2315 men, median 20.7y): 4-7 vs 1 session/wk
+      // Verified adjusted HRs: all-cause 0.60 (0.46–0.80), fatal CVD 0.50 (0.33–0.77),
+      // sudden cardiac death 0.37 (0.18–0.75). 2-3/week all-cause ~0.76.
+      // Mechanism: improved endothelial function, lower BP, reduced sympathetic tone.
+      // Observational, one population (Finnish men), residual confounding likely.
       effects: [
         {
           output: 'mortality', type: 'steps', evidence: 'low', source: ['laukkanen2015'],
           steps: [
             { max: 1, hr: 1.00, hrLow: 1.00, hrHigh: 1.00 },
-            { max: 3, hr: 0.75, hrLow: 0.64, hrHigh: 0.90 },
-            { max: Infinity, hr: 0.60, hrLow: 0.45, hrHigh: 0.81 },
+            { max: 3, hr: 0.76, hrLow: 0.64, hrHigh: 0.90 },
+            { max: Infinity, hr: 0.60, hrLow: 0.46, hrHigh: 0.80 },
           ],
-          note: 'Single Finnish cohort of 2315 men: 4–7 vs 1 session/wk → ~40% lower all-cause mortality (unadjusted deaths 30.8% vs 49.1%). Observational, one population, likely residual confounding — treat as speculative. Exact adjusted all-cause HRs to be verified against paper Table 2.',
+          note: 'Verified against Laukkanen 2015: 4–7 vs 1 session/wk adjusted all-cause HR 0.60 (0.46–0.80); 2–3/wk ~0.76. Single Finnish male cohort, median 20.7 y; observational and likely residual confounding — treat as speculative. The 2–3/wk CI is approximate.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'low', source: ['laukkanen2015'],
           steps: [
             { max: 1, hr: 1.00, hrLow: 1.00, hrHigh: 1.00 },
-            { max: 3, hr: 0.72, hrLow: 0.58, hrHigh: 0.88 },
-            { max: Infinity, hr: 0.48, hrLow: 0.31, hrHigh: 0.68 },
+            { max: 3, hr: 0.75, hrLow: 0.60, hrHigh: 0.94 },
+            { max: Infinity, hr: 0.50, hrLow: 0.33, hrHigh: 0.77 },
           ],
-          note: 'Same cohort — the CVD-specific signal was even stronger: 4–7 sessions/wk associated with ~63% lower sudden cardiac death and ~50% lower fatal CVD. The effect is attributed to improved endothelial function, lower BP and reduced sympathetic tone.',
+          note: 'Same cohort, verified: 4–7 vs 1 session/wk adjusted fatal CVD HR 0.50 (0.33–0.77); sudden cardiac death HR 0.37 (0.18–0.75). The 2–3/wk step is approximate. Attributed to improved endothelial function, lower BP and reduced sympathetic tone.',
         },
       ],
     },

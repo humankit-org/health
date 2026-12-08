@@ -422,7 +422,7 @@ console.log('\n[15] CVD output');
   approx(nuts.hrCvd / base.hrCvd, Math.pow(0.79, 30 / 28), 1e-9, 'nuts 30 g/d -> cvd 0.79^(30/28) (aune2016nuts)');
 
   const sauna = engine.evaluateRaw(model, { ...neutralValues(), sauna: 5 });
-  approx(sauna.hrCvd / base.hrCvd, 0.48, 1e-9, 'sauna 5/wk -> cvd HR 0.48 (laukkanen2015)');
+  approx(sauna.hrCvd / base.hrCvd, 0.50, 1e-9, 'sauna 5/wk -> cvd HR 0.50 (laukkanen2015)');
 
   const vo2 = engine.evaluateRaw(model, { ...neutralValues(), vo2maxOn: true, vo2max: 42 });
   approx(vo2.hrCvd / base.hrCvd, Math.pow(0.85, (42 - 33) / 3.5), 1e-9, 'vo2max 42 -> cvd 0.85^(9/3.5) (kodama2009)');
