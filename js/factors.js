@@ -198,15 +198,12 @@ const HEALTH_MODEL = {
       ],
       note: 'Simplified AHEI proxy; not the full 10-component AHEI. Chosen because these are the food inputs the site actually collects.',
     },
-    // US 2014 life expectancy at age 50 by expanded score (Li 2018 eFigure 8B).
-    // Index 0 = score 6, index 19 = score 25. Raw published labels; the engine
-    // applies a monotonic smoother before deriving HRs.
-    leAt50: {
-      female: [23.6, 23.8, 25.5, 27.6, 28.8, 29.9, 31.1, 31.9, 32.8, 34.3,
-               35.1, 35.9, 36.9, 38.5, 38.7, 40.0, 41.1, 42.9, 42.2, 44.1],
-      male:   [23.7, 18.6, 20.8, 22.6, 25.3, 25.7, 26.7, 27.1, 28.3, 29.2,
-               30.1, 31.1, 31.9, 32.6, 33.6, 35.7, 35.6, 37.7, 37.5, 43.3],
-    },
+    // Reference median LE at 50 (Li 2018 eFigure 8B / Table 2). The headline
+    // LE model uses the two-axis smoking-stratified table below; this single
+    // reference anchors the HR scale to the median 6–25 score. The full 20-row
+    // five-factor curve is deliberately NOT used for the headline (it treats
+    // smoking as one of five equal factors).
+    referenceLe50: { female: 35.1, male: 30.1 },
     /*
      * Two-axis life-expectancy model (the headline LE estimate).
      *
@@ -232,7 +229,7 @@ const HEALTH_MODEL = {
           current: [26.7, 28.3, 30.7, 33.2, 36.2],
         },
         male: {
-          never: [32.6, 32.6, 33.8, 36.6, 39.1],
+          never: [30.9, 32.6, 33.8, 36.6, 39.1],
           past: [27.6, 28.9, 31.0, 33.0, 37.2],
           current: [22.9, 24.3, 26.2, 28.2, 32.6],
         },

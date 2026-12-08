@@ -36,6 +36,7 @@ under "Advanced" for comparison. See `REDESIGN.md`.
 index.html          main page: profile score/LE summary + inputs + Advanced
 sources.html        method, limitations, full disclaimer, reference list
 REDESIGN.md         full diagnosis + score-first implementation plan
+AUDIT.md            source/defaults audit + verification notes
 PLAN.md             roadmap + candidate-factor backlog (when present)
 css/style.css       all styling
 js/factors.js       marginal effects + score metadata; every number + citation

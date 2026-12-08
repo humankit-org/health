@@ -27,13 +27,50 @@ console.log('\n[1] Score data integrity');
   ok(model.score.factors.length === 5, 'five score factors');
   const ids = model.score.factors.map((f) => f.id).join(',');
   ok(ids === 'bmi,smoking,activity,diet,alcohol', 'factor order: ' + ids);
-  ok(model.score.leAt50.female.length === 20, 'female LE table has 20 entries');
-  ok(model.score.leAt50.male.length === 20, 'male LE table has 20 entries');
+  approx(model.score.referenceLe50.female, 35.1, 1e-9, 'reference female LE50 = 35.1');
+  approx(model.score.referenceLe50.male, 30.1, 1e-9, 'reference male LE50 = 30.1');
   ok(model.score.distribution.length === 20, 'distribution has 20 entries');
   const totalShare = model.score.distribution.reduce((s, r) => s + r.share, 0);
   approx(totalShare, 99.34, 0.01, 'distribution shares sum to published 99.34%');
   for (const key of model.score.source) ok(!!model.sources[key], 'score source exists: ' + key);
   for (const key of model.extraSources) ok(!!model.sources[key], 'extra source exists: ' + key);
+}
+
+console.log('\n[1b] Audit invariants');
+{
+  const t = model.score.twoAxis.leAt50;
+  for (const sex of ['female', 'male']) {
+    for (const status of ['never', 'past', 'current']) {
+      const arr = t[sex][status];
+      ok(arr.length === 5, sex + '/' + status + ' has five factor-count entries');
+      ok(arr.every((v, i) => i === 0 || v >= arr[i - 1]), sex + '/' + status + ' is monotonic');
+      ok(arr[arr.length - 1] > arr[0], sex + '/' + status + ' rises across factor counts');
+    }
+    for (let i = 0; i < 5; i++) {
+      ok(t[sex].never[i] > t[sex].past[i] && t[sex].past[i] > t[sex].current[i],
+        sex + ' never > past > current at ' + i + ' factors');
+    }
+  }
+  const cats = model.score.smokingDose.categories;
+  ok(cats.every((c, i) => i === 0 || c.max > cats[i - 1].max), 'smoking dose categories are sorted');
+  ok(cats[cats.length - 1].max === Infinity, 'smoking dose categories end at Infinity');
+  const weighted = (174422 * 2.02 + 163678 * 2.33 + 99716 * 2.87) / (174422 + 163678 + 99716);
+  approx(weighted, 2.33, 0.01, 'weighted current-smoker HR is ~2.33');
+  for (const factor of model.score.factors) {
+    if (factor.kind === 'steps') {
+      ok(factor.steps.every((s, i) => i === 0 || s.max > factor.steps[i - 1].max), factor.id + ' score steps sorted');
+      ok(factor.steps[factor.steps.length - 1].max === Infinity, factor.id + ' score steps end at Infinity');
+    }
+    if (factor.id === 'smoking') {
+      ok(['never', 'former', 'current'].every((v) => factor.options[v] !== undefined), 'smoking score options complete');
+    }
+  }
+  for (const c of model.score.diet.components) {
+    if (c.steps) {
+      ok(c.steps.every((s, i) => i === 0 || s.max > c.steps[i - 1].max), 'diet/' + c.id + ' steps sorted');
+      ok(c.steps[c.steps.length - 1].max === Infinity, 'diet/' + c.id + ' steps end at Infinity');
+    }
+  }
 }
 
 console.log('\n[2] Factor scoring');
@@ -55,23 +92,6 @@ console.log('\n[3] Percentiles');
   ok(score.percentile(model, 22) > 90, 'score 22 is above 90%');
   ok(score.percentile(model, 25) > 99, 'score 25 is above 99%');
   ok(score.percentile(model, 16) < score.percentile(model, 17), 'percentile increases with score');
-}
-
-console.log('\n[4] HR curve from the published LE table');
-{
-  const t = score.hrTable(model);
-  for (const sex of ['female', 'male']) {
-    const rows = t.bySex[sex];
-    ok(rows[10].score === 16, sex + ' median score is 16');
-    approx(rows[10].hr, 1, 1e-9, sex + ' median HR = 1');
-    ok(rows[0].hr > 1, sex + ' lowest score HR > 1');
-    ok(rows[rows.length - 1].hr < 1, sex + ' highest score HR < 1');
-    let mono = true;
-    for (let i = 1; i < rows.length; i++) if (rows[i].hr > rows[i - 1].hr + 1e-9) mono = false;
-    ok(mono, sex + ' HR curve is monotonic');
-  }
-  approx(score.hrForScore(model, 16, 'female'), 1, 1e-9, 'score 16 female HR = 1');
-  ok(score.hrForScore(model, 21, 'female') < 1, 'score 21 female HR < 1');
 }
 
 console.log('\n[4b] Two-axis smoking model');
@@ -105,7 +125,6 @@ console.log('\n[5] Life model');
 console.log('\n[6] Score scenarios');
 {
   const us = baselines.populations.find((p) => p.id === 'us');
-  approx(score.hrForScore(model, 16, 'unspecified'), 1, 1e-9, 'score 16 HR = 1');
   const smokerProfile = score.evaluate(model, withValues(baselines.defaultProfiles.smoker.values), { baseline: us });
   ok(smokerProfile.score === 17, 'US defaults + 10/day scores 17/25');
   ok(smokerProfile.hr > 1, 'smoker is worse than the median risk (two-axis model)');
@@ -191,10 +210,30 @@ console.log('\n[8b] Country default profiles');
 
 console.log('\n[9] Default profiles');
 {
+  function checkProfileValues(label, values) {
+    for (const [key, val] of Object.entries(values)) {
+      const input = model.inputs.find((i) => i.id === key);
+      ok(!!input, label + ' input exists: ' + key);
+      if (!input) continue;
+      if (input.kind === 'slider') {
+        ok(val >= input.min && val <= input.max, label + '/' + key + ' in range (' + val + ')');
+      } else if (input.kind === 'segmented') {
+        ok(input.options.some((o) => o.value === val), label + '/' + key + ' valid option (' + val + ')');
+      } else if (input.kind === 'toggle') {
+        ok(typeof val === 'boolean', label + '/' + key + ' is boolean');
+      }
+    }
+  }
   for (const [id, p] of Object.entries(baselines.defaultProfiles)) {
     ok(!!p.label && p.values && typeof p.values === 'object', id + ' profile shape');
-    for (const key of Object.keys(p.values)) {
-      ok(model.inputs.some((i) => i.id === key), id + ' profile input exists: ' + key);
+    checkProfileValues(id, p.values);
+  }
+  for (const pop of baselines.populations) {
+    checkProfileValues('country/' + pop.id, baselines.profileForPopulation(pop.id).values);
+    if (pop.data) {
+      ok(pop.data.bmi > 15 && pop.data.bmi < 35, pop.id + ' BMI data plausible');
+      ok(pop.data.alcoholLitres >= 0 && pop.data.alcoholLitres < 25, pop.id + ' alcohol data plausible');
+      ok(pop.data.insufficientPA >= 0 && pop.data.insufficientPA <= 100, pop.id + ' PA data plausible');
     }
   }
   const us = score.totalScore(model, withValues(baselines.defaultProfiles.us.values));

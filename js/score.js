@@ -150,53 +150,6 @@
     return 100;
   }
 
-  /*
-   * Convert the published LE-at-50 table into a monotonic HR curve relative to
-   * the median score. The HR is what lets us transport the score to other
-   * countries and ages. The published LE table is the calibration anchor.
-   */
-  const _hrCache = new WeakMap();
-  function hrTable(model) {
-    if (_hrCache.has(model)) return _hrCache.get(model);
-    const { minScore, maxScore, medianScore, leAt50, uncertaintyLogSe } = model.score;
-    const xs = [];
-    for (let s = minScore; s <= maxScore; s++) xs.push(s);
-    const bySex = {};
-    for (const sex of ['female', 'male']) {
-      const raw = leAt50[sex];
-      if (!raw || raw.length !== xs.length) throw new Error('score LE table missing for ' + sex);
-      const smoothed = life.monotonic(raw);
-      const medianIdx = medianScore - minScore;
-      const baseMu0 = life.calibrateMu0(smoothed[medianIdx], 50);
-      const rows = xs.map((score, i) => {
-        const hr = score === medianScore
-          ? 1
-          : life.hrForTargetLe(baseMu0, 50, smoothed[i]);
-        return { score, le: smoothed[i], hr };
-      });
-      bySex[sex] = rows;
-    }
-    // Unspecified = geometric mean of the two sex-specific HR curves.
-    const unspecified = xs.map((score) => {
-      const f = bySex.female.find((r) => r.score === score);
-      const m = bySex.male.find((r) => r.score === score);
-      return { score, hr: Math.sqrt(f.hr * m.hr), le: (f.le + m.le) / 2 };
-    });
-    bySex.unspecified = unspecified;
-    const out = { xs, bySex, uncertaintyLogSe };
-    _hrCache.set(model, out);
-    return out;
-  }
-
-  function hrForScore(model, score, sex) {
-    const t = hrTable(model);
-    const key = sex === 'female' || sex === 'male' ? sex : 'unspecified';
-    const rows = t.bySex[key];
-    const xs = rows.map((r) => r.score);
-    const hrs = rows.map((r) => r.hr);
-    return life.interp(score, xs, hrs);
-  }
-
   function baselineLe(baseline, sex) {
     const le = baseline.le || baseline;
     if (le[sex] !== undefined) return le[sex];
@@ -235,10 +188,8 @@
   }
 
   function referenceLe50(model, sex) {
-    const idx = model.score.medianScore - model.score.minScore;
-    const f = model.score.leAt50.female[idx];
-    const m = model.score.leAt50.male[idx];
-    return sex === 'female' ? f : sex === 'male' ? m : (f + m) / 2;
+    const ref = model.score.referenceLe50;
+    return sex === 'female' ? ref.female : sex === 'male' ? ref.male : (ref.female + ref.male) / 2;
   }
 
   const _baseMuCache = new WeakMap();
@@ -350,8 +301,6 @@
     totalScore,
     distribution,
     percentile,
-    hrTable,
-    hrForScore,
     smokingStatus,
     smokingDoseCategory,
     nonSmokingSubscore,

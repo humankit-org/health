@@ -35,7 +35,8 @@ This branch implements that.
 - **Smoking dose:** conditional cigarettes/day slider (1–40), Li 2018 dose categories (1–14 / 15–24 / ≥25) for both habit points and the LE dose scaling.
 - **Profile page:** score/percentile, expected age at death, delta vs baseline, top 3 levers, five-factor checklist, myth cards, smoker warning.
 - **Explore mode:** per-input isolated effects, source/evidence, overlap notes, “in the headline score?” badges, input highlighting, optional naive stack.
-- **Docs/tests:** `REDESIGN.md`, updated `AGENTS.md`, `tests/score.test.js`, existing `tests/engine.test.js`.
+- **Audit:** `AUDIT.md` records the source-by-source verification, the male never-smoker 0 correction (30.9), the removed unused five-factor curve, and the remaining approximations.
+- **Docs/tests:** `REDESIGN.md`, `AUDIT.md`, updated `AGENTS.md`, `tests/score.test.js`, existing `tests/engine.test.js`.
 
 ---
 
@@ -224,6 +225,8 @@ From Li 2018 supplementary eFigure 8B (US, 2014):
 
 The male low-score and top-score labels are non-monotonic (likely small-sample noise/typos in the figure). Store the raw values for audit, apply a monotonic smoother (PAVA) before deriving HRs, and document it.
 
+**Audit note (2026-12-08):** this full 20-row table was used during model development but is **not** used by the headline LE (which uses the two-axis table below). The code keeps only the median reference values 35.1 F / 30.1 M. The full table remains here as evidence/background; the audit removed the unused curve from the code.
+
 ### 2.4 How the score becomes a life-expectancy estimate
 
 1. Compute the 6–25 score from the five factors.
@@ -252,11 +255,11 @@ Approximate eFigure 4 values used (female / male), LE at 50:
 | Never, female | 33.7 | 35.7 | 38.2 | 39.8 | 43.3 |
 | Past, female | 30.3 | 32.0 | 34.3 | 37.7 | 40.1 |
 | Current, female | 26.7 | 28.3 | 30.7 | 33.2 | 36.2 |
-| Never, male | 32.6 | 32.6 | 33.8 | 36.6 | 39.1 |
+| Never, male | 30.9 | 32.6 | 33.8 | 36.6 | 39.1 |
 | Past, male | 27.6 | 28.9 | 31.0 | 33.0 | 37.2 |
 | Current, male | 22.9 | 24.3 | 26.2 | 28.2 | 32.6 |
 
-The table preserves the key message: a never-smoker with all four non-smoking factors is at 43.3 (female) / 39.1 (male), while a current smoker with the same four factors is at 36.2 / 32.6. Quitting is worth ~7 years even at the same other habits. The male never-smoker 0/1 bars are pooled to keep the curve monotonic.
+The table preserves the key message: a never-smoker with all four non-smoking factors is at 43.3 (female) / 39.1 (male), while a current smoker with the same four factors is at 36.2 / 32.6. Quitting is worth ~7 years even at the same other habits. The male never-smoker 0 bar (30.9) is partly overlapped by the figure legend; it was read from the visible bar run below the legend.
 
 **Smoking dose:** current smokers also get a conditional cigarettes/day slider (1–40). The habit score uses Li 2018's 3 / 2 / 1 points for 1–14 / 15–24 / ≥25 per day. The LE model scales the current-smoker curve by the ratio of the dose HR (2.02 / 2.33 / 2.87) to the weighted-average current-smoker HR (~2.33). This is a within-smoking-axis adjustment, not an extra marginal multiplier.
 

@@ -6,6 +6,7 @@ Thumbs.db
 *.md
 !REDESIGN.md
 !PLAN.md
+!AUDIT.md
 
 # wrangler files
 .wrangler
