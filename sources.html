@@ -33,32 +33,74 @@
     </ul>
 
     <h3>How it works</h3>
-    <p>Each input maps to a <strong>hazard ratio (HR)</strong> from a published study, e.g.
-    meeting exercise guidelines corresponds to HR 0.69, a 31% lower mortality hazard. HRs
-    are combined <strong>multiplicatively, assuming independence</strong>. Sometimes the numbers differ from the study, as we try to get our reference points (HR = 1) to be the average value for a given input. For example, 20 BMI = 1.0 HR, and 30 BMI = 1.07, but we instead divide and get 20 BMI = 0.93 and 30 BMI = 1.0 as 30 BMI is closer to the average.
-    We <strong>cap the total</strong>
-    at a 55% hazard reduction (HR 0.45) and a 4× increase (HR 4.0)</p>
-    <p>HR → years of life expectancy uses a Gompertz approximation (adult
-    mortality risk doubles roughly every 7 years).</p>
-    <p>In an attempt to be more accurate, some math is applied. Exactly how can be seen in the <a href="https://github.com/humankit-org/health">source code</a>.</p>
-    <ul><li>
-    Studies also give confidence intervals, which we combine in log quadrature.
-    </li>
-    <li>
-    Measured values (VO₂ max, body fat %) replace other inputs to try to avoid double-counting benefits.
-    </li>
+    <p><strong>Per-input numbers are isolated associations, not additions.</strong>
+    Each input maps to a hazard ratio (HR) from a published study, e.g. meeting
+    exercise guidelines corresponds to HR 0.69, a 31% lower mortality hazard.
+    The chip on the slider shows that single-input association. These effects
+    overlap (exercise, steps, sitting, diet, weight), so they are
+    <strong>not</strong> multiplied into the headline.</p>
 
+    <p><strong>Headline all-cause and life expectancy use a joint model.</strong>
+    The total comes from Li 2018's two-axis table: smoking status (never / past /
+    current) × 0–4 non-smoking low-risk factors (BMI, activity, diet, alcohol).
+    The resulting relative hazard is applied to the selected country's UN WPP
+    2024 age-specific life table. This replaces the old “multiply every HR and
+    clamp” total. There is no 0.45–4.0 cap on the headline.</p>
+
+    <p><strong>Cancer and CVD use published joint count tables.</strong>
+    Li 2018 Table 2 gives cause-specific HRs by the number of low-risk factors
+    (0–5 vs zero). These are joint estimates, not products of the per-input
+    cancer/CVD chips. The count model includes smoking as one of the five
+    factors, so it does not separate smoking as strongly as the all-cause
+    two-axis model; the smoking chip is still shown for attribution.</p>
+
+    <p><strong>Life expectancy is age- and country-specific.</strong> The big
+    number is expected age at death from the selected population's WPP 2024
+    <code>ex(age)</code> curve, not life expectancy at birth. The old US-at-birth
+    baseline is retired.</p>
+
+    <p><strong>Percentile is secondary.</strong> The habit percentile uses the
+    Li 2018 expanded 6–25 score distribution from NHANES 2013–2014. It is
+    US-only and covers the five core factors, not every slider.</p>
+
+    <p><strong>Reference points.</strong> The hazard gauge compares to the
+    model's starting profile (the input defaults). That profile is healthier
+    than the population average. The life-expectancy baseline is the selected
+    population's average. These are different references; the method is being
+    simplified in a later pass.</p>
+
+    <ul>
+      <li>Studies also give confidence intervals; the isolated chips combine
+        them in log quadrature, widened where evidence is thin.</li>
+      <li>Measured values (VO₂ max, body fat %) replace other inputs to avoid
+        double-counting.</li>
+      <li>The old marginal total and clamp still exist inside the legacy engine
+        for attribution and testing, but they are not the headline.</li>
     </ul>
 
     <h3>This math is <strong>NOT</strong> a doctor!</h3>
     <p>A lot of mistakes are likely being made in the calculation, so don't take the final result as accurate. There's NO scientific basis for the math we do in this site. Take nothing on this site as truth uncritically, and please read the attached sources.</p>
-    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so how can the study be sure, when measuring exercise, whether it's the exercise, sleep, diet or daily movement that's increasing your life expectancy? As such, multiplying the -20% mortality from both the exercise, sleep, diet and daily movement studies as if they were independent likely conflates and overstates benefit.</p>
-    <p>Furthermore, some of these studies have a lot more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that that applies to *you* specifically is very hard to find. Even more so when some studies do account for confounding variables, like one of our sun exposure studies accounting for the fact that exercisers spend more time in the sun. If you'd like to help, feel free to reach out on the <a href="https://github.com/humankit-org/health">GitHub</a></p>
-    <p>Similarly, cognition and happiness are deliberately very fuzzy, as there's no real measure of "brain score".</p>
+    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so the study cannot always separate exercise from sleep, diet, or daily movement. That is exactly why the headline no longer multiplies every per-input HR: the old product likely conflated and overstated benefit.</p>
+    <p>Furthermore, some of these studies have a lot more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that applies to <em>you</em> specifically is very hard to find. Even more so when some studies account for confounding variables, like one of our sun exposure studies accounting for the fact that exercisers spend more time in the sun. If you'd like to help, reach out on the <a href="https://github.com/humankit-org/health">GitHub</a>.</p>
+    <p>Similarly, cognition and happiness are deliberately very fuzzy, as there's no real measure of “brain score”.</p>
     <h3>Caveats</h3>
-    <p>The reference attempts to be the "average citizen", meaning better than the reference is only better than average, not necessarily "good".</p>
-    <p>The goal of the website is only to give a collected overview of insights into what kind of lifestyle factors affect your health and by how much, whilst maybe sharing some new information. Is a daily multivitamin 'healthy' enough to offset never exercising? (no).</p>
+    <p>The joint model compresses within-category gradients. The two-axis all-cause model treats BMI 25–29.9 as one step, so BMI 30 vs 35 barely changes the life-expectancy total even though the isolated BMI chip moves. The clean fix is a calibrated adiposity×PA axis, not another multiplier.</p>
+    <p>The cancer/CVD count table includes smoking as one of five factors, not a separate axis. It can understate smoking's cause-specific effect. The all-cause/LE model does separate smoking.</p>
+    <p>Country diets are regional proxies, not national food surveys. The percentile is US-only. The two-axis table is an approximate read from Li 2018 eFigure 4.</p>
+    <p>The reference currently compares the hazard gauge to the model's starting profile, which is not the population average. The life-expectancy baseline is the population average. This is a known inconsistency, documented in <a href="https://github.com/humankit-org/health/blob/main/MODEL.md">MODEL.md</a>.</p>
+    <p>The goal of the website is to give a collected overview of what lifestyle factors are associated with, and by how much, while sharing some new information. A daily multivitamin is not “healthy” enough to offset never exercising.</p>
 
+  </section>
+
+  <section class="page-section" id="defaults">
+    <h2>Input defaults</h2>
+    <p>These are the starting values used to anchor “1.0× = the starting profile”. The effect sizes are sourced separately. Where a published population value exists it is cited in the Source column; the remaining defaults are marked illustrative or reference. Country baselines use WHO data for BMI, alcohol, and physical activity where available.</p>
+    <div class="defaults-wrap">
+      <table class="defaults-table">
+        <thead><tr><th>Input</th><th>Default</th><th>Status</th><th>Note</th><th>Source</th></tr></thead>
+        <tbody id="defaults-list"></tbody>
+      </table>
+    </div>
   </section>
 
   <section class="page-section" id="references">

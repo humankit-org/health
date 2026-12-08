@@ -24,8 +24,8 @@
 const HEALTH_MODEL = {
   meta: {
     name: 'HumanKit Health',
-    version: '0.3.0-redesign',
-    updated: '2026-12-07',
+    version: '0.8.0-joint',
+    updated: '2026-12-08',
   },
 
   constants: {
@@ -88,13 +88,16 @@ const HEALTH_MODEL = {
   ],
 
   /*
-   * Headline score — Li 2018 expanded low-risk score (6–25).
+   * Comparison score — Li 2018 expanded low-risk score (6–25).
    *
-   * This replaces the old "multiply every marginal HR" total. Each of the
-   * five factors scores 1–5; the sum is mapped to a published life-expectancy
-   * estimate at age 50 (Li 2018 eFigure 8) and to the NHANES 2013–2014 score
-   * distribution. The score is a joint model by construction, so it does not
-   * double-count overlapping factors the way the marginal product did.
+   * This is a secondary percentile construct, not the headline. Each of the
+   * five factors scores 1–5; the sum maps to the NHANES 2013–2014 distribution
+   * for the "better than X% of US adults" card. The headline risk/LE comes
+   * from the two-axis table and the cause-specific joint table below.
+   *
+   * The score also supplies the non-smoking subscore used by the two-axis LE
+   * model. It is a joint construct by construction, so it does not multiply
+   * the overlapping per-input HRs.
    *
    * All numbers here come from the Li 2018 supplement, except the alcohol
    * abstainer adjustment (documented below) and the BMI <18.5 addition.
@@ -104,9 +107,9 @@ const HEALTH_MODEL = {
     minScore: 6,
     maxScore: 25,
     medianScore: 16,
-    // Reference life expectancy at birth used by the age model. The score's
-    // relative effect is calibrated on US data; other baselines are handled as
-    // a constant shift from this reference (approximate; see score.js).
+    // Fallback reference LE at birth for the legacy age model. The headline
+    // uses the selected country's WPP ex(age) curve when available; this is
+    // only used if a baseline has no life table.
     referenceLe: 79.0,
     // Log-space standard error used to widen the score HR into a range.
     // Placeholder until the published score-specific CIs are extracted.
@@ -257,6 +260,52 @@ const HEALTH_MODEL = {
         { max: Infinity, points: 1, hr: 2.87, hrLow: 2.70, hrHigh: 3.06, label: '≥25/day' },
       ],
     },
+    /*
+     * Cause-specific joint model (cancer and CVD).
+     *
+     * Li 2018 Table 2 gives HRs by the number of low-risk factors (0–5)
+     * compared with zero low-risk factors. These replace the old marginal
+     * products for the cause-specific headline cards. They are joint models:
+     * do not multiply the per-input cancer/CVD chips into these numbers.
+     *
+     * Caveat: smoking is one of the five factors here, not a separate axis.
+     * The count table can understate smoking's cause-specific effect; the
+     * per-input smoking chip stays visible for attribution.
+     *
+     * The site's low-risk definition is a documented approximation:
+     * BMI/activity/diet/alcohol score ≥4, smoking = never only.
+     */
+    causeSpecific: {
+      source: ['li2018'],
+      note: 'Li 2018 Table 2: cause-specific HR by number of low-risk factors (0–5) vs zero. Joint model; not a product of marginals. Smoking is one of the five factors, not a separate axis.',
+      referenceCount: 2,
+      lowRisk: { minScore: 4, smokingMinScore: 5 },
+      allCause: [
+        { hr: 1.00, hrLow: 1.00, hrHigh: 1.00 },
+        { hr: 0.79, hrLow: 0.77, hrHigh: 0.81 },
+        { hr: 0.61, hrLow: 0.59, hrHigh: 0.62 },
+        { hr: 0.47, hrLow: 0.45, hrHigh: 0.49 },
+        { hr: 0.35, hrLow: 0.33, hrHigh: 0.37 },
+        { hr: 0.26, hrLow: 0.22, hrHigh: 0.31 },
+      ],
+      cancer: [
+        { hr: 1.00, hrLow: 1.00, hrHigh: 1.00 },
+        { hr: 0.83, hrLow: 0.79, hrHigh: 0.87 },
+        { hr: 0.68, hrLow: 0.65, hrHigh: 0.71 },
+        { hr: 0.53, hrLow: 0.50, hrHigh: 0.57 },
+        { hr: 0.44, hrLow: 0.40, hrHigh: 0.49 },
+        { hr: 0.35, hrLow: 0.27, hrHigh: 0.45 },
+      ],
+      cvd: [
+        { hr: 1.00, hrLow: 1.00, hrHigh: 1.00 },
+        { hr: 0.75, hrLow: 0.71, hrHigh: 0.79 },
+        { hr: 0.54, hrLow: 0.51, hrHigh: 0.57 },
+        { hr: 0.40, hrLow: 0.38, hrHigh: 0.43 },
+        { hr: 0.28, hrLow: 0.25, hrHigh: 0.32 },
+        { hr: 0.18, hrLow: 0.12, hrHigh: 0.26 },
+      ],
+    },
+
     // NHANES 2013–2014 distribution (Li 2018 supplement, eFigure 8 note).
     // Shares are percentages; score 5–6 is combined as 6.
     distribution: [

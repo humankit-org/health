@@ -1,13 +1,15 @@
 /*
- * score.js — the headline model.
+ * score.js — joint score, percentile, and two-axis life-expectancy math.
  *
- * The old engine multiplies marginal HRs. This module does something simpler
- * and better calibrated: it scores five factors (1–5 each), sums to the
- * Li 2018 expanded low-risk score (6–25), and maps that score to the
- * published life-expectancy-at-50 table (Li 2018 eFigure 8B).
+ * The old engine multiplies marginal HRs. This module scores five factors
+ * (1–5 each), sums to the Li 2018 expanded low-risk score (6–25), and maps
+ * that score to the NHANES percentile. The headline life-expectancy estimate
+ * uses the smoking-stratified two-axis table (Li 2018 eFigure 4), not the
+ * product of 30 marginals.
  *
- * The score itself is a joint model: it never adds up 30 overlapping HRs.
- * The marginal effects remain available in engine.js for Explore/Stack.
+ * The marginal effects remain in engine.js for attribution chips and
+ * contribution lists. joint.js combines this module with the cause-specific
+ * count tables.
  */
 (function (root, factory) {
   const life = typeof module !== 'undefined' && module.exports

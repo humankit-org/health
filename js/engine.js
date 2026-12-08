@@ -401,6 +401,9 @@
     for (const f of model.findings) pushAll(f.source);
     pushAll(model.bmi.source);
     pushAll(model.baseline.source);
+    // Headline-score, joint-model, and selectable-baseline sources. Appended
+    // so existing marginal citation numbers stay stable.
+    pushAll(model.extraSources);
     const map = {};
     order.forEach((key, i) => (map[key] = i + 1));
     return map;

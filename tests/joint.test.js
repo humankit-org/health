@@ -1,0 +1,120 @@
+/*
+ * joint.test.js — tests for the joint headline model.
+ * Run: node tests/joint.test.js
+ */
+
+const model = require('../js/factors.js');
+const engine = require('../js/engine.js');
+const score = require('../js/score.js');
+const joint = require('../js/joint.js');
+const baselines = require('../js/baselines.js');
+
+let failures = 0;
+function ok(cond, msg) {
+  if (cond) console.log('  ok  ' + msg);
+  else { failures++; console.error('FAIL  ' + msg); }
+}
+function approx(a, b, tol, msg) {
+  ok(Math.abs(a - b) <= tol, `${msg} (got ${a.toFixed(4)}, want ~${b.toFixed(4)} ±${tol})`);
+}
+
+const us = baselines.populations.find((p) => p.id === 'us');
+const defaults = engine.defaults(model);
+const withValues = (over) => ({ ...defaults, ...over });
+
+console.log('\n[1] Joint table integrity');
+{
+  ok(!!model.score.causeSpecific, 'cause-specific joint table exists');
+  for (const cause of ['allCause', 'cancer', 'cvd']) {
+    const rows = model.score.causeSpecific[cause];
+    ok(Array.isArray(rows) && rows.length === 6, cause + ' has six count rows');
+    ok(rows[0].hr === 1, cause + ' zero-factor row is the reference');
+    for (let i = 1; i < rows.length; i++) {
+      ok(rows[i].hr <= rows[i - 1].hr, cause + ' HR decreases with more factors at ' + i);
+      ok(rows[i].hrLow <= rows[i].hr + 1e-9 && rows[i].hr <= rows[i].hrHigh + 1e-9,
+        cause + ' CI brackets central at ' + i);
+    }
+    ok(rows[5].hr < rows[4].hr, cause + ' five-factor row is best');
+  }
+  approx(model.score.causeSpecific.allCause[5].hr, 0.26, 1e-9, 'all-cause five-factor HR 0.26');
+  approx(model.score.causeSpecific.cancer[5].hr, 0.35, 1e-9, 'cancer five-factor HR 0.35');
+  approx(model.score.causeSpecific.cvd[5].hr, 0.18, 1e-9, 'CVD five-factor HR 0.18');
+  for (const key of model.score.causeSpecific.source) {
+    ok(!!model.sources[key], 'joint source exists: ' + key);
+  }
+}
+
+console.log('\n[2] Low-risk count');
+{
+  const healthy = withValues(baselines.defaultProfiles.healthy.values);
+  const h = joint.lowRiskCount(model, healthy);
+  ok(h.count >= 3 && h.count <= 5, 'healthy profile has 3–5 low-risk factors (' + h.count + ')');
+  ok(h.parts.length === 5, 'low-risk count returns five factors');
+  const desk = withValues(baselines.defaultProfiles.desk.values);
+  const d = joint.lowRiskCount(model, desk);
+  ok(d.count < h.count, 'desk profile has fewer low-risk factors than healthy');
+  const smoker = withValues({ ...baselines.defaultProfiles.healthy.values, smoking: 'current' });
+  const s = joint.lowRiskCount(model, smoker);
+  ok(!s.parts.find((p) => p.id === 'smoking').low, 'current smoker is not low-risk');
+}
+
+console.log('\n[3] Joint evaluation and ranking');
+{
+  const avg = joint.evaluate(model, defaults, { baseline: us });
+  approx(avg.allCause.hr, 1, 1e-9, 'starting profile is 1.0× all-cause');
+  approx(avg.cancer.hr, 1, 1e-9, 'starting profile is 1.0× cancer');
+  approx(avg.cvd.hr, 1, 1e-9, 'starting profile is 1.0× CVD');
+  ok(avg.lifeExpectancy.estimate > 75 && avg.lifeExpectancy.estimate < 90,
+    'starting expected age plausible (' + avg.lifeExpectancy.estimate.toFixed(1) + ')');
+  ok(avg.percentile >= 0 && avg.percentile <= 100, 'percentile in range');
+
+  const healthy = joint.evaluate(model, withValues(baselines.defaultProfiles.healthy.values), { baseline: us });
+  const obese = joint.evaluate(model, withValues({ ...baselines.defaultProfiles.healthy.values, heightCm: 178, weightKg: 111 }), { baseline: us });
+  const smoker = joint.evaluate(model, withValues({ ...baselines.defaultProfiles.healthy.values, smoking: 'current' }), { baseline: us });
+
+  ok(healthy.allCause.hr < 1, 'healthy profile has lower all-cause HR than starting profile');
+  ok(healthy.lifeExpectancy.delta > avg.lifeExpectancy.delta, 'healthy profile gains more years');
+  ok(obese.allCause.hr > healthy.allCause.hr, 'obese non-smoker is worse than lean non-smoker');
+  ok(smoker.allCause.hr > healthy.allCause.hr, 'healthy smoker is worse than healthy non-smoker');
+  ok(smoker.cancer.hr >= healthy.cancer.hr, 'smoker is not better on the cancer joint model');
+  ok(healthy.cancer.hr < 1 && healthy.cvd.hr < 1, 'healthy profile improves cancer and CVD');
+  ok(!healthy.allCause.clamped && !healthy.cancer.clamped && !healthy.cvd.clamped,
+    'joint headline is not clamped');
+}
+
+console.log('\n[4] Life expectancy');
+{
+  const at40 = joint.evaluate(model, { ...defaults, age: 40 }, { baseline: us });
+  const at70 = joint.evaluate(model, { ...defaults, age: 70 }, { baseline: us });
+  ok(at40.lifeExpectancy.remaining > at70.lifeExpectancy.remaining, 'remaining years fall with age');
+  ok(at40.lifeExpectancy.estimate > 40 && at40.lifeExpectancy.estimate < 100, 'expected age at 40 plausible');
+  const jp = baselines.populations.find((p) => p.id === 'jp');
+  const usEval = joint.evaluate(model, defaults, { baseline: us });
+  const jpEval = joint.evaluate(model, defaults, { baseline: jp });
+  ok(jpEval.lifeExpectancy.estimate > usEval.lifeExpectancy.estimate, 'Japan baseline gives higher expected age');
+}
+
+console.log('\n[5] Counterfactual');
+{
+  const current = withValues(baselines.defaultProfiles.desk.values);
+  const cf = joint.counterfactual(model, current, { cardio: 300 }, { baseline: us });
+  ok(cf.modified.allCause.hr < cf.current.allCause.hr, 'more cardio lowers all-cause HR');
+  ok(cf.deltaHrPct < 0, 'counterfactual reports a negative HR change');
+  ok(cf.deltaYears > 0, 'counterfactual reports added years');
+  ok(Number.isFinite(cf.deltaCancerHrPct) && Number.isFinite(cf.deltaCvdHrPct), 'counterfactual reports cause-specific changes');
+}
+
+console.log('\n[6] Score/percentile consistency');
+{
+  const values = withValues(baselines.defaultProfiles.healthy.values);
+  const s = score.evaluate(model, values, { baseline: us });
+  const j = joint.evaluate(model, values, { baseline: us });
+  approx(j.score, s.score, 1e-9, 'joint score matches score module');
+  approx(j.percentile, s.percentile, 1e-9, 'joint percentile matches score module');
+}
+
+if (failures) {
+  console.error('\n' + failures + ' joint test(s) failed.');
+  process.exit(1);
+}
+console.log('\nAll joint tests passed.');
