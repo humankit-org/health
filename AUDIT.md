@@ -27,6 +27,7 @@
   - `NCD_BMI_MEAN` (mean BMI, adults 18+, 2016),
   - `SA_0000001688` (total alcohol per capita, 15+, 2024),
   - `NCD_PAC` (insufficient physical activity, adults 18+, 2022).
+- **Age tables:** UN WPP 2024 abridged life tables, medium variant, 2024 (`WPP2024_Life_Table_Abridged_Medium_2024-2100.csv.gz`), extracted at age-group starts 0, 1, 5, …, 100 for 20 countries + world/regions.
 - **Tests:** `node tests/engine.test.js` and `node tests/score.test.js`.
 - **UI smoke test:** jsdom load of `index.html` and `sources.html`, including profile/explore interactions.
 
@@ -173,6 +174,26 @@ Spot checks:
 - Drinks/week: `litres × (1000/14) / 52`.
 - Cardio minutes/week: `60 + (100 − %inactive) × 1.5`, rounded to 15 minutes. This is a rough mapping, not a published conversion.
 
+### 3.9 Age-specific life tables (UN WPP 2024)
+
+- **Source:** WPP 2024 abridged life tables, medium variant, 2024 (`WPP2024_Life_Table_Abridged_Medium_2024-2100.csv.gz`).
+- **Extraction:** `ex` at age-group starts 0, 1, 5, …, 100 for 20 countries + world/regions.
+- **Shift:** each sex-specific curve is shifted by `World Bank LE at birth − WPP ex(0)`, so the displayed birth baseline matches the existing country source.
+- **Monotonicity:** `ex(0) → ex(1)` can rise in high-mortality countries because of infant mortality; the table is monotonic from age 1 onward.
+- **Use:** the score HR is applied via a Gompertz relative shape calibrated to the real `ex(age)`. The absolute age curve is real WPP data; Gompertz is only the relative HR shape, not the baseline.
+
+**Spot checks at age 40 (baseline expected age, no lifestyle adjustment):**
+
+| Country | Baseline expected age at 40 |
+|---|---:|
+| Denmark | 83.0 |
+| Japan | 84.8 |
+| United States | 80.9 |
+| World | 78.6 |
+| Nigeria | 69.6 |
+
+The old country-shift model gave ~55 for Nigeria and ~74 for the world, which was implausibly low for a 40-year-old survivor. The WPP tables fix that.
+
 ---
 
 ## 4. Model-construction audit
@@ -194,9 +215,9 @@ Spot checks:
 
 ### 4.3 Country/age transport
 
-- The US reference LE at birth is 79.0.
-- Other baselines are the US age curve shifted by `countryLE0 − 79.0`.
-- **Caveat:** this assumes the country gap is constant across ages. Real UN/Eurostat life tables are the next scientific upgrade.
+- The baseline is the country/sex WPP 2024 `ex(age)` curve, shifted so `ex(0)` matches the World Bank 2024 LE at birth.
+- The score HR is applied via a Gompertz relative shape calibrated to the real `ex(age)`.
+- **Caveat:** the HR still assumes proportional hazards and a Gompertz relative shape within the real baseline. A full `qx` scaling would be the exact version; the current hybrid is much closer than the old constant country shift.
 
 ### 4.4 Dose scaling
 
@@ -251,6 +272,8 @@ The old marginal model's defaults remain in `factors.js`. Some are US averages w
    - score-step coverage and final Infinity;
    - every profile/country value within slider range or a valid option;
    - WHO data plausibility ranges.
+6. **Replaced the Gompertz + constant country shift with UN WPP 2024 `ex(age)` tables**, shifted to the World Bank LE at birth. The Gompertz model now only supplies the relative HR shape within the real baseline.
+7. **Fixed source-list links:** non-DOI sources (World Bank, WHO, WPP, NCHS) are now labelled “Link” instead of “DOI.”
 
 ---
 
@@ -263,7 +286,7 @@ The old marginal model's defaults remain in `factors.js`. Some are US averages w
 - **Diet proxy:** six components, not the 10-component AHEI.
 - **Country diet patterns:** regional, not national.
 - **Cardio mapping:** inactivity prevalence → minutes is a rough conversion.
-- **Age model:** Gompertz + constant country shift, not real life tables.
+- **Age model:** real WPP `ex(age)` baseline + Gompertz relative HR shape; full `qx` scaling is the exact upgrade.
 - **Uncertainty:** fixed log-SE, not extracted CIs.
 - **Percentile:** US-only; country-specific distributions are not available yet.
 - **Legacy marginal sources:** sauna HR verification, indirect mind citations, and the full defaults audit remain.
@@ -286,6 +309,7 @@ Both should pass. The tests are the audit's regression net: if a country profile
 - Li Y, Pan A, Wang DD, et al. Impact of healthy lifestyle factors on life expectancies in the US population. *Circulation* 2018;138:345–355. DOI 10.1161/CIRCULATIONAHA.117.032047. PMID 29712712.
 - Li 2018 supplementary appendix (eFigure 4, eFigure 8, expanded score note).
 - World Bank WDI 2024, life expectancy at birth, male/female.
+- United Nations, World Population Prospects 2024, abridged life tables, medium variant, 2024.
 - WHO Global Health Observatory: `NCD_BMI_MEAN`, `SA_0000001688`, `NCD_PAC`.
 - CDC/NCHS 2024 life expectancy.
 - Eurostat 2024 mortality/life-expectancy statistics.

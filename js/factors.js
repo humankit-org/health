@@ -75,7 +75,7 @@ const HEALTH_MODEL = {
   // Sources used by the headline score and the selectable baselines. Appended
   // to the citation index so the sources page can render them without
   // renumbering the existing marginal citations.
-  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024', 'who2024'],
+  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024', 'who2024', 'wpp2024'],
 
   // Score bands for the mind outputs (points -> label).
   bands: [
@@ -3006,6 +3006,14 @@ const HEALTH_MODEL = {
       title: 'Mean BMI (2016), total alcohol per capita (2024), insufficient physical activity (2022)',
       journal: 'WHO Global Health Observatory',
       url: 'https://www.who.int/data/gho',
+      pmid: null,
+    },
+    wpp2024: {
+      authors: 'United Nations, Department of Economic and Social Affairs, Population Division',
+      year: 2024,
+      title: 'World Population Prospects 2024: abridged life tables, medium variant, 2024',
+      journal: 'WPP 2024',
+      url: 'https://population.un.org/wpp/',
       pmid: null,
     },
   },

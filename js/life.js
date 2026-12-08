@@ -23,6 +23,8 @@
 
   const MAX_AGE = 120;
   const STEP = 0.25;
+  // Must match the age-group starts in js/life-tables.js.
+  const EX_AGES = [0, 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
 
   function betaFor(mrrtYears) {
     return Math.LN2 / (mrrtYears || 7);
@@ -105,6 +107,24 @@
     return (age || 0) + leWithHr(baselineLe, age, hr, opts);
   }
 
+  function interpolateEx(ex, age) {
+    if (!ex || !ex.length) return null;
+    return interp(age, EX_AGES, ex);
+  }
+
+  /*
+   * Use a real ex(age) baseline and a Gompertz relative shape: calibrate the
+   * Gompertz model to the baseline remaining LE at the user's age, then apply
+   * the hazard ratio from that age onward. This keeps the real age-specific
+   * baseline while avoiding a full qx table.
+   */
+  function leWithHrFromEx(ex, age, hr, opts) {
+    const target = interpolateEx(ex, age);
+    if (target === null) return null;
+    const mu0 = calibrateMu0(target, age, opts);
+    return remainingLe(mu0, age, { ...(opts || {}), hr: hr === undefined ? 1 : hr });
+  }
+
   // Pool-adjacent-violators: non-decreasing fit, used to smooth the published
   // LE-at-50 table (some source labels are non-monotonic).
   function monotonic(values) {
@@ -150,6 +170,7 @@
 
   return {
     MAX_AGE,
+    EX_AGES,
     betaFor,
     lambda,
     survival,
@@ -158,6 +179,8 @@
     hrForTargetLe,
     leWithHr,
     expectedAge,
+    interpolateEx,
+    leWithHrFromEx,
     monotonic,
     interp,
     widenHr,

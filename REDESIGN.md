@@ -31,6 +31,7 @@ This branch implements that.
 - **Score model:** Li 2018 expanded 6–25 habit score, NHANES percentile, per-factor breakdown.
 - **Life-expectancy model:** smoking-stratified two-axis table (smoking separate + 0–4 non-smoking factors), country/age transport, plausible range.
 - **Baselines:** 29 populations (world, regions, countries), 2024 life expectancy by sex.
+- **Age tables:** UN WPP 2024 abridged `ex(age)` curves for 20 countries + world/regions, shifted to the World Bank LE at birth.
 - **Country defaults:** WHO mean BMI (2016), alcohol per capita (2024), insufficient physical activity (2022), regional diet pattern.
 - **Smoking dose:** conditional cigarettes/day slider (1–40), Li 2018 dose categories (1–14 / 15–24 / ≥25) for both habit points and the LE dose scaling.
 - **Profile page:** score/percentile, expected age at death, delta vs baseline, top 3 levers, five-factor checklist, myth cards, smoker warning.
@@ -234,15 +235,16 @@ The male low-score and top-score labels are non-monotonic (likely small-sample n
    - Calibrate a Gompertz life model to the published median LE at 50 (`35.1` female, `30.1` male).
    - For each score, find the HR that reproduces the published LE at 50.
    - Apply a monotonic smoother to the LE table first, so the HR curve is monotonic.
-3. Apply that HR to the selected country's life model at the user's age:
-   - Calibrate the country life model to its LE at birth (World Bank 2024 by sex).
-   - Scale the force of mortality by the score HR.
-   - Compute remaining LE at the user's age and expected age at death.
+3. Apply that HR to the selected country's age-specific baseline:
+   - Use the UN WPP 2024 abridged life table `ex(age)` for the country/sex (20 countries + world/regions).
+   - Shift the WPP curve so `ex(0)` matches the app's World Bank 2024 LE at birth.
+   - Calibrate a Gompertz relative shape to the real `ex(age)`, apply the score HR, and compute remaining LE/expected age.
+   - This replaced the old "US age curve + constant country LE shift" model, which was badly pessimistic for high-mortality countries (e.g. a 40-year-old Nigerian baseline moved from ~55 to ~70 expected age).
 4. Show a range, not a point: widen the HR by a fixed uncertainty factor (start with ±15%, label it; refine later with published CIs and cross-country transport uncertainty).
 
 This is a proportional-hazards transport assumption: the score's relative effect is assumed similar across populations. State it.
 
-**Implementation note (Phase 1):** the Gompertz model is calibrated to the US reference LE at birth (79.0). For other baselines, the whole age curve is shifted by the country's LE-at-birth gap (e.g., Japan +5.1 years, World −5.5 years). This avoids the Gompertz model giving a 40-year-old in a high-mortality country a lower expected age at death than LE at birth. It is an approximation; real UN/Eurostat life tables by age are the next step.
+**Implementation note (updated 2026-12-08):** the baseline is now the real UN WPP 2024 `ex(age)` curve for the selected country/sex, shifted so `ex(0)` matches the World Bank 2024 LE at birth. The Gompertz model is only used for the relative HR shape within that real baseline, not for the absolute age curve. This replaces the old US-curve-plus-country-shift approximation.
 
 ### 2.4b Two-axis smoking model (implemented after the calibration examples)
 
@@ -465,7 +467,7 @@ No DOM.
 - [x] Audit the new profile defaults and derived country values; range/option tests added.
 - [ ] Audit the legacy marginal defaults/sources (sauna HR, indirect mind citations, full defaults pass).
 - [ ] Add country-specific score distributions where available (percentile is still US-only).
-- [ ] Add age-specific life tables (replace Gompertz + country shift where data exists).
+- [x] Add WPP age-specific `ex(age)` tables; Gompertz is now only the relative HR shape within the real baseline.
 - [x] Update `AGENTS.md` and `REDESIGN.md` to match the new architecture; `README.md`/`PLAN.md` are still minimal/absent.
 - [ ] Accessibility, performance, print/share (optional).
 
@@ -538,7 +540,7 @@ No DOM.
 - **No clamp in the headline.** The score model uses published joint LE/HR anchors; the old clamp stays only in the marginal stack toy.
 - **Two-axis LE model:** the 6–25 score is the habit/percentile score; the LE estimate uses the smoking-stratified Li 2018 eFigure 4 table (smoking separate + 0–4 non-smoking factors). This fixes the smoker/obese misranking.
 - **Alcohol:** flattened 0–7 drinks/week = 5, 8–14 = 4, >14 = 2. The published J-shape is documented but not used, to avoid penalizing abstainers or recommending drinking.
-- **Age model:** Gompertz calibrated to the US reference, with a constant LE-at-birth shift for other countries. Real age-specific life tables later.
+- **Age model:** UN WPP 2024 age-specific `ex(age)` tables (shifted to the World Bank LE at birth) + Gompertz relative HR shape. The old country-shift model is retired.
 - **Branch:** `redesign-score-first`; keep `main` intact.
 
 ---
@@ -549,5 +551,5 @@ No DOM.
 2. Country defaults use a regional diet pattern, not a national food survey. How much do you want to invest in FAO/OECD diet data?
 3. Smoking dose is implemented with a within-axis scaling. Do we later replace it with dose-specific LE curves, or keep the current approximation?
 4. Diet: use the 6-component simplified score, or add more AHEI components (whole grains, sodium, trans fat)? (Current plan: simplified, documented.)
-5. Life model: accept the Gompertz + country-shift approximation, or invest in UN/Eurostat age-specific life tables now? (Current plan: approximation first, real tables later.)
+5. The WPP `ex(age)` + Gompertz relative-shape hybrid is implemented. Do we need full `qx` scaling for the HR, or is the hybrid enough?
 6. The two-axis table compresses within-category gradients (e.g. BMI 30 vs 35). Do we add a separate adiposity axis, or accept the compression? (Current plan: accept for now, revisit after the profile page is polished.)

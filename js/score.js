@@ -158,6 +158,18 @@
     throw new Error('baseline has no life expectancy for ' + sex);
   }
 
+  function exForSex(baseline, sex) {
+    if (!baseline || !baseline.ex) return null;
+    if (sex === 'female' || sex === 'male') return baseline.ex[sex] || null;
+    const m = baseline.ex.male;
+    const f = baseline.ex.female;
+    if (!m || !f) return null;
+    const avg = m.map((v, i) => (v + f[i]) / 2);
+    const target = baseline.le && baseline.le.total !== undefined ? baseline.le.total : avg[0];
+    const shift = target - avg[0];
+    return avg.map((v) => v + shift);
+  }
+
   function sexKey(sex) {
     return sex === 'female' || sex === 'male' ? sex : 'unspecified';
   }
@@ -217,7 +229,8 @@
     const baseline = opts.baseline || { le: model.baseline.lifeExpectancy };
     const age = values.age === undefined ? 40 : values.age;
     const sex = sexKey(values.sex);
-    const leBase = baselineLe(baseline, sex);
+    const exTable = exForSex(baseline, sex);
+    const leBase = exTable ? exTable[0] : baselineLe(baseline, sex);
     const rawScore = factors.reduce((s, f) => s + f.score, 0);
     const score = clamp(rawScore, model.score.minScore, model.score.maxScore);
     const le50 = twoAxisLe50(model, factors, values, sex);
@@ -230,28 +243,34 @@
     const hr = baseHr * smokingDoseMultiplier;
     const se = model.score.uncertaintyLogSe || 0;
     const wide = life.widenHr(hr, se);
-    // The score's HR curve is calibrated on US data. For other baselines we
-    // keep the US age pattern and shift the whole curve by the country's LE-at-
-    // birth gap. This avoids the Gompertz model distorting high-mortality
-    // countries (where a survivor to 40 should not have a lower expected age
-    // at death than LE at birth). Real UN life tables are the next step.
-    const refLe = model.score.referenceLe || 79;
-    const usRemaining = life.leWithHr(refLe, age, hr);
-    const usBase = life.leWithHr(refLe, age, 1);
-    const shift = leBase - refLe;
-    const baseRemaining = usBase + shift;
-    const remaining = baseRemaining + (usRemaining - usBase);
-    const usLow = life.leWithHr(refLe, age, wide.high);
-    const usHigh = life.leWithHr(refLe, age, wide.low);
-    const remainingLow = baseRemaining + (usLow - usBase);
-    const remainingHigh = baseRemaining + (usHigh - usBase);
+    // If the baseline has a real WPP ex(age) curve, anchor the Gompertz model
+    // to the baseline remaining LE at the user's age and apply the HR from
+    // there. Otherwise fall back to the old US-curve-plus-country-shift model.
+    let baseRemaining, remaining, remainingLow, remainingHigh;
+    if (exTable) {
+      baseRemaining = life.interpolateEx(exTable, age);
+      remaining = life.leWithHrFromEx(exTable, age, hr);
+      remainingLow = life.leWithHrFromEx(exTable, age, wide.high);
+      remainingHigh = life.leWithHrFromEx(exTable, age, wide.low);
+    } else {
+      const refLe = model.score.referenceLe || 79;
+      const usRemaining = life.leWithHr(refLe, age, hr);
+      const usBase = life.leWithHr(refLe, age, 1);
+      const shift = leBase - refLe;
+      baseRemaining = usBase + shift;
+      remaining = baseRemaining + (usRemaining - usBase);
+      const usLow = life.leWithHr(refLe, age, wide.high);
+      const usHigh = life.leWithHr(refLe, age, wide.low);
+      remainingLow = baseRemaining + (usLow - usBase);
+      remainingHigh = baseRemaining + (usHigh - usBase);
+    }
     return {
       score, rawScore, minScore: model.score.minScore, maxScore: model.score.maxScore,
       medianScore: model.score.medianScore,
       percentile: percentile(model, score),
       factors,
       le50, twoAxisCount: twoAxisCount(model, factors), smokingStatus: smokingStatus(values),
-      smokingDoseMultiplier,
+      smokingDoseMultiplier, ex: exTable,
       hr, hrLow: wide.low, hrHigh: wide.high,
       age, sex, baseline,
       baselineLe: leBase,

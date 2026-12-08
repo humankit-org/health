@@ -7,6 +7,7 @@ const model = require('../js/factors.js');
 const life = require('../js/life.js');
 const score = require('../js/score.js');
 const baselines = require('../js/baselines.js');
+const lifeTables = require('../js/life-tables.js');
 
 let failures = 0;
 function ok(cond, msg) {
@@ -120,11 +121,40 @@ console.log('\n[5] Life model');
   const worse = life.leWithHr(79, 40, 1.5);
   ok(worse < at40, 'HR 1.5 decreases remaining LE');
   ok(life.leWithHr(79, 80, 0.8) < 15, 'remaining LE at 80 is small');
+
+  ok(lifeTables.ages.length === life.EX_AGES.length, 'WPP age list matches life.EX_AGES');
+  ok(lifeTables.ages.every((a, i) => a === life.EX_AGES[i]), 'WPP age list values match');
+  const dk = baselines.populations.find((p) => p.id === 'dk');
+  ok(Array.isArray(dk.ex.male) && dk.ex.male.length === life.EX_AGES.length, 'Denmark male ex table present');
+  ok(Array.isArray(dk.ex.female) && dk.ex.female.length === life.EX_AGES.length, 'Denmark female ex table present');
+  approx(dk.ex.male[0], dk.le.male, 1e-9, 'Denmark male ex(0) equals World Bank LE');
+  approx(dk.ex.female[0], dk.le.female, 1e-9, 'Denmark female ex(0) equals World Bank LE');
+  const ex40 = life.interpolateEx(dk.ex.male, 40);
+  approx(ex40, dk.ex.male[life.EX_AGES.indexOf(40)], 1e-9, 'interpolateEx hits age 40');
+  approx(life.leWithHrFromEx(dk.ex.male, 40, 1), ex40, 0.05, 'leWithHrFromEx(hr=1) reproduces ex(40)');
+  ok(life.leWithHrFromEx(dk.ex.male, 40, 0.8) > ex40, 'leWithHrFromEx(hr<1) increases remaining LE');
+  for (const p of baselines.populations) {
+    if (!p.ex) continue;
+    for (const sex of ['male', 'female']) {
+      const arr = p.ex[sex];
+      ok(arr.length === life.EX_AGES.length, p.id + '/' + sex + ' ex length');
+      approx(arr[0], p.le[sex], 1e-9, p.id + '/' + sex + ' ex(0) matches LE');
+      let mono = true;
+      for (let i = 1; i < arr.length - 1; i++) if (arr[i] < arr[i + 1] - 0.02) mono = false;
+      ok(mono, p.id + '/' + sex + ' ex is monotonic from age 1');
+    }
+  }
 }
 
 console.log('\n[6] Score scenarios');
 {
   const us = baselines.populations.find((p) => p.id === 'us');
+  const dk = baselines.populations.find((p) => p.id === 'dk');
+  const baselineEval = score.evaluate(model, defaults, { baseline: dk });
+  ok(Array.isArray(baselineEval.ex) && baselineEval.ex.length === life.EX_AGES.length, 'evaluate exposes the WPP ex table');
+  approx(baselineEval.ex[0], baselineEval.baselineLe, 1e-9, 'evaluate ex(0) equals baseline LE');
+  approx(baselineEval.baselineExpectedAge, baselineEval.age + life.interpolateEx(baselineEval.ex, baselineEval.age), 1e-9,
+    'baseline expected age uses the real ex(age)');
   const smokerProfile = score.evaluate(model, withValues(baselines.defaultProfiles.smoker.values), { baseline: us });
   ok(smokerProfile.score === 17, 'US defaults + 10/day scores 17/25');
   ok(smokerProfile.hr > 1, 'smoker is worse than the median risk (two-axis model)');

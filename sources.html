@@ -36,7 +36,7 @@
     <ul>
       <li><strong>Score vs risk:</strong> the score counts habits; the LE estimate treats smoking separately. A high score with current smoking can still be at average risk.</li>
       <li><strong>Percentile:</strong> US adults, NHANES 2013–2014. Country-specific percentile distributions are not available yet.</li>
-      <li><strong>Age and country:</strong> a simple Gompertz life-table model calibrated to the US reference, shifted by the selected country's life expectancy at birth. This is approximate; real age-specific life tables are a future upgrade.</li>
+      <li><strong>Age and country:</strong> UN WPP 2024 age-specific life expectancy (`ex`) for the selected country and sex, shifted so `ex(0)` matches the World Bank 2024 life expectancy at birth. A Gompertz relative shape applies the score HR within that real baseline.</li>
       <li><strong>Country defaults:</strong> WHO mean BMI (2016), alcohol per capita (2024) and insufficient physical activity (2022), plus a regional diet pattern. Diet is the main approximation.</li>
     </ul>
     <p>The text under <em>How it works</em> below describes the legacy marginal model, which is still shown under <strong>Advanced</strong> for comparison.</p>

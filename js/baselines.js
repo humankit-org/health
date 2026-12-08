@@ -17,10 +17,13 @@
  * moderate-equivalent minutes/week.
  */
 (function (root, factory) {
-  const data = factory();
+  const tables = typeof module !== 'undefined' && module.exports
+    ? require('./life-tables.js')
+    : root.HEALTH_LIFE_TABLES;
+  const data = factory(tables);
   if (typeof module !== 'undefined' && module.exports) module.exports = data;
   root.HEALTH_BASELINES = data;
-})(typeof self !== 'undefined' ? self : globalThis, function () {
+})(typeof self !== 'undefined' ? self : globalThis, function (lifeTables) {
   'use strict';
 
   const HEIGHT_CM = 170;
@@ -206,6 +209,23 @@
   ];
 
   /*
+   * Attach the WPP age-specific ex curves, shifted so ex(0) matches the
+   * app's World Bank LE at birth. The shift preserves the WPP age pattern
+   * while keeping the national/World Bank birth baseline shown in the UI.
+   */
+  if (lifeTables && lifeTables.tables) {
+    for (const p of populations) {
+      const t = lifeTables.tables[p.id];
+      if (!t) continue;
+      p.ex = {
+        male: t.male.map((v) => v + (p.le.male - t.male[0])),
+        female: t.female.map((v) => v + (p.le.female - t.female[0])),
+      };
+      p.exSource = lifeTables.source;
+    }
+  }
+
+  /*
    * Starting profiles. The country default is built from one of these base
    * patterns plus the WHO overrides above. The archetypes are illustrative,
    * not national averages.
@@ -318,7 +338,7 @@
   }
 
   return {
-    meta: { version: '0.2.0', updated: '2026-12-07' },
+    meta: { version: '0.3.0', updated: '2026-12-08' },
     populations,
     defaultProfiles,
     profileForPopulation,
@@ -326,5 +346,7 @@
     weightForBmi,
     cardioForInsufficient,
     drinksForLitres,
+    lifeTableAges: lifeTables ? lifeTables.ages : null,
+    lifeTableSource: lifeTables ? lifeTables.source : null,
   };
 });

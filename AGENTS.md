@@ -40,6 +40,7 @@ AUDIT.md            source/defaults audit + verification notes
 PLAN.md             roadmap + candidate-factor backlog (when present)
 css/style.css       all styling
 js/factors.js       marginal effects + score metadata; every number + citation
+js/life-tables.js   UN WPP 2024 age-specific ex tables (data)
 js/baselines.js     selectable populations + starting profiles (data)
 js/life.js          Gompertz life-table math (no DOM; also runs in node)
 js/score.js         headline score/percentile/LE math (no DOM; also runs in node)

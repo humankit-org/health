@@ -420,8 +420,8 @@
       return `<optgroup label="${esc(g.title)}">${items.map((i) => `<option value="${i.id}" ${i.id === input.id ? 'selected' : ''}>${esc(i.label)}</option>`).join('')}</optgroup>`;
     }).join('');
     const stackHr = result.mortality.hrAvg;
-    const stackRemaining = life.leWithHr(s.baselineLe, s.age, stackHr);
-    const baseRemaining = life.leWithHr(s.baselineLe, s.age, 1);
+    const stackRemaining = s.ex ? life.leWithHrFromEx(s.ex, s.age, stackHr) : life.leWithHr(s.baselineLe, s.age, stackHr);
+    const baseRemaining = s.ex ? life.interpolateEx(s.ex, s.age) : life.leWithHr(s.baselineLe, s.age, 1);
     const stackDelta = stackRemaining - baseRemaining;
     const stackExpected = s.age + stackRemaining;
     const stackHtml = state.stackOn

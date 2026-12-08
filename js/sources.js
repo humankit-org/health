@@ -17,8 +17,9 @@
     .map(([key, n]) => {
       const s = model.sources[key];
       const pmid = s.pmid ? ` · <a href="https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/">PubMed</a>` : '';
+      const linkLabel = /doi\.org/i.test(s.url) ? 'DOI' : 'Link';
       return `<li id="ref-${n}" value="${n}">${s.authors} (${s.year}). <em>${s.title}</em>. ${s.journal}.
-        <a href="${s.url}">DOI</a>${pmid}</li>`;
+        <a href="${s.url}">${linkLabel}</a>${pmid}</li>`;
     });
   document.getElementById('ref-list').innerHTML = items.join('');
 
