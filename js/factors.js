@@ -24,8 +24,8 @@
 const HEALTH_MODEL = {
   meta: {
     name: 'HumanKit Health',
-    version: '0.1.1',
-    updated: '2026-07-29',
+    version: '0.3.0-redesign',
+    updated: '2026-12-07',
   },
 
   constants: {
@@ -65,10 +65,18 @@ const HEALTH_MODEL = {
   },
 
   baseline: {
-    // US life expectancy at birth, 2023. VERIFY against the NCHS report below.
-    lifeExpectancy: { female: 81.1, male: 75.8, unspecified: 78.4 },
-    source: ['nchs2023'],
+    // US life expectancy at birth, 2024 (CDC/NCHS). The headline now uses the
+    // selectable baselines in js/baselines.js; this stays for the legacy
+    // marginal model shown under "Advanced".
+    lifeExpectancy: { female: 81.4, male: 76.5, unspecified: 79.0 },
+    source: ['nchs2024'],
   },
+
+  // Sources used by the headline score and the selectable baselines. Appended
+  // to the citation index so the sources page can render them without
+  // renumbering the existing marginal citations.
+  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024', 'who2024', 'wpp2024',
+    'cdcBody2025', 'bassett2010', 'matthews2008', 'usdaWweia2123', 'usdaFped1718', 'nchsSleep2026', 'epaPm2023'],
 
   // Score bands for the mind outputs (points -> label).
   bands: [
@@ -78,6 +86,202 @@ const HEALTH_MODEL = {
     { max: 1.25, label: 'slightly above average' },
     { max: Infinity, label: 'likely above average' },
   ],
+
+  /*
+   * Headline score — Li 2018 expanded low-risk score (6–25).
+   *
+   * This replaces the old "multiply every marginal HR" total. Each of the
+   * five factors scores 1–5; the sum is mapped to a published life-expectancy
+   * estimate at age 50 (Li 2018 eFigure 8) and to the NHANES 2013–2014 score
+   * distribution. The score is a joint model by construction, so it does not
+   * double-count overlapping factors the way the marginal product did.
+   *
+   * All numbers here come from the Li 2018 supplement, except the alcohol
+   * abstainer adjustment (documented below) and the BMI <18.5 addition.
+   */
+  score: {
+    source: ['li2018'],
+    minScore: 6,
+    maxScore: 25,
+    medianScore: 16,
+    // Reference life expectancy at birth used by the age model. The score's
+    // relative effect is calibrated on US data; other baselines are handled as
+    // a constant shift from this reference (approximate; see score.js).
+    referenceLe: 79.0,
+    // Log-space standard error used to widen the score HR into a range.
+    // Placeholder until the published score-specific CIs are extracted.
+    uncertaintyLogSe: 0.10,
+    factors: [
+      {
+        id: 'bmi',
+        label: 'Healthy weight',
+        input: 'bmi',
+        kind: 'steps',
+        hint: 'BMI 18.5–22.9 = 5; 23–24.9 = 4; 25–29.9 = 3; 30–34.9 = 2; ≥35 = 1.',
+        steps: [
+          { max: 18.49, score: 2, label: 'underweight (our addition; Li 2018 excluded <18.5)' },
+          { max: 22.9, score: 5, label: 'BMI 18.5–22.9' },
+          { max: 24.9, score: 4, label: 'BMI 23–24.9' },
+          { max: 29.9, score: 3, label: 'BMI 25–29.9' },
+          { max: 34.9, score: 2, label: 'BMI 30–34.9' },
+          { max: Infinity, score: 1, label: 'BMI ≥35' },
+        ],
+      },
+      {
+        id: 'smoking',
+        label: 'Not smoking',
+        input: 'smoking',
+        kind: 'options',
+        hint: 'Never = 5; former = 4; current uses cigarettes/day: 1–14 = 3, 15–24 = 2, ≥25 = 1.',
+        options: { never: 5, former: 4, current: 2 },
+      },
+      {
+        id: 'activity',
+        label: 'Active enough',
+        input: 'cardio',
+        kind: 'steps',
+        hint: 'Moderate-equivalent minutes/week: 0 = 1; 6–59 = 2; 60–209 = 3; 210–359 = 4; ≥360 = 5.',
+        steps: [
+          { max: 0, score: 1 },
+          { max: 5, score: 1 },
+          { max: 59, score: 2 },
+          { max: 209, score: 3 },
+          { max: 359, score: 4 },
+          { max: Infinity, score: 5 },
+        ],
+      },
+      {
+        id: 'diet',
+        label: 'Diet quality',
+        kind: 'composite',
+        hint: 'Simplified AHEI proxy: fiber, fruit/veg, nuts, fish, processed meat, sugary drinks. Average maps to 1–5.',
+      },
+      {
+        id: 'alcohol',
+        label: 'Alcohol',
+        input: 'alcohol',
+        kind: 'steps',
+        unit: 'drinks/week',
+        hint: '0–7 drinks/week = 5; 8–14 = 4; >14 = 2. A deliberate simplification of the published J-shape: we do not penalise abstainers or recommend drinking more.',
+        steps: [
+          { max: 7, score: 5, label: '0–7 drinks/week' },
+          { max: 14, score: 4, label: '8–14 drinks/week' },
+          { max: Infinity, score: 2, label: '>14 drinks/week' },
+        ],
+      },
+    ],
+    diet: {
+      components: [
+        {
+          id: 'fiber', input: 'fiber', label: 'Fiber',
+          steps: [{ max: 14, score: 0 }, { max: 24, score: 0.5 }, { max: Infinity, score: 1 }],
+        },
+        {
+          id: 'fruitVeg', input: 'fruitVeg', label: 'Fruit & vegetables',
+          steps: [{ max: 2.9, score: 0 }, { max: 4.9, score: 0.5 }, { max: Infinity, score: 1 }],
+        },
+        {
+          id: 'nuts', input: 'nuts', label: 'Nuts',
+          steps: [{ max: 4, score: 0 }, { max: 14, score: 0.5 }, { max: Infinity, score: 1 }],
+        },
+        {
+          id: 'fish', input: 'fish', label: 'Fish',
+          options: { none: 0, some: 0.5, lots: 1 },
+        },
+        {
+          id: 'processedMeat', input: 'processedMeat', label: 'Processed meat',
+          steps: [{ max: 1.9, score: 1 }, { max: 6.9, score: 0.5 }, { max: Infinity, score: 0 }],
+        },
+        {
+          id: 'ssb', input: 'ssb', label: 'Sugary drinks',
+          steps: [{ max: 0.9, score: 1 }, { max: 6.9, score: 0.5 }, { max: Infinity, score: 0 }],
+        },
+      ],
+      note: 'Simplified AHEI proxy; not the full 10-component AHEI. Chosen because these are the food inputs the site actually collects.',
+    },
+    // Reference median LE at 50 (Li 2018 eFigure 8B / Table 2). The headline
+    // LE model uses the two-axis smoking-stratified table below; this single
+    // reference anchors the HR scale to the median 6–25 score. The full 20-row
+    // five-factor curve is deliberately NOT used for the headline (it treats
+    // smoking as one of five equal factors).
+    referenceLe50: { female: 35.1, male: 30.1 },
+    /*
+     * Two-axis life-expectancy model (the headline LE estimate).
+     *
+     * The 6–25 score above is a habit count; it treats smoking as one of five
+     * equal factors, which can rank an obese non-smoker above a smoker. The LE
+     * estimate therefore uses Li 2018 eFigure 4: LE at 50 by the number of
+     * non-smoking low-risk factors (0–4) and smoking status. The smoking axis
+     * is separate, so a smoker cannot cancel it with the other four factors.
+     *
+     * Values are approximate reads from the published figure (eFigure 4),
+     * rounded to one decimal. The figure's two panels are used as female and
+     * male; the male never-smoker 0/1 bars are pooled to keep the curve
+     * monotonic. The non-smoking axis is the site's 4-factor subscore
+     * (BMI + activity + diet + alcohol, 4–20) mapped linearly to 0–4.
+     */
+    twoAxis: {
+      source: ['li2018'],
+      note: 'LE at 50 by 0–4 non-smoking low-risk factors and smoking status (Li 2018 eFigure 4). Approximate figure reads; smoking is a separate axis so it cannot be cancelled by the other four factors.',
+      leAt50: {
+        female: {
+          never: [33.7, 35.7, 38.2, 39.8, 43.3],
+          past: [30.3, 32.0, 34.3, 37.7, 40.1],
+          current: [26.7, 28.3, 30.7, 33.2, 36.2],
+        },
+        male: {
+          never: [30.9, 32.6, 33.8, 36.6, 39.1],
+          past: [27.6, 28.9, 31.0, 33.0, 37.2],
+          current: [22.9, 24.3, 26.2, 28.2, 32.6],
+        },
+      },
+      nonSmokingInputs: ['bmi', 'activity', 'diet', 'alcohol'],
+      minSubscore: 4,
+      maxSubscore: 20,
+    },
+    /*
+     * Smoking dose. Li 2018 Table 2 current-smoker all-cause HRs:
+     * 1–14/day 2.02, 15–24/day 2.33, ≥25/day 2.87 (vs never).
+     * The expanded score's smoking points are 3 / 2 / 1 respectively.
+     * The weighted average current-smoker HR (person-years) is ~2.33; the LE
+     * model uses the ratio to this average to adjust the current-smoker curve.
+     * This is a within-smoking-axis adjustment, not an extra marginal HR.
+     */
+    smokingDose: {
+      source: ['li2018'],
+      averageHr: 2.33,
+      note: 'Li 2018 Table 2 current-smoker HRs; weighted average ~2.33. Used to scale the current-smoker LE curve by dose.',
+      categories: [
+        { max: 14, points: 3, hr: 2.02, hrLow: 1.93, hrHigh: 2.10, label: '1–14/day' },
+        { max: 24, points: 2, hr: 2.33, hrLow: 2.21, hrHigh: 2.45, label: '15–24/day' },
+        { max: Infinity, points: 1, hr: 2.87, hrLow: 2.70, hrHigh: 3.06, label: '≥25/day' },
+      ],
+    },
+    // NHANES 2013–2014 distribution (Li 2018 supplement, eFigure 8 note).
+    // Shares are percentages; score 5–6 is combined as 6.
+    distribution: [
+      { score: 6, share: 0.14 },
+      { score: 7, share: 0.47 },
+      { score: 8, share: 1.30 },
+      { score: 9, share: 2.21 },
+      { score: 10, share: 2.30 },
+      { score: 11, share: 5.67 },
+      { score: 12, share: 6.51 },
+      { score: 13, share: 6.61 },
+      { score: 14, share: 9.56 },
+      { score: 15, share: 8.96 },
+      { score: 16, share: 12.29 },
+      { score: 17, share: 10.84 },
+      { score: 18, share: 8.41 },
+      { score: 19, share: 7.84 },
+      { score: 20, share: 6.06 },
+      { score: 21, share: 4.23 },
+      { score: 22, share: 2.65 },
+      { score: 23, share: 1.58 },
+      { score: 24, share: 1.42 },
+      { score: 25, share: 0.29 },
+    ],
+  },
 
   outputs: [
     {
@@ -126,6 +330,16 @@ const HEALTH_MODEL = {
 
   inputs: [
     // ---------------------------------------------------------------- You
+    {
+      id: 'age',
+      group: 'you',
+      label: 'Age',
+      kind: 'slider',
+      unit: 'years',
+      min: 18, max: 90, step: 1, default: 40,
+      hint: 'Used for the life-expectancy estimate. The score itself does not depend on age.',
+      effects: [],
+    },
     {
       id: 'sex',
       group: 'you',
@@ -369,8 +583,8 @@ const HEALTH_MODEL = {
       label: 'Daily step count',
       kind: 'slider',
       unit: 'steps/day',
-      min: 0, max: 20000, step: 500, default: 4800,
-      hint: 'Total steps per day from walking, errands, exercise. US average ≈ 4,500–5,000.',
+      min: 0, max: 20000, step: 500, default: 5000,
+      hint: 'Total steps per day from walking, errands, exercise. US average ≈ 5,000.',
       // lancet2025steps: largest and most comprehensive meta-analysis — 57 studies, 35 cohorts
       // All-cause: HR ~0.45 at 12,000 vs 2,000 steps/day, non-linear, steepest gains 2,000→6,000
       // CVD: linear dose-response, HR ~0.50 at 12,000. Cancer: HR 0.48 at 12,000 (wider CI)
@@ -462,8 +676,8 @@ const HEALTH_MODEL = {
       label: 'Sitting time',
       kind: 'slider',
       unit: 'hours/day',
-      min: 4, max: 14, step: 0.5, default: 9,
-      hint: 'Desk, commute and couch. US average ≈ 8–10 h/day.',
+      min: 4, max: 14, step: 0.5, default: 8,
+      hint: 'Desk, commute and couch. Measured US average ≈ 7.7 h/day; rounded to 8.',
       // biswas2015 meta-analysis (47 studies): prolonged sitting → HR 1.24 all-cause, after activity adjustment
       // Cancer: HR 1.17, CVD: HR 1.15 at high vs low sedentary time
       // BUT the effect ATTENUATES at higher activity levels — an interaction we don't model
@@ -510,8 +724,8 @@ const HEALTH_MODEL = {
       label: 'Dietary fiber',
       kind: 'slider',
       unit: 'g/day',
-      min: 0, max: 50, step: 1, default: 15,
-      hint: 'Vegetables, fruit, legumes, whole grains. US average ≈ 15 g/day.',
+      min: 0, max: 50, step: 1, default: 16,
+      hint: 'Vegetables, fruit, legumes, whole grains. US average ≈ 16 g/day.',
       // yang2015 meta-analysis (17 cohorts, ~1M people): RR 0.90 per +10g/day for all-cause mortality
       // Benefit capped at 30g/day; top-vs-bottom-tertile RR 0.84 — linear dose may overstate at high intakes
       //
@@ -717,6 +931,17 @@ const HEALTH_MODEL = {
           note: 'Jha 2013: CVD mortality is the largest single contributor to excess deaths from smoking — 2.5× vs never-smokers. Quitting before 40 avoids ~90% of the CVD excess, same as for all-cause.',
         },
       ],
+    },
+    {
+      id: 'cigarettesPerDay',
+      group: 'substances',
+      label: 'Cigarettes per day',
+      kind: 'slider',
+      unit: 'cigarettes/day',
+      min: 1, max: 40, step: 1, default: 10,
+      dependsOn: { input: 'smoking', value: 'current' },
+      hint: 'Only used when smoking is set to Current.',
+      effects: [],
     },
     {
       id: 'coffee',
@@ -938,7 +1163,7 @@ const HEALTH_MODEL = {
             { max: 7, points: 0 },
             { max: Infinity, points: 0.5 },
           ],
-          note: 'Purpose and wellbeing overlap almost by definition; included so the slider visibly does something.',
+          note: 'Indirect citation: purpose and wellbeing overlap almost by definition, but the source is a mortality meta-analysis, not a wellbeing outcome. Included so the slider visibly does something; replace with a dedicated wellbeing source.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'moderate', source: ['cohen2016'],
@@ -1176,13 +1401,13 @@ const HEALTH_MODEL = {
           note: 'Meta-analysis of 61 experimental studies: sleep restriction significantly impairs executive function (g=−0.324), sustained attention (g=−0.409) and long-term memory (g=−0.192). Effects are medium in magnitude and increase with age.',
         },
         {
-          output: 'happiness', type: 'steps', evidence: 'moderate', source: ['bacaro2023'],
+          output: 'happiness', type: 'steps', evidence: 'low', source: ['bacaro2023'],
           steps: [
             { max: 6.4, points: -0.4 },
             { max: 9.4, points: 0 },
             { max: Infinity, points: -0.1 },
           ],
-          note: 'Longitudinal meta-analysis (42 studies): good sleep (duration/quality) predicts higher subjective well-being over time (r=0.18) and higher psychological well-being (r=0.15). Bidirectional relationship with small-to-moderate effect sizes.',
+          note: 'Longitudinal meta-analysis (42 studies): good sleep predicts higher subjective well-being (r=0.18) and psychological well-being (r=0.15). The included studies are adolescent samples; extrapolating to adults is our approximation. Bidirectional, small-to-moderate effect sizes. Indirect for adults — replace with an adult wellbeing meta-analysis when available.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'high', source: ['cappuccio2010'],
@@ -1237,7 +1462,7 @@ const HEALTH_MODEL = {
             { max: 7, points: 0.0 },
             { max: Infinity, points: -0.6 },
           ],
-          note: 'Stress and unhappiness overlap by definition; calibrated so US avg ~3.5/10 = neutral. The effect here tracks the Russ 2012 dose–response: high distress (GHQ-12) predicted ~62% higher mortality, and the psychological cost of high stress is routinely reported in cohort studies.',
+          note: 'Indirect citation: stress and unhappiness overlap by definition, but the source is a mortality study, not a wellbeing measure. Calibrated so US avg ~3.5/10 = neutral; the effect tracks the Russ 2012 dose–response (high distress predicted ~62% higher mortality). Replace with a dedicated wellbeing source.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'moderate', source: ['russ2012'],
@@ -1285,7 +1510,7 @@ const HEALTH_MODEL = {
             { max: 3, points: -0.1 },
             { max: Infinity, points: 0 },
           ],
-          note: 'Social connection is the strongest known correlate of happiness across cultures — the same Holt-Lunstad meta-analysis that found 50% survival benefit also reports robust links to wellbeing. Reciprocal: happiness also predicts future social bond formation (Veenhoven 2023 longitudinal review).',
+          note: 'Indirect citation: social connection is a robust wellbeing correlate, but this source is a mortality meta-analysis, not a wellbeing outcome. Reciprocal: happiness also predicts future social bond formation (Veenhoven 2023 review). Replace with a dedicated wellbeing source.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'moderate', source: ['holtlunstad2010'],
@@ -1413,30 +1638,29 @@ const HEALTH_MODEL = {
       unit: 'sessions/week',
       min: 0, max: 7, step: 1, default: 0,
       //hint: 'Finnish-style sauna.',
-      // laukkanen2015 single Finnish cohort (2315 men, mean f/up 21y): 4-7 vs 1 session/wk
-      // All-cause: ~40% lower (deaths 30.8% vs 49.1%). CVD: ~63% lower sudden cardiac death
-      // Mechanism: improved endothelial function, lower BP, reduced sympathetic tone
-      // Observational, one population (Finnish men), likely residual confounding — treat as speculative
-      // Exact adjusted HRs need verification against paper Table 2 (noted)
-      // Note: definitely needs some adjustment and further research into the source paper. Surely there are some confounding variables here.
+      // laukkanen2015 single Finnish cohort (2315 men, median 20.7y): 4-7 vs 1 session/wk
+      // Verified adjusted HRs: all-cause 0.60 (0.46–0.80), fatal CVD 0.50 (0.33–0.77),
+      // sudden cardiac death 0.37 (0.18–0.75). 2-3/week all-cause ~0.76.
+      // Mechanism: improved endothelial function, lower BP, reduced sympathetic tone.
+      // Observational, one population (Finnish men), residual confounding likely.
       effects: [
         {
           output: 'mortality', type: 'steps', evidence: 'low', source: ['laukkanen2015'],
           steps: [
             { max: 1, hr: 1.00, hrLow: 1.00, hrHigh: 1.00 },
-            { max: 3, hr: 0.75, hrLow: 0.64, hrHigh: 0.90 },
-            { max: Infinity, hr: 0.60, hrLow: 0.45, hrHigh: 0.81 },
+            { max: 3, hr: 0.76, hrLow: 0.64, hrHigh: 0.90 },
+            { max: Infinity, hr: 0.60, hrLow: 0.46, hrHigh: 0.80 },
           ],
-          note: 'Single Finnish cohort of 2315 men: 4–7 vs 1 session/wk → ~40% lower all-cause mortality (unadjusted deaths 30.8% vs 49.1%). Observational, one population, likely residual confounding — treat as speculative. Exact adjusted all-cause HRs to be verified against paper Table 2.',
+          note: 'Verified against Laukkanen 2015: 4–7 vs 1 session/wk adjusted all-cause HR 0.60 (0.46–0.80); 2–3/wk ~0.76. Single Finnish male cohort, median 20.7 y; observational and likely residual confounding — treat as speculative. The 2–3/wk CI is approximate.',
         },
         {
           output: 'cvd', type: 'steps', evidence: 'low', source: ['laukkanen2015'],
           steps: [
             { max: 1, hr: 1.00, hrLow: 1.00, hrHigh: 1.00 },
-            { max: 3, hr: 0.72, hrLow: 0.58, hrHigh: 0.88 },
-            { max: Infinity, hr: 0.48, hrLow: 0.31, hrHigh: 0.68 },
+            { max: 3, hr: 0.75, hrLow: 0.60, hrHigh: 0.94 },
+            { max: Infinity, hr: 0.50, hrLow: 0.33, hrHigh: 0.77 },
           ],
-          note: 'Same cohort — the CVD-specific signal was even stronger: 4–7 sessions/wk associated with ~63% lower sudden cardiac death and ~50% lower fatal CVD. The effect is attributed to improved endothelial function, lower BP and reduced sympathetic tone.',
+          note: 'Same cohort, verified: 4–7 vs 1 session/wk adjusted fatal CVD HR 0.50 (0.33–0.77); sudden cardiac death HR 0.37 (0.18–0.75). The 2–3/wk step is approximate. Attributed to improved endothelial function, lower BP and reduced sympathetic tone.',
         },
       ],
     },
@@ -1901,6 +2125,67 @@ const HEALTH_MODEL = {
     },
   ],
 
+  /*
+   * Defaults audit. Every input needs an entry here; the tests fail if one is
+   * missing. Status meanings:
+   *   sourced      — the default is a published population value with a source
+   *   derived      — the default is computed from other inputs
+   *   illustrative — a plausible population-average approximation, no dedicated source yet
+   *   reference    — a neutral/reference level (off, never, none, sufficient)
+   *   user         — a personal starting value, not a population average
+   *
+   * The effect sizes are sourced; most default values are illustrative
+   * population anchors. Country defaults override BMI/alcohol/activity with
+   * WHO data where available.
+   */
+  defaults: {
+    age: { status: 'user', note: 'Starting age, not a population average.' },
+    sex: { status: 'user', note: 'The baseline uses the total when unspecified.' },
+    heightCm: { status: 'sourced', source: ['cdcBody2025'], note: 'Midpoint of CDC/NCHS 2021–2023 measured US adult means (men 175.0 cm, women 161.3 cm) = 168.2 cm; rounded to 168. Country defaults override height/weight.' },
+    weightKg: { status: 'sourced', source: ['cdcBody2025'], note: 'Midpoint of CDC/NCHS 2021–2023 measured US adult means (men 90.3 kg, women 77.9 kg) = 84.1 kg; rounded to 84 (BMI 29.8). Country defaults override height/weight.' },
+    cardio: { status: 'illustrative', note: 'US leisure-time average approximation (~1 h/week); no dedicated source.' },
+    strength: { status: 'illustrative', note: '1 session/week placeholder; no population source.' },
+    occupationalPA: { status: 'illustrative', note: '0.5 h/day placeholder.' },
+    steps: { status: 'sourced', source: ['bassett2010'], note: 'US adults averaged 5,117 pedometer-measured steps/day (Bassett 2010); rounded to the nearest 500 (5,000).' },
+    sitting: { status: 'sourced', source: ['matthews2008'], note: 'US adults averaged 7.7 h/day of objectively measured sedentary time (NHANES 2003–2004, Matthews 2008); rounded to 8 h/day. Self-reported total sitting may run higher.' },
+    fiber: { status: 'sourced', source: ['usdaWweia2123'], note: 'US adults averaged 16.3 g/day of dietary fiber (WWEIA/NHANES 2021–2023); rounded to 16 g/day.' },
+    fruitVeg: { status: 'sourced', source: ['usdaFped1718'], note: 'US adults averaged 0.98 cup-eq fruit + 1.64 cup-eq vegetables = 2.62 cup-eq/day (WWEIA/NHANES 2017–2018); the 2.6 figure is treated as serving-equivalent.' },
+    alcohol: { status: 'illustrative', note: 'US average approximation; country defaults override with WHO data.' },
+    smoking: { status: 'reference', note: 'Non-smoker reference, not a population prevalence.' },
+    cigarettesPerDay: { status: 'illustrative', note: 'Mid current-smoker category; only used when smoking is Current.' },
+    coffee: { status: 'illustrative', note: 'Typical intake; no population source key.' },
+    snus: { status: 'reference', note: 'Reference: non-user.' },
+    cannabis: { status: 'reference', note: 'Reference: never-use.' },
+    magnesium: { status: 'illustrative', note: 'Typical intake ~250–350 mg/day; no dedicated source key.' },
+    purpose: { status: 'illustrative', note: 'Mid-scale placeholder.' },
+    processedMeat: { status: 'illustrative', note: 'US average ~1–2 servings/week; no dedicated source key.' },
+    ssb: { status: 'illustrative', note: 'US average ~4.9 servings/week; no dedicated source key.' },
+    fish: { status: 'illustrative', note: '1–2 servings/week typical; no population source key.' },
+    nuts: { status: 'illustrative', note: 'US average low (~5 g/day); no dedicated source key.' },
+    sleep: { status: 'reference', source: ['nchsSleep2026'], note: '7 h is the AASM minimum recommendation, not a measured mean: 69.5% of US adults meet it and 30.5% sleep less (NHIS 2024).' },
+    stress: { status: 'illustrative', note: 'Mid-scale placeholder.' },
+    social: { status: 'illustrative', note: '3 days/week placeholder.' },
+    screenTime: { status: 'illustrative', note: 'US average ~5 h/day; no dedicated source key.' },
+    meditation: { status: 'reference', note: 'Reference: none.' },
+    sleepRegularity: { status: 'illustrative', note: 'Mid-scale placeholder.' },
+    sauna: { status: 'reference', note: 'Reference: none.' },
+    creatine: { status: 'reference', note: 'Reference: not supplementing.' },
+    omega3: { status: 'reference', note: 'Reference: not supplementing.' },
+    vitaminD: { status: 'reference', note: 'Reference: assumed sufficient, not measured.' },
+    ironDeficiency: { status: 'reference', note: 'Reference: not known deficient.' },
+    cognitiveTraining: { status: 'reference', note: 'Reference: none.' },
+    pm25: { status: 'sourced', source: ['epaPm2023'], note: 'EPA 2023 national median annual average PM2.5 was 8.1 µg/m³; rounded to 8 (slider step 1).' },
+    sunExposure: { status: 'illustrative', note: 'US average ~1–2 h/day; no dedicated source key.' },
+    vo2maxOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    vo2max: { status: 'illustrative', note: 'US average ~33 ml/kg/min; no dedicated source key.' },
+    bodyFatOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    bodyFat: { status: 'illustrative', note: 'US average ~35%; no dedicated source key.' },
+    gripOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    grip: { status: 'illustrative', note: 'US average ~30 kg; no dedicated source key.' },
+    rhrOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    rhr: { status: 'illustrative', note: 'US average ~72 bpm; no dedicated source key.' },
+  },
+
   // Derived input: BMI computed from heightCm/weightKg, then this effect applies.
   // diangelantonio2016 individual-participant meta (239 studies, never-smokers): J-shaped mortality curve
   // Nadir BMI 20-25 for all-cause; CVD follows same J but with broader nadir (22-27) and steeper above 30
@@ -1950,7 +2235,7 @@ const HEALTH_MODEL = {
   findings: [
     {
       when: (v) => v.smoking === 'current', dir: 'bad', input: 'Smoking', source: ['thun2013', 'jha2013'],
-      text: 'Current smokers have ~25× the lung-cancer death rate of never-smokers (and ~23× the COPD death rate). Significant increase in risk of COPD and vascular disease, also icnreasing mortality.',
+      text: 'Current smokers have ~25× the lung-cancer death rate of never-smokers (and ~23× the COPD death rate). Significant increase in risk of COPD and vascular disease, also increasing mortality.',
     },
     {
       when: (v) => v.strength < 1, dir: 'bad', input: 'Strength', source: ['sherrington2019'],
@@ -1978,7 +2263,7 @@ const HEALTH_MODEL = {
     },
     {
       when: (v) => v.alcohol > 0 && v.alcohol <= 14, dir: 'neutral', input: 'Alcohol', source: ['wood2018'],
-      text: 'light-to-moderate intake was associated with slightly lower myocardial infarction risk (~6% per 100 g/week), but no net all-cause benefit above ~7 drinks/week',
+      text: 'Light-to-moderate intake was associated with slightly lower myocardial infarction risk (~6% per 100 g/week), but no net all-cause benefit above ~7 drinks/week.',
     },
     {
       when: (v) => v.coffee >= 5 && v.sex === 'female', dir: 'bad', input: 'Coffee', source: ['poole2017'],
@@ -2059,7 +2344,35 @@ const HEALTH_MODEL = {
     },
     {
       when: (v) => v.sunExposure <= 1, dir: 'bad', input: 'Sun exposure', source: ['lindqvist2014', 'stevenson2024'],
-      text: 'Too little sun also misses vitamin D, nitric oxide and circadian benefits.',
+      text: 'Too little sun: low sun exposure also misses vitamin D, nitric oxide and circadian benefits.',
+    },
+    {
+      when: (v) => v.vitaminD === 'supplement', dir: 'neutral', input: 'Vitamin D', source: ['manson2019'],
+      text: 'Vitamin D supplements did not reduce cancer, cardiovascular disease or mortality in the 26,000-person VITAL trial. Deficiency is worth treating; supplementation in people who are already sufficient is not a longevity lever.',
+    },
+    {
+      when: (v) => v.processedMeat >= 7, dir: 'bad', input: 'Processed meat', source: ['pan2012'],
+      text: 'Daily processed meat is associated with higher cancer mortality (HR ~1.16 per daily serving), driven mainly by colorectal cancer. The IARC classifies processed meat as a Group 1 carcinogen.',
+    },
+    {
+      when: (v) => v.omega3 === false && v.fish !== 'none', dir: 'neutral', input: 'Fish vs fish oil', source: ['manson2019omega3'],
+      text: 'Eating fish is not the same as taking fish oil. The VITAL trial found no mortality benefit from omega-3 supplements; the observational fish benefit is partly substitution for red meat and overall diet quality.',
+    },
+    {
+      when: (v) => v.steps > 0 && v.cardio > 0, dir: 'neutral', input: 'Steps + cardio', source: ['lancet2025steps'],
+      text: 'Steps and cardio partially capture the same movement. Adding both overstates the benefit; the true combined effect lies between the two estimates.',
+    },
+    {
+      when: (v) => v.fiber >= 25, dir: 'neutral', input: 'Fiber', source: ['aune2016grain'],
+      text: 'Whole grains are part of the fiber benefit and are not counted separately, to avoid double counting.',
+    },
+    {
+      when: (v) => v.sunExposure >= 2 && v.sunExposure < 3, dir: 'good', input: 'Sun exposure', source: ['adventist2025', 'stevenson2024'],
+      text: 'Around 2 hours outdoors was associated with lower all-cause mortality in the Adventist Health Study 2; sunlight also supports circadian entrainment, which may boost cognition.',
+    },
+    {
+      when: (v) => v.sunExposure >= 3, dir: 'good', input: 'Sun exposure', source: ['adventist2025', 'stevenson2024'],
+      text: 'Higher time outdoors was associated with lower all-cause mortality in the Adventist Health Study 2 and UK Biobank, even after accounting for activity. The skin-cancer trade-off is real; the net mortality signal in temperate climates is favourable.',
     },
   ],
 
@@ -2210,14 +2523,6 @@ const HEALTH_MODEL = {
       journal: 'PNAS, 108(7):3017–3022',
       url: 'https://doi.org/10.1073/pnas.1015950108',
       pmid: '21282661',
-    },
-    nchs2023: {
-      authors: 'National Center for Health Statistics (CDC)',
-      year: 2024,
-      title: 'Deaths: Final Data for 2023 — life expectancy at birth 78.4 (male 75.8, female 81.1)',
-      journal: 'National Vital Statistics Reports. VERIFY exact figures against the published report.',
-      url: 'https://www.cdc.gov/nchs/fastats/life-expectancy.htm',
-      pmid: null,
     },
     kodama2009: {
       authors: 'Kodama S, Saito K, Tanaka S, et al.',
@@ -2707,6 +3012,128 @@ const HEALTH_MODEL = {
       journal: 'BMC Public Health, 22:204',
       url: 'https://doi.org/10.1186/s12889-021-12463-4',
       pmid: '35090442',
+    },
+    li2018: {
+      authors: 'Li Y, Pan A, Wang DD, Liu X, Dhana K, Franco OH, Kaptoge S, Di Angelantonio E, Stampfer M, Willett WC, Hu FB',
+      year: 2018,
+      title: 'Impact of healthy lifestyle factors on life expectancies in the US population',
+      journal: 'Circulation, 138(4):345–355',
+      url: 'https://doi.org/10.1161/CIRCULATIONAHA.117.032047',
+      pmid: '29712712',
+    },
+    zhang2021: {
+      authors: 'Zhang YB, Pan XF, Chen J, Cao A, Xia L, Zhang Y, Wang J, Li H, Liu G, Pan A',
+      year: 2021,
+      title: 'Combined lifestyle factors, all-cause mortality and cardiovascular disease: a systematic review and meta-analysis of prospective cohort studies',
+      journal: 'Journal of Epidemiology and Community Health, 75(1):92–99',
+      url: 'https://doi.org/10.1136/jech-2020-214050',
+      pmid: '32892156',
+    },
+    loef2012: {
+      authors: 'Loef M, Walach H',
+      year: 2012,
+      title: 'The combined effects of healthy lifestyle behaviors on all cause mortality: a systematic review and meta-analysis',
+      journal: 'Preventive Medicine, 55(3):163–170',
+      url: 'https://doi.org/10.1016/j.ypmed.2012.06.017',
+      pmid: '22735042',
+    },
+    sun2022: {
+      authors: 'Sun Q, Yu D, Fan J, et al.',
+      year: 2022,
+      title: 'Healthy lifestyle and life expectancy at age 30 in Chinese adults: a prospective cohort study',
+      journal: 'The Lancet Public Health, 7(12):e994–e1004',
+      url: 'https://doi.org/10.1016/S2468-2667(22)00110-4',
+      pmid: '35926549',
+    },
+    worldbank2024: {
+      authors: 'World Bank',
+      year: 2026,
+      title: 'Life expectancy at birth, male and female (2024)',
+      journal: 'World Development Indicators',
+      url: 'https://data.worldbank.org/indicator/SP.DYN.LE00.MA.IN',
+      pmid: null,
+    },
+    nchs2024: {
+      authors: 'National Center for Health Statistics (CDC)',
+      year: 2026,
+      title: 'Life expectancy at birth, 2024: 79.0 total (76.5 male, 81.4 female)',
+      journal: 'NCHS FastStats',
+      url: 'https://www.cdc.gov/nchs/fastats/life-expectancy.htm',
+      pmid: null,
+    },
+    who2024: {
+      authors: 'World Health Organization (Global Health Observatory)',
+      year: 2026,
+      title: 'Mean BMI (2016), total alcohol per capita (2024), insufficient physical activity (2022)',
+      journal: 'WHO Global Health Observatory',
+      url: 'https://www.who.int/data/gho',
+      pmid: null,
+    },
+    wpp2024: {
+      authors: 'United Nations, Department of Economic and Social Affairs, Population Division',
+      year: 2024,
+      title: 'World Population Prospects 2024: abridged life tables, medium variant, 2024',
+      journal: 'WPP 2024',
+      url: 'https://population.un.org/wpp/',
+      pmid: null,
+    },
+
+    // Default-value sources (population anchors, not effect sizes).
+    cdcBody2025: {
+      authors: 'National Center for Health Statistics (CDC)',
+      year: 2025,
+      title: 'Anthropometric reference data for children and adults: United States, August 2021–August 2023',
+      journal: 'Vital and Health Statistics, Series 3, No. 50',
+      url: 'https://www.cdc.gov/nchs/data/series/sr_03/sr03-050.pdf',
+      pmid: null,
+    },
+    bassett2010: {
+      authors: 'Bassett DR Jr, Wyatt HR, Thompson H, Peters JC, Hill JO',
+      year: 2010,
+      title: 'Pedometer-measured physical activity and health behaviors in U.S. adults',
+      journal: 'Medicine & Science in Sports & Exercise, 42(10):1819–1825',
+      url: 'https://doi.org/10.1249/MSS.0b013e3181dc2e54',
+      pmid: '20305579',
+    },
+    matthews2008: {
+      authors: 'Matthews CE, Chen KY, Freedson PS, Buchowski MS, Beech BM, Pate RR, Troiano RP',
+      year: 2008,
+      title: 'Amount of time spent in sedentary behaviors in the United States, 2003–2004',
+      journal: 'American Journal of Epidemiology, 167(7):875–881',
+      url: 'https://doi.org/10.1093/aje/kwm390',
+      pmid: '18303006',
+    },
+    usdaWweia2123: {
+      authors: 'U.S. Department of Agriculture, Agricultural Research Service',
+      year: 2025,
+      title: 'What We Eat in America, NHANES August 2021–August 2023: nutrient intakes from food and beverages',
+      journal: 'Food Surveys Research Group, Table 1',
+      url: 'https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/2123/Table_1_NIN_MaleFemale_2123.pdf',
+      pmid: null,
+    },
+    usdaFped1718: {
+      authors: 'U.S. Department of Agriculture, Agricultural Research Service',
+      year: 2021,
+      title: 'Food pattern group and macronutrient intakes of adults: WWEIA, NHANES 2003–2004 to 2017–2018',
+      journal: 'FSRG Dietary Data Brief No. 35',
+      url: 'https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/DBrief/35_Trend_Analysis_of_Adults_Macronutrient_and_Food_Pattern_Food_Intakes_0318.pdf',
+      pmid: null,
+    },
+    nchsSleep2026: {
+      authors: 'Ng AE, Black LI, Adjaye-Gbewonyo D',
+      year: 2026,
+      title: 'Short sleep duration and sleep difficulties among adults: United States, 2024',
+      journal: 'NCHS Data Brief No. 559',
+      url: 'https://www.cdc.gov/nchs/products/databriefs/db559.htm',
+      pmid: '42096866',
+    },
+    epaPm2023: {
+      authors: 'U.S. Environmental Protection Agency',
+      year: 2024,
+      title: 'Particulate matter (PM) air quality in the United States: 2023',
+      journal: 'EPA annual air quality report',
+      url: 'https://www.epa.gov/system/files/documents/2024-08/pm_2023.pdf',
+      pmid: null,
     },
   },
 };

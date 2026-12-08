@@ -3,13 +3,13 @@
 ## What this is / the goal
 
 An interactive **HumanKit** tool: **"sliders in, metrics out."** The visitor
-sets sliders for lifestyle inputs — how much they exercise, what they weigh,
-sleep, smoking, alcohol, diet, stress — and gets back estimated metrics such
-as **life expectancy, cognitive function, happiness, and disease risk**.
+sets lifestyle inputs — exercise, weight, sleep, smoking, alcohol, diet, stress —
+and gets back concrete, cited estimates: all-cause mortality hazard, cancer and
+CVD mortality hazard, life expectancy, and qualitative cognition/wellbeing.
 
 The appeal is playfulness and tangibility: it makes population-level health
-research feel personal. The danger is pseudoscience — the rules below are what
-keep it honest.
+research feel personal. The danger is pseudoscience. The rules below keep it
+honest.
 
 ## The hard rules (non-negotiable)
 
@@ -17,28 +17,60 @@ keep it honest.
    transmit, or log health inputs — not even "anonymously." Say this on the
    page; it's a selling point.
 2. **Every estimate cites its source** — published epidemiological studies,
-   actuarial life tables, WHO/Our World in Data statistics. No invented
-   coefficients.
+   actuarial life tables, WHO/World Bank statistics. No invented coefficients.
 3. **Mandatory disclaimer:** these are rough population-level associations for
    education — not medical advice, and not predictions about any individual.
-4. **Humility in presentation:** show ranges, not false precision. "Happiness"
-   and "cognitive function" rest on weak, correlational research — the design
-   must communicate that uncertainty instead of faking exactness.
+4. **Humility in presentation:** show ranges, not false precision. Cognition
+   and happiness rest on weak, correlational research; the design must
+   communicate that uncertainty instead of faking exactness.
+5. **The product is concrete attribution.** The old UI was better than the
+   score-first redesign because every slider showed a sourced risk change. Keep
+   that. Do not replace it with an abstract score, checklist, or "levers" that
+   do not name a risk value.
 
 ## Current status
 
-Working v0.2: plain HTML/CSS/JS, zero build step, zero runtime dependencies.
+**v0.8-joint (integration in progress).** Plain HTML/CSS/JS, zero build step,
+zero runtime dependencies.
+
+The headline model is being moved from "multiply every marginal HR and clamp"
+to published joint models:
+
+- **All-cause / life expectancy:** Li 2018 two-axis table (smoking status ×
+  0–4 non-smoking low-risk factors), applied to UN WPP 2024 `ex(age)` curves
+  for the selected country/sex. No clamp.
+- **Cancer / CVD:** Li 2018 Table 2 joint count-specific HRs (0–5 low-risk
+  factors). No clamp.
+- **Per-input chips:** the old marginal `engine.evaluate` contributions,
+  labelled "isolated association — not additive." They are for attribution,
+  not for producing the total.
+- **Percentile:** Li 2018 expanded 6–25 score distribution (NHANES 2013–2014),
+  shown as a small secondary card. The 0–25 score is not the headline.
+
+See `MODEL.md` for the full history, the rejected approaches, and the
+implementation plan.
 
 ```
-index.html          main page: nav, short disclaimer, calculator (inputs/outputs)
+index.html          main page: old dashboard layout (inputs + concrete outputs)
 sources.html        method, limitations, full disclaimer, reference list
-PLAN.md             roadmap + candidate-factor backlog (sources needed)
+MODEL.md            branch history, joint-model decisions, merge plan
+README.md           short project intro and run/test instructions
+AGENTS.md           this file
 css/style.css       all styling
-js/factors.js       THE MODEL — every number + its citation (see below)
-js/engine.js        pure math: values -> estimates (no DOM; also runs in node)
+js/factors.js       THE MODEL — marginal effects, score metadata, joint tables,
+                    sources, defaults audit. Every number + citation.
+js/engine.js        marginal math: values -> isolated effects, contributions,
+                    findings, mind bands. No DOM. Also runs in node.
+js/score.js         joint score/percentile/two-axis LE math. No DOM.
+js/life.js          Gompertz relative shape + real ex(age) helpers. No DOM.
+js/life-tables.js   UN WPP 2024 age-specific ex tables (data).
+js/baselines.js     selectable populations + WPP attachment (data).
+js/joint.js         joint all-cause/cancer/CVD/LE facade. No DOM.
 js/app.js           main-page DOM rendering/wiring only; no numbers in this file
 js/sources.js       renders the reference list on sources.html
-tests/engine.test.js  dependency-free smoke tests: `node tests/engine.test.js`
+tests/engine.test.js  marginal/data-integrity tests
+tests/score.test.js   score/baseline/life tests
+tests/joint.test.js   joint cause-specific/LE tests
 ```
 
 Cloudflare Pages deployment planned, not confirmed. Site is fully static; serve
@@ -46,111 +78,106 @@ the repo root and it's deployed.
 
 ## The golden rule of the data model
 
-**Every number lives in `js/factors.js`, right next to the study it came
-from.** Never put a coefficient in `engine.js` or `app.js`. Each effect has:
-`source` (key into the `sources` map with DOI/PMID), `note` (what the study
-actually found + any approximation we made), `evidence` (high|moderate|low),
-and CI bounds where published. The reference list on sources.html and the
-per-estimate citations on index.html are generated from this file, so sources
-can never drift away from the numbers. Citation numbers come from
-`engine.sourceIndex(model)` — both pages use it, and every `[n]` on the main
-page deep-links to `sources.html#ref-n`. To change a number: edit it + its
-note/source in the same commit, then run the tests (they audit data
-integrity: sorted steps, bracketing CIs, existing sources).
+**Every number lives in a data file, next to the study it came from.**
+Marginal effects, score metadata, the two-axis table, the cause-specific joint
+tables, and their sources live in `js/factors.js`. Selectable populations and
+WPP attachment live in `js/baselines.js`. Never put a health coefficient in
+`engine.js`, `score.js`, `joint.js`, `life.js`, or `app.js`.
 
-## Design decisions (v0.1, all reversible)
+Each marginal effect has `source` (key into the `sources` map with DOI/PMID),
+`note` (what the study found + any approximation), `evidence`
+(high|moderate|low), and CI bounds where published.
 
-- **Inputs are sliders** (continuous quantities: min/week, g/day, hours,
-  drinks…), **segmented controls** (categorical: sex, smoking status), and
-  **toggles** (binary: creatine). Weight+height are two sliders feeding a
-  derived BMI effect (HR steps from Di Angelantonio 2016).
-- **Outputs are NOT sliders** (sliders imply control): life expectancy (big
-  number + delta + range), mortality risk (log-scale HR gauge with CI band),
-  cognition & happiness (qualitative 5-band meters with deliberately fuzzy
-  markers + low-evidence badges). Honest uncertainty > fake precision.
-- **Mortality model:** each input contributes a hazard ratio; HRs combine
-  multiplicatively (independence assumption, stated on the page), then are
-  **clamped to [0.45, 4.0]** because lifestyle effects overlap and naive
-  multiplication overclaims. HR → years of life via a Gompertz approximation
-  (mortality doubles every 7 y), calibrated so exercise reproduces Moore
-  2012's +4.5 y and smoking reproduces Jha 2013's −10 y.
-- **Anchoring:** baseline = US life expectancy at birth 2023 (NCHS) by sex;
-  personal deltas shift it. Known approximation, stated on the page.
-- **Mind outputs** accumulate unitless "points" per input → mapped to bands.
-  Near everything here is correlational; badges and copy say so.
-- **Average-person anchoring** (v0.3): defaults = population averages (US,
-  noted per input). `engine.evaluate` normalizes by the average profile
-  (`averageEval` cache): **1.0× = the average person**, reset ⇒ exactly
-  baseline LE, and all chips/contributions show `hrDelta`/`pointsDelta` vs
-  the input's average value. The studies' reference strata ("monk profile")
-  are an internal detail (`evaluateRaw`) — never displayed. (US LE is ~4–6 y
-  BELOW other high-income countries; non-US baselines are a roadmap item.)
-- **Uncertainty scales with (un)certainty** (v0.2/v0.3): each effect's CI is
-  widened in log space by `uncertaintyWiden` (high ×1 / moderate ×1.5 / low
-  ×2.25), then combined **in quadrature** (independence assumption) and
-  applied around the clamped central estimate [0.45, 4.0]. Mind-output marker
-  fuzz grows per active low-evidence contributor.
-- **Advanced gated inputs** (v0.2): `vo2maxOn`/`bodyFatOn` toggles unlock
-  measured VO2 max (per-MET HR 0.87, Kodama 2009) and body-fat % (J-shaped,
-  Jayedi 2022). When enabled they **replace** — never stack with — the cardio
-  and BMI estimates (`supersededBy` in the data; engine enforces it).
-- **Findings card** (v0.2): `findings` in factors.js holds sourced facts that
-  don't fit sliders (disease-specific outcomes, honest nulls like the VITAL
-  vitamin-D RCT, caveats); each shows only when its `when(values)` matches.
-- **Cancer output** (v0.4): a second HR card combining ONLY inputs with
-  cancer-specific effect sizes (`output: 'cancer'` in factors.js); all others
-  are listed on the card as "no data yet" (`result.cancer.noData`). Same
-  normalization/clamp/quadrature path as mortality, no years translation.
-  Overlap with all-cause mortality is stated on the card. Functional outcomes
-  (osteoporosis, falls, injury nulls) are findings, not an output — sourced
-  from Howe 2011, Sherrington 2019, Rong 2016, Leong 2015.
-- **CVD output** (v0.5/v0.6): a 6th HR card following the cancer pattern
-  exactly. CVD-specific effect sizes extracted from the same primary sources
-  (~24 inputs with CVD data from Arem 2015, Momma 2022, Biswas 2015, Wood 2018,
-  Jha 2013, et al.). BMI CVD data stored in `model.bmi.cvd` (separate steps
-  array from the all-cause BMI data). Same quadrature/widening/clamp/noData
-  path. Supersession works (VO2max replaces cardio, body fat replaces BMI).
-- **Overlap rule** (v0.5): when two candidate factors share the same causal
-  pathway, keep the one with the cleaner dose-response and credit the other
-  in a finding — never multiply both. Applied to whole grains (cut, overlaps
-  fiber). Similar partial overlaps are noted in `note` fields: resting heart
-  rate ↔ cardio/VO2max; grip ↔ strength training; sleep regularity ↔ sleep
-  duration.
-- **Screen time is a mind-only input** (v0.7): recreational screen time
-  (slider, h/day) affects ONLY happiness (Hunt 2018 RCT, Allcott 2020 RCT,
-  Zhai 2015 meta — direction consistent, magnitude genuinely contested, so
-  points are small and evidence is `low`). Its mortality/CVD pathway is
-  sedentary behaviour, so the overlap rule applies: counted by `sitting` +
-  fitness inputs, credited in findings (Stamatakis 2011; Celis-Morales 2018,
-  incl. the fitness-attenuation nuance), never multiplied. Sleep displacement
-  is a finding (Hale 2015), not an effect — the sleep sliders already count
-  it. No credible cancer/cognition data, so it shows as no-data on those
-  cards. A separate "doomscrolling" input was rejected (only correlational
-  scale-development studies exist).
-- **Every verified number was checked against the primary source** (PubMed
-  abstracts) on 2026-07-24. Items still needing a second look are marked in
-  their `note`: sauna all-cause HRs (verify vs paper Table 2), NCHS baseline
-  figures (CDC blocked automated fetch), and a few mind-output effects that
-  currently reuse a mortality-focused citation (marked "indirect citation —
-  replace with a dedicated source").
+Citation numbers come from `engine.sourceIndex(model)`; both pages use it, and
+every `[n]` on the main page deep-links to `sources.html#ref-n`. To change a
+number: edit it + its note/source in the same commit, then run both test suites
+(the tests audit sorted steps, bracketing CIs, existing sources, joint-table
+monotonicity, and profile ranges).
+
+## Model rules (read before changing the math)
+
+1. **Never multiply the marginals into the headline total.** The old product
+   overclaims, double counts, and then saturates against the clamp. The total
+   must come from a published joint model.
+2. **No clamp in the headline.** The joint tables are already calibrated. The
+   old `[0.45, 4.0]` clamp may remain only inside the legacy marginal engine
+   and any explicitly labelled naive-stack toy.
+3. **Smoking is a separate axis for all-cause/LE.** Do not let the other four
+   factors cancel smoking.
+4. **Extras stay out of the joint total.** Sleep, stress, social, purpose,
+   sauna, coffee, supplements, pollution, sun, strength, steps, sitting, VO2
+   max, body fat, grip, and RHR can be shown as isolated chips, but they do not
+   enter the headline. This prevents sauna/purpose from cancelling obesity or
+   smoking.
+5. **Every total says what `1.0×` means.** The current default is the model's
+   starting profile; it is healthier than the population average. Do not call
+   it "average" without fixing the profile.
+6. **Do not add a BMI multiplier to the joint model.** Two quick fixes were
+   tested and rejected (see `MODEL.md`). The clean fix is a calibrated
+   adiposity×PA axis.
+7. **No invented absolute risks.** An HR is a relative hazard. Show 10-year
+   risk only when baseline `qx`/cause-specific rates are sourced.
+
+## Design decisions (all reversible)
+
+- **Old UI is the base.** Inputs are sliders/segmented controls/toggles;
+  outputs are cards with a big number, range, and contribution list. The
+  redesign's score-first layout, checklist, myth cards, Explore mode, and
+  naive stack are not the product.
+- **Per-input chips stay.** Every input shows `mortality −31% [12]`,
+  `cancer −8% [19]`, etc. These are isolated associations. A short note says
+  they overlap and are not additive.
+- **All-cause, cancer, CVD, and LE use joint models.** The old marginal cards
+  are for attribution; the headline numbers come from `joint.js`.
+- **Percentile is secondary.** Small "better than ~X% of US adults" card; label
+  it US-only, NHANES 2013–2014, five core factors.
+- **Age and country baselines.** Age input (no marginal effect) + WPP `ex(age)`
+  + World Bank LE at birth. The old US-at-birth baseline is retired.
+- **Smoking dose.** Current smokers get a cigarettes/day slider; Li 2018
+  1–14/15–24/≥25/day categories scale the smoking axis.
+- **Defaults audit.** Every input has a status/note in `factors.js`; the
+  sources page renders the table. 7 high-impact anchors are sourced; 21 remain
+  illustrative. Country defaults override BMI/alcohol/activity with WHO data.
+- **Mind outputs** remain qualitative bands with fuzz and low-evidence badges.
+  They are not part of the joint total.
+- **Findings** are sourced facts attached to matching inputs, not a substitute
+  for the output cards.
+- **Supersession:** measured VO2 max replaces cardio; measured body fat
+  replaces BMI. Never stack them.
+
+## Known limitations (keep visible)
+
+- **BMI within-category compression:** the joint table treats BMI 25–29.9 as
+  one step. BMI 30 vs 35 barely moves the total.
+- **Cause-specific smoking:** Li's count table includes smoking as one of five
+  factors; it is not a smoking-separate axis for cancer/CVD.
+- **Reference:** the starting profile is not the population median/average.
+- **Country diets** are regional proxies; **percentiles** are US-only.
+- **Cause-specific baseline rates** for absolute cancer/CVD risk are missing.
+- **Step functions:** many sliders apply a full published contrast at a
+  threshold. Do not pretend they are smooth.
+- **Two-axis table** is an approximate read from Li 2018 eFigure 4.
 
 ## Architecture constraints
 
 - Static, fully client-side. No backend, and **no database — ever, by design.**
 - No dependencies required to start. Native `<input type="range">` goes a long
   way; justify any library added later.
-- Model the estimates as a small, readable, cited data structure (e.g. a JSON
-  of factors with study references) rather than burying magic numbers in code.
-- `factors.js`/`engine.js` use a dual-export pattern (browser global +
-  CommonJS) so the tests can require them without a bundler.
+- Model the estimates as a small, readable, cited data structure rather than
+  burying magic numbers in code.
+- `factors.js`, `engine.js`, `score.js`, `life.js`, `baselines.js`, and
+  `joint.js` use a dual-export pattern (browser global + CommonJS) so tests can
+  require them without a bundler.
 
 ## Local development
 
 - Serve: `python3 -m http.server 8000` (or any static server) →
   http://localhost:8000. Opening `index.html` directly also works (no modules,
   no fetch).
-- Test: `node tests/engine.test.js` — run after any change to `js/factors.js`
-  or `js/engine.js`.
+- Test: `node tests/engine.test.js`, `node tests/score.test.js`, and
+  `node tests/joint.test.js` — run all three after any change to the model or
+  data files.
+- Quick syntax check: `node --check js/app.js` etc.
 
 ## Related
 

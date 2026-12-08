@@ -68,6 +68,28 @@ console.log('\n[1] Data integrity');
   bmiSrcs.forEach((s) => ok(!!model.sources[s], 'bmi cites existing source "' + s + '"'));
   const baseSrcs = Array.isArray(model.baseline.source) ? model.baseline.source : [model.baseline.source];
   baseSrcs.forEach((s) => ok(!!model.sources[s], 'baseline cites existing source "' + s + '"'));
+
+  const defaultStatuses = ['sourced', 'derived', 'illustrative', 'reference', 'user'];
+  const auditIds = Object.keys(model.defaults || {});
+  const defaultRefs = engine.sourceIndex(model);
+  const statusCounts = {};
+  ok(auditIds.length === model.inputs.length, 'defaults audit covers every input (' + auditIds.length + '/' + model.inputs.length + ')');
+  for (const input of model.inputs) {
+    const d = model.defaults && model.defaults[input.id];
+    ok(!!d, 'defaults audit entry: ' + input.id);
+    if (d) {
+      ok(defaultStatuses.includes(d.status), input.id + ' default status valid: ' + d.status);
+      ok(!!d.note && d.note.length > 5, input.id + ' default note present');
+      statusCounts[d.status] = (statusCounts[d.status] || 0) + 1;
+      const srcs = d.source ? (Array.isArray(d.source) ? d.source : [d.source]) : [];
+      for (const s of srcs) {
+        ok(!!model.sources[s], input.id + ' default cites existing source "' + s + '"');
+        ok(!!defaultRefs[s], input.id + ' default source is in citation index "' + s + '"');
+      }
+      if (d.status === 'sourced') ok(srcs.length > 0, input.id + ' sourced default has a source');
+    }
+  }
+  ok((statusCounts.sourced || 0) >= 5, 'at least five defaults are sourced (' + (statusCounts.sourced || 0) + ')');
 }
 
 console.log('\n[2] Single-factor effects');
@@ -422,7 +444,7 @@ console.log('\n[15] CVD output');
   approx(nuts.hrCvd / base.hrCvd, Math.pow(0.79, 30 / 28), 1e-9, 'nuts 30 g/d -> cvd 0.79^(30/28) (aune2016nuts)');
 
   const sauna = engine.evaluateRaw(model, { ...neutralValues(), sauna: 5 });
-  approx(sauna.hrCvd / base.hrCvd, 0.48, 1e-9, 'sauna 5/wk -> cvd HR 0.48 (laukkanen2015)');
+  approx(sauna.hrCvd / base.hrCvd, 0.50, 1e-9, 'sauna 5/wk -> cvd HR 0.50 (laukkanen2015)');
 
   const vo2 = engine.evaluateRaw(model, { ...neutralValues(), vo2maxOn: true, vo2max: 42 });
   approx(vo2.hrCvd / base.hrCvd, Math.pow(0.85, (42 - 33) / 3.5), 1e-9, 'vo2max 42 -> cvd 0.85^(9/3.5) (kodama2009)');
@@ -454,6 +476,7 @@ console.log('\n[16] Citation numbering (index.html <-> sources.html)');
   for (const f of model.findings) addAll(f.source);
   addAll(model.bmi.source);
   addAll(model.baseline.source);
+  addAll(model.extraSources);
   ok(Object.keys(refs).length === cited.size, 'sourceIndex covers every cited source');
   const nums = Object.values(refs).sort((a, b) => a - b);
   ok(nums.every((n, i) => n === i + 1), 'citation numbers contiguous from 1');
