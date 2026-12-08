@@ -131,7 +131,7 @@ const HEALTH_MODEL = {
         label: 'Not smoking',
         input: 'smoking',
         kind: 'options',
-        hint: 'Never = 5; former = 4; current = 2 (mid category until a cigarettes/day slider lands).',
+        hint: 'Never = 5; former = 4; current uses cigarettes/day: 1–14 = 3, 15–24 = 2, ≥25 = 1.',
         options: { never: 5, former: 4, current: 2 },
       },
       {
@@ -240,6 +240,24 @@ const HEALTH_MODEL = {
       nonSmokingInputs: ['bmi', 'activity', 'diet', 'alcohol'],
       minSubscore: 4,
       maxSubscore: 20,
+    },
+    /*
+     * Smoking dose. Li 2018 Table 2 current-smoker all-cause HRs:
+     * 1–14/day 2.02, 15–24/day 2.33, ≥25/day 2.87 (vs never).
+     * The expanded score's smoking points are 3 / 2 / 1 respectively.
+     * The weighted average current-smoker HR (person-years) is ~2.33; the LE
+     * model uses the ratio to this average to adjust the current-smoker curve.
+     * This is a within-smoking-axis adjustment, not an extra marginal HR.
+     */
+    smokingDose: {
+      source: ['li2018'],
+      averageHr: 2.33,
+      note: 'Li 2018 Table 2 current-smoker HRs; weighted average ~2.33. Used to scale the current-smoker LE curve by dose.',
+      categories: [
+        { max: 14, points: 3, hr: 2.02, hrLow: 1.93, hrHigh: 2.10, label: '1–14/day' },
+        { max: 24, points: 2, hr: 2.33, hrLow: 2.21, hrHigh: 2.45, label: '15–24/day' },
+        { max: Infinity, points: 1, hr: 2.87, hrLow: 2.70, hrHigh: 3.06, label: '≥25/day' },
+      ],
     },
     // NHANES 2013–2014 distribution (Li 2018 supplement, eFigure 8 note).
     // Shares are percentages; score 5–6 is combined as 6.
@@ -915,6 +933,17 @@ const HEALTH_MODEL = {
           note: 'Jha 2013: CVD mortality is the largest single contributor to excess deaths from smoking — 2.5× vs never-smokers. Quitting before 40 avoids ~90% of the CVD excess, same as for all-cause.',
         },
       ],
+    },
+    {
+      id: 'cigarettesPerDay',
+      group: 'substances',
+      label: 'Cigarettes per day',
+      kind: 'slider',
+      unit: 'cigarettes/day',
+      min: 1, max: 40, step: 1, default: 10,
+      dependsOn: { input: 'smoking', value: 'current' },
+      hint: 'Only used when smoking is set to Current.',
+      effects: [],
     },
     {
       id: 'coffee',

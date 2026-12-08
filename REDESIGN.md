@@ -32,6 +32,7 @@ This branch implements that.
 - **Life-expectancy model:** smoking-stratified two-axis table (smoking separate + 0–4 non-smoking factors), country/age transport, plausible range.
 - **Baselines:** 29 populations (world, regions, countries), 2024 life expectancy by sex.
 - **Country defaults:** WHO mean BMI (2016), alcohol per capita (2024), insufficient physical activity (2022), regional diet pattern.
+- **Smoking dose:** conditional cigarettes/day slider (1–40), Li 2018 dose categories (1–14 / 15–24 / ≥25) for both habit points and the LE dose scaling.
 - **Profile page:** score/percentile, expected age at death, delta vs baseline, top 3 levers, five-factor checklist, myth cards, smoker warning.
 - **Explore mode:** per-input isolated effects, source/evidence, overlap notes, “in the headline score?” badges, input highlighting, optional naive stack.
 - **Docs/tests:** `REDESIGN.md`, updated `AGENTS.md`, `tests/score.test.js`, existing `tests/engine.test.js`.
@@ -257,6 +258,8 @@ Approximate eFigure 4 values used (female / male), LE at 50:
 
 The table preserves the key message: a never-smoker with all four non-smoking factors is at 43.3 (female) / 39.1 (male), while a current smoker with the same four factors is at 36.2 / 32.6. Quitting is worth ~7 years even at the same other habits. The male never-smoker 0/1 bars are pooled to keep the curve monotonic.
 
+**Smoking dose:** current smokers also get a conditional cigarettes/day slider (1–40). The habit score uses Li 2018's 3 / 2 / 1 points for 1–14 / 15–24 / ≥25 per day. The LE model scales the current-smoker curve by the ratio of the dose HR (2.02 / 2.33 / 2.87) to the weighted-average current-smoker HR (~2.33). This is a within-smoking-axis adjustment, not an extra marginal multiplier.
+
 **Caveats:** the values are approximate reads from the published figure; exact extraction is a TODO. The non-smoking axis is a coarse 0–4 count (via the expanded subscore), so within-category gradients (e.g. BMI 30 vs 35) are compressed. This is the price of using a published joint table instead of multiplying marginals.
 
 ### 2.5 What the score does *not* include
@@ -439,7 +442,7 @@ No DOM.
 ### Phase 2 — Profile page polish
 - [x] Move old outputs into the "Advanced" details.
 - [x] Country default profile follows the selected baseline (WHO BMI/alcohol/PA + regional diet pattern).
-- [ ] Add cigarettes/day conditional slider for current smokers.
+- [x] Add cigarettes/day conditional slider for current smokers.
 - [ ] Country-specific diet patterns from FAO/OECD (replace regional proxies).
 - [x] Add score/LE animations, clearer copy, and the score-vs-risk warning for smokers.
 - [x] Add myth cards / "did you know" based on inputs.
@@ -540,7 +543,7 @@ No DOM.
 
 1. Denmark + "Country default" is now the first experience. Does the initial score/LE feel right? (Current: Denmark default scores 18/25, ~72nd percentile, LE ~87 at age 40.)
 2. Country defaults use a regional diet pattern, not a national food survey. How much do you want to invest in FAO/OECD diet data?
-3. Smoking: keep categorical in Phase 1, or add cigarettes/day immediately? (Current plan: categorical in Phase 1, dose slider in Phase 2.)
+3. Smoking dose is implemented with a within-axis scaling. Do we later replace it with dose-specific LE curves, or keep the current approximation?
 4. Diet: use the 6-component simplified score, or add more AHEI components (whole grains, sodium, trans fat)? (Current plan: simplified, documented.)
 5. Life model: accept the Gompertz + country-shift approximation, or invest in UN/Eurostat age-specific life tables now? (Current plan: approximation first, real tables later.)
 6. The two-axis table compresses within-category gradients (e.g. BMI 30 vs 35). Do we add a separate adiposity axis, or accept the compression? (Current plan: accept for now, revisit after the profile page is polished.)

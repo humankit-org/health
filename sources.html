@@ -32,6 +32,7 @@
     <h3>How the headline score works</h3>
     <p>The score is the Li 2018 expanded low-risk score (6–25). Each of five factors scores 1–5: BMI, smoking, physical activity, diet quality and alcohol. The total maps to the NHANES 2013–2014 score distribution for the percentile.</p>
     <p>The life-expectancy estimate is deliberately <strong>not</strong> the same five-factor curve. Smoking is such a strong, independent risk factor that a single habit score can rank an obese non-smoker above a smoker. So the LE model uses the Li 2018 smoking-stratified table: smoking is a separate axis (never / past / current), and the other four factors form a 0–4 non-smoking count. That preserves the message that a treadmill does not cancel cigarettes.</p>
+    <p>Current smokers can also set cigarettes/day. The habit score uses Li 2018's three current-smoker categories (1–14, 15–24, ≥25/day), and the LE model scales the current-smoker curve by the ratio of that category's HR to the weighted-average current-smoker HR (~2.33). This is a within-smoking-axis adjustment, not a separate multiplied factor.</p>
     <ul>
       <li><strong>Score vs risk:</strong> the score counts habits; the LE estimate treats smoking separately. A high score with current smoking can still be at average risk.</li>
       <li><strong>Percentile:</strong> US adults, NHANES 2013–2014. Country-specific percentile distributions are not available yet.</li>

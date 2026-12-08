@@ -1050,3 +1050,6 @@ footer {
   box-shadow: inset 3px 0 0 var(--accent);
   background: linear-gradient(90deg, var(--accent-soft), transparent 65%);
 }
+
+.input.dependency-closed { opacity: 0.45; }
+.input.dependency-closed input[type="range"] { cursor: not-allowed; }

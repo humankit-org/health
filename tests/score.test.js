@@ -106,11 +106,19 @@ console.log('\n[6] Score scenarios');
 {
   const us = baselines.populations.find((p) => p.id === 'us');
   approx(score.hrForScore(model, 16, 'unspecified'), 1, 1e-9, 'score 16 HR = 1');
-  const medianProfile = score.evaluate(model, withValues(baselines.defaultProfiles.smoker.values), { baseline: us });
-  ok(medianProfile.score === 16, 'smoker preset is a score-16 profile');
-  ok(medianProfile.hr > 1, 'score-16 smoker is worse than the median risk (two-axis model)');
-  ok(medianProfile.delta < 0, 'score-16 smoker loses years vs the median risk');
-  ok(medianProfile.expectedAge > medianProfile.age, 'score-16 profile expected age > current age');
+  const smokerProfile = score.evaluate(model, withValues(baselines.defaultProfiles.smoker.values), { baseline: us });
+  ok(smokerProfile.score === 17, 'US defaults + 10/day scores 17/25');
+  ok(smokerProfile.hr > 1, 'smoker is worse than the median risk (two-axis model)');
+  ok(smokerProfile.delta < 0, 'smoker loses years vs the median risk');
+  ok(smokerProfile.expectedAge > smokerProfile.age, 'smoker expected age > current age');
+
+  const light = score.evaluate(model, withValues({ ...defaults, smoking: 'current', cigarettesPerDay: 3 }), { baseline: us });
+  const heavy = score.evaluate(model, withValues({ ...defaults, smoking: 'current', cigarettesPerDay: 30 }), { baseline: us });
+  ok(light.hr < heavy.hr, '3/day smoker has a lower HR than 30/day');
+  ok(light.score > heavy.score, '3/day smoker scores higher than 30/day');
+  ok(score.smokingDoseCategory(model, 3).points === 3, '3/day -> 3 smoking points');
+  ok(score.smokingDoseCategory(model, 20).points === 2, '20/day -> 2 smoking points');
+  ok(score.smokingDoseCategory(model, 30).points === 1, '30/day -> 1 smoking point');
 
   const healthy = score.evaluate(model, withValues(baselines.defaultProfiles.healthy.values), { baseline: baselines.populations.find((p) => p.id === 'us') });
   ok(healthy.score >= 22 && healthy.score <= 24, 'health-conscious score is ~23 (' + healthy.score + ')');

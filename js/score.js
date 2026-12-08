@@ -68,6 +68,12 @@
     return { score, avg, parts };
   }
 
+  function smokingDoseCategory(model, perDay) {
+    const dose = perDay === undefined || perDay === null ? 10 : perDay;
+    const cats = model.score.smokingDose.categories;
+    return cats.find((c) => dose <= c.max) || cats[cats.length - 1];
+  }
+
   function factorScores(model, values) {
     const out = [];
     for (const factor of model.score.factors) {
@@ -82,8 +88,14 @@
         detail = step.label || (factor.input === 'bmi' ? 'BMI ' + value.toFixed(1) : String(value));
       } else if (factor.kind === 'options') {
         const raw = values[factor.input];
-        points = optionScore(factor.options, raw);
-        detail = String(raw);
+        if (factor.id === 'smoking' && raw === 'current') {
+          const dose = smokingDoseCategory(model, values.cigarettesPerDay);
+          points = dose.points;
+          detail = 'current, ' + dose.label;
+        } else {
+          points = optionScore(factor.options, raw);
+          detail = String(raw);
+        }
       } else if (factor.kind === 'composite') {
         const d = dietScore(model, values);
         points = d.score;
@@ -258,7 +270,13 @@
     const rawScore = factors.reduce((s, f) => s + f.score, 0);
     const score = clamp(rawScore, model.score.minScore, model.score.maxScore);
     const le50 = twoAxisLe50(model, factors, values, sex);
-    const hr = hrForLe50(model, le50, sex);
+    const baseHr = hrForLe50(model, le50, sex);
+    let smokingDoseMultiplier = 1;
+    if (values.smoking === 'current') {
+      const dose = smokingDoseCategory(model, values.cigarettesPerDay);
+      smokingDoseMultiplier = dose.hr / model.score.smokingDose.averageHr;
+    }
+    const hr = baseHr * smokingDoseMultiplier;
     const se = model.score.uncertaintyLogSe || 0;
     const wide = life.widenHr(hr, se);
     // The score's HR curve is calibrated on US data. For other baselines we
@@ -282,6 +300,7 @@
       percentile: percentile(model, score),
       factors,
       le50, twoAxisCount: twoAxisCount(model, factors), smokingStatus: smokingStatus(values),
+      smokingDoseMultiplier,
       hr, hrLow: wide.low, hrHigh: wide.high,
       age, sex, baseline,
       baselineLe: leBase,
@@ -334,6 +353,7 @@
     hrTable,
     hrForScore,
     smokingStatus,
+    smokingDoseCategory,
     nonSmokingSubscore,
     twoAxisCount,
     twoAxisLe50,

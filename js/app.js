@@ -82,6 +82,9 @@
     const card = el(`<div class="input" id="card-${input.id}"></div>`);
     if (input.gatedBy) card.classList.add('gated');
     card.dataset.gate = input.gatedBy || '';
+    if (input.dependsOn) card.classList.add('dependent');
+    card.dataset.dependsInput = input.dependsOn ? input.dependsOn.input : '';
+    card.dataset.dependsValue = input.dependsOn ? input.dependsOn.value : '';
     let control = '';
     if (input.kind === 'slider') {
       control = `
@@ -328,6 +331,7 @@
     sunExposure: 'Trade-off between vitamin D/circadian benefits and skin cancer; explore-only.',
     occupationalPA: 'Not the same as leisure exercise; the physical-activity paradox.',
     screenTime: 'Affects happiness only; the mortality pathway runs through sitting/fitness.',
+    cigarettesPerDay: 'Scales the smoking axis; it is not added as a separate factor.',
   };
 
   function renderModeNav() {
@@ -349,6 +353,7 @@
 
   function headlineScoreFactor(input) {
     if (input.id === 'heightCm' || input.id === 'weightKg') return 'Healthy weight (BMI)';
+    if (input.id === 'cigarettesPerDay') return 'Not smoking (dose)';
     const f = model.score.factors.find((x) => x.input === input.id || x.id === input.id);
     if (f) return f.label;
     const c = model.score.diet.components.find((x) => x.input === input.id);
@@ -364,6 +369,17 @@
     for (const out of ['mortality', 'cancer', 'cvd', 'cognition', 'happiness']) {
       const c = result.contributions[out].find((x) => x.inputId === cid);
       if (c) rows.push({ out, c });
+    }
+    if (input.id === 'cigarettesPerDay' && state.smoking === 'current') {
+      const dose = scoreEngine.smokingDoseCategory(model, state.cigarettesPerDay);
+      rows.unshift({
+        out: 'mortality',
+        c: {
+          hr: dose.hr, hrLow: dose.hrLow, hrHigh: dose.hrHigh, hrDelta: dose.hr,
+          evidence: 'high', source: ['li2018'],
+          note: `Current smoker, ${dose.label}: Li 2018 all-cause HR ${dose.hr.toFixed(2)} (${dose.hrLow.toFixed(2)}–${dose.hrHigh.toFixed(2)}) vs never. The headline LE model scales the current-smoker curve by ${(dose.hr / model.score.smokingDose.averageHr).toFixed(2)}.`,
+        },
+      });
     }
     const effects = rows.map(({ out, c }) => {
       const isHr = c.hrDelta !== undefined;
@@ -384,6 +400,8 @@
     if (!rows.length) {
       if (input.id === 'age' || input.id === 'sex') {
         empty = 'Used for the life-expectancy baseline and age adjustment, not a lifestyle effect.';
+      } else if (input.id === 'cigarettesPerDay') {
+        empty = 'Set smoking to Current to use the cigarettes/day input.';
       } else if (toggleTarget[input.id]) {
         empty = 'This toggle enables the measured input below. Turn it on to see its effect.';
       } else {
@@ -572,6 +590,7 @@
     updateContrib('happiness', result.contributions.happiness, 'points');
     updateFindings(result.findings);
     updateGates();
+    updateDependencies();
   }
 
   // Dim advanced inputs whose enabling toggle is off.
@@ -580,6 +599,18 @@
       const gate = card.dataset.gate;
       const open = !!state[gate];
       card.classList.toggle('gate-closed', !open);
+      const slider = card.querySelector('input[type="range"]');
+      if (slider) slider.disabled = !open;
+    });
+  }
+
+  // Dim conditional inputs (e.g. cigarettes/day unless smoking = Current).
+  function updateDependencies() {
+    document.querySelectorAll('.input.dependent').forEach((card) => {
+      const inputId = card.dataset.dependsInput;
+      const expected = card.dataset.dependsValue;
+      const open = String(state[inputId]) === String(expected);
+      card.classList.toggle('dependency-closed', !open);
       const slider = card.querySelector('input[type="range"]');
       if (slider) slider.disabled = !open;
     });
