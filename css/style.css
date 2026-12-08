@@ -1113,3 +1113,6 @@ summary:focus-visible {
 .default-status.illustrative { background: var(--warn-bg); color: #8a6d1a; }
 .default-status.reference { background: #eef1ef; color: var(--ink-soft); }
 .default-status.user { background: #f0e9f8; color: #6b4a8f; }
+
+.default-source { white-space: nowrap; }
+.default-source a { text-decoration: none; }

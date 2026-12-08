@@ -36,6 +36,7 @@ This branch implements that.
 - **Smoking dose:** conditional cigarettes/day slider (1–40), Li 2018 dose categories (1–14 / 15–24 / ≥25) for both habit points and the LE dose scaling.
 - **Profile page:** score/percentile, expected age at death, delta vs baseline, top 3 levers, five-factor checklist, myth cards, smoker warning.
 - **Explore mode:** per-input isolated effects, source/evidence, overlap notes, “in the headline score?” badges, input highlighting, optional naive stack.
+- **Defaults audit:** every input has a status/note; 7 high-impact anchors are sourced to CDC/NCHS, USDA, EPA, Bassett 2010 and Matthews 2008, and the sources page renders the full table with citations.
 - **Audit:** `AUDIT.md` records the source-by-source verification, the male never-smoker 0 correction (30.9), the removed unused five-factor curve, and the remaining approximations.
 - **Docs/tests:** `REDESIGN.md`, `AUDIT.md`, updated `AGENTS.md`, `tests/score.test.js`, existing `tests/engine.test.js`.
 
@@ -122,7 +123,9 @@ The site uses US life expectancy at birth, 2023: 78.4 total (75.8 M, 81.1 F). Cu
 A Danish user starts ~3.5 years below their actual population baseline. A 50-year-old sees life expectancy at birth, not remaining years.
 
 #### P5 — "Average person" defaults are a mix of sourced and guessed values
-Some defaults are labeled US averages with sources. Others (stress 3.5, social 3, purpose 6, sleep regularity 6, sun 1.5, PM2.5 8) are not. If the site says "1.0× = the average person," every default needs a source or an "illustrative" label.
+Some defaults are labeled US averages with sources. Others (stress 3.5, social 3, purpose 6, sleep regularity 6, sun 1.5) are not. If the site says "1.0× = the average person," every default needs a source or an "illustrative" label.
+
+**Status:** every input now has a status/note; height/weight, steps, sitting, fiber, fruit/veg, PM2.5 and the 7 h sleep reference are sourced. The remaining 21 defaults are explicitly `illustrative` (`AUDIT.md` §5).
 
 #### P6 — Extras can compensate for core risks
 Because all effects multiply, sauna, purpose, social contact, meditation, and other extras can offset obesity or smoking. The extras also have the weakest evidence (sauna: one Finnish cohort; purpose: observational; social: meta-analytic but confounded). Letting them cancel strong factors is scientifically backwards.
@@ -166,7 +169,7 @@ Notes:
 - The activity mapping uses the site's moderate-equivalent cardio minutes: `<6 min/wk = 1`, `6–59 = 2`, `60–209 = 3`, `210–359 = 4`, `≥360 = 5`. The published category boundaries are 0, 0.1–0.9, 1.0–3.4, 3.5–5.9, ≥6 h/week.
 - The smoking mapping needs a cigarettes/day value. Phase 1 uses `current = 2` (mid category); Phase 2 adds a conditional cigarettes/day slider.
 - The diet score is a simplified AHEI proxy, not the full AHEI. Components: fiber, fruit/veg, nuts, fish, processed meat, SSB. Each 0/0.5/1; average maps to 1–5. This is documented as an approximation.
-- The US model-default profile scores **19/25**, not 16. The population median is 16; the default profile is a mix of US averages and lands above the median because it is a non-smoker and light drinker. The UI says "median US adult: 16/25" rather than pretending the preset is the median.
+- The US model-default profile scores **18/25**, not 16. The population median is 16; the default profile is a mix of US averages and lands above the median because it is a non-smoker and light drinker. The UI says "median US adult: 16/25" rather than pretending the preset is the median.
 
 ### 2.2 NHANES distribution (US adults, 2013–2014)
 
@@ -467,7 +470,8 @@ No DOM.
 - [x] Audit the new profile defaults and derived country values; range/option tests added.
 - [x] Audit sauna HRs against Laukkanen 2015 and mark the purpose/stress/social happiness citations as indirect; sleep→happiness is now low evidence (adolescent samples).
 - [x] Defaults audit coverage: every input has a status/note (45/45); sources page table added.
-- [ ] Add default-specific sources (NHANES/EPA/WHO) for the 29 illustrative defaults.
+- [x] Source the high-impact default anchors (BMI/height/weight, steps, sitting, fiber, fruit/veg, PM2.5, sleep); 7/45 sourced, with citations in the table.
+- [ ] Add default-specific sources for the remaining 21 illustrative defaults (cardio, strength, alcohol, processed meat, SSB, nuts, and the mind/environment extras).
 - [ ] Add a separate adiposity axis using a joint BMI×PA table (Mayo 2021). The within-category BMI ratio was prototyped and rejected because the coarse BMI score points can invert BMI 29 vs 33.
 - [ ] Add country-specific score distributions where available (percentile is still US-only).
 - [x] Add WPP age-specific `ex(age)` tables; Gompertz is now only the relative HR shape within the real baseline.

@@ -71,6 +71,8 @@ console.log('\n[1] Data integrity');
 
   const defaultStatuses = ['sourced', 'derived', 'illustrative', 'reference', 'user'];
   const auditIds = Object.keys(model.defaults || {});
+  const defaultRefs = engine.sourceIndex(model);
+  const statusCounts = {};
   ok(auditIds.length === model.inputs.length, 'defaults audit covers every input (' + auditIds.length + '/' + model.inputs.length + ')');
   for (const input of model.inputs) {
     const d = model.defaults && model.defaults[input.id];
@@ -78,8 +80,16 @@ console.log('\n[1] Data integrity');
     if (d) {
       ok(defaultStatuses.includes(d.status), input.id + ' default status valid: ' + d.status);
       ok(!!d.note && d.note.length > 5, input.id + ' default note present');
+      statusCounts[d.status] = (statusCounts[d.status] || 0) + 1;
+      const srcs = d.source ? (Array.isArray(d.source) ? d.source : [d.source]) : [];
+      for (const s of srcs) {
+        ok(!!model.sources[s], input.id + ' default cites existing source "' + s + '"');
+        ok(!!defaultRefs[s], input.id + ' default source is in citation index "' + s + '"');
+      }
+      if (d.status === 'sourced') ok(srcs.length > 0, input.id + ' sourced default has a source');
     }
   }
+  ok((statusCounts.sourced || 0) >= 5, 'at least five defaults are sourced (' + (statusCounts.sourced || 0) + ')');
 }
 
 console.log('\n[2] Single-factor effects');

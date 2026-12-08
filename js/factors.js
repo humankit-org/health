@@ -75,7 +75,8 @@ const HEALTH_MODEL = {
   // Sources used by the headline score and the selectable baselines. Appended
   // to the citation index so the sources page can render them without
   // renumbering the existing marginal citations.
-  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024', 'who2024', 'wpp2024'],
+  extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024', 'who2024', 'wpp2024',
+    'cdcBody2025', 'bassett2010', 'matthews2008', 'usdaWweia2123', 'usdaFped1718', 'nchsSleep2026', 'epaPm2023'],
 
   // Score bands for the mind outputs (points -> label).
   bands: [
@@ -582,8 +583,8 @@ const HEALTH_MODEL = {
       label: 'Daily step count',
       kind: 'slider',
       unit: 'steps/day',
-      min: 0, max: 20000, step: 500, default: 4800,
-      hint: 'Total steps per day from walking, errands, exercise. US average ≈ 4,500–5,000.',
+      min: 0, max: 20000, step: 500, default: 5000,
+      hint: 'Total steps per day from walking, errands, exercise. US average ≈ 5,000.',
       // lancet2025steps: largest and most comprehensive meta-analysis — 57 studies, 35 cohorts
       // All-cause: HR ~0.45 at 12,000 vs 2,000 steps/day, non-linear, steepest gains 2,000→6,000
       // CVD: linear dose-response, HR ~0.50 at 12,000. Cancer: HR 0.48 at 12,000 (wider CI)
@@ -675,8 +676,8 @@ const HEALTH_MODEL = {
       label: 'Sitting time',
       kind: 'slider',
       unit: 'hours/day',
-      min: 4, max: 14, step: 0.5, default: 9,
-      hint: 'Desk, commute and couch. US average ≈ 8–10 h/day.',
+      min: 4, max: 14, step: 0.5, default: 8,
+      hint: 'Desk, commute and couch. Measured US average ≈ 7.7 h/day; rounded to 8.',
       // biswas2015 meta-analysis (47 studies): prolonged sitting → HR 1.24 all-cause, after activity adjustment
       // Cancer: HR 1.17, CVD: HR 1.15 at high vs low sedentary time
       // BUT the effect ATTENUATES at higher activity levels — an interaction we don't model
@@ -723,8 +724,8 @@ const HEALTH_MODEL = {
       label: 'Dietary fiber',
       kind: 'slider',
       unit: 'g/day',
-      min: 0, max: 50, step: 1, default: 15,
-      hint: 'Vegetables, fruit, legumes, whole grains. US average ≈ 15 g/day.',
+      min: 0, max: 50, step: 1, default: 16,
+      hint: 'Vegetables, fruit, legumes, whole grains. US average ≈ 16 g/day.',
       // yang2015 meta-analysis (17 cohorts, ~1M people): RR 0.90 per +10g/day for all-cause mortality
       // Benefit capped at 30g/day; top-vs-bottom-tertile RR 0.84 — linear dose may overstate at high intakes
       //
@@ -2140,15 +2141,15 @@ const HEALTH_MODEL = {
   defaults: {
     age: { status: 'user', note: 'Starting age, not a population average.' },
     sex: { status: 'user', note: 'The baseline uses the total when unspecified.' },
-    heightCm: { status: 'illustrative', note: 'US-average approximation; feeds BMI. Country defaults override height/weight.' },
-    weightKg: { status: 'illustrative', note: 'US-average approximation; feeds BMI 29.8. Country defaults override height/weight.' },
+    heightCm: { status: 'sourced', source: ['cdcBody2025'], note: 'Midpoint of CDC/NCHS 2021–2023 measured US adult means (men 175.0 cm, women 161.3 cm) = 168.2 cm; rounded to 168. Country defaults override height/weight.' },
+    weightKg: { status: 'sourced', source: ['cdcBody2025'], note: 'Midpoint of CDC/NCHS 2021–2023 measured US adult means (men 90.3 kg, women 77.9 kg) = 84.1 kg; rounded to 84 (BMI 29.8). Country defaults override height/weight.' },
     cardio: { status: 'illustrative', note: 'US leisure-time average approximation (~1 h/week); no dedicated source.' },
     strength: { status: 'illustrative', note: '1 session/week placeholder; no population source.' },
     occupationalPA: { status: 'illustrative', note: '0.5 h/day placeholder.' },
-    steps: { status: 'illustrative', note: 'US average ~4,500–5,000 steps/day; no dedicated source key.' },
-    sitting: { status: 'illustrative', note: 'US average ~8–10 h/day; no dedicated source key.' },
-    fiber: { status: 'illustrative', note: 'US average ~15 g/day; no dedicated source key.' },
-    fruitVeg: { status: 'illustrative', note: 'US average ~2.6 servings/day; no dedicated source key.' },
+    steps: { status: 'sourced', source: ['bassett2010'], note: 'US adults averaged 5,117 pedometer-measured steps/day (Bassett 2010); rounded to the nearest 500 (5,000).' },
+    sitting: { status: 'sourced', source: ['matthews2008'], note: 'US adults averaged 7.7 h/day of objectively measured sedentary time (NHANES 2003–2004, Matthews 2008); rounded to 8 h/day. Self-reported total sitting may run higher.' },
+    fiber: { status: 'sourced', source: ['usdaWweia2123'], note: 'US adults averaged 16.3 g/day of dietary fiber (WWEIA/NHANES 2021–2023); rounded to 16 g/day.' },
+    fruitVeg: { status: 'sourced', source: ['usdaFped1718'], note: 'US adults averaged 0.98 cup-eq fruit + 1.64 cup-eq vegetables = 2.62 cup-eq/day (WWEIA/NHANES 2017–2018); the 2.6 figure is treated as serving-equivalent.' },
     alcohol: { status: 'illustrative', note: 'US average approximation; country defaults override with WHO data.' },
     smoking: { status: 'reference', note: 'Non-smoker reference, not a population prevalence.' },
     cigarettesPerDay: { status: 'illustrative', note: 'Mid current-smoker category; only used when smoking is Current.' },
@@ -2161,7 +2162,7 @@ const HEALTH_MODEL = {
     ssb: { status: 'illustrative', note: 'US average ~4.9 servings/week; no dedicated source key.' },
     fish: { status: 'illustrative', note: '1–2 servings/week typical; no population source key.' },
     nuts: { status: 'illustrative', note: 'US average low (~5 g/day); no dedicated source key.' },
-    sleep: { status: 'illustrative', note: 'Typical 7 h/night; the effect source is Cappuccio, not the average.' },
+    sleep: { status: 'reference', source: ['nchsSleep2026'], note: '7 h is the AASM minimum recommendation, not a measured mean: 69.5% of US adults meet it and 30.5% sleep less (NHIS 2024).' },
     stress: { status: 'illustrative', note: 'Mid-scale placeholder.' },
     social: { status: 'illustrative', note: '3 days/week placeholder.' },
     screenTime: { status: 'illustrative', note: 'US average ~5 h/day; no dedicated source key.' },
@@ -2173,7 +2174,7 @@ const HEALTH_MODEL = {
     vitaminD: { status: 'reference', note: 'Reference: assumed sufficient, not measured.' },
     ironDeficiency: { status: 'reference', note: 'Reference: not known deficient.' },
     cognitiveTraining: { status: 'reference', note: 'Reference: none.' },
-    pm25: { status: 'illustrative', note: 'US mean ~8 µg/m³; no dedicated source key.' },
+    pm25: { status: 'sourced', source: ['epaPm2023'], note: 'EPA 2023 national median annual average PM2.5 was 8.1 µg/m³; rounded to 8 (slider step 1).' },
     sunExposure: { status: 'illustrative', note: 'US average ~1–2 h/day; no dedicated source key.' },
     vo2maxOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
     vo2max: { status: 'illustrative', note: 'US average ~33 ml/kg/min; no dedicated source key.' },
@@ -3074,6 +3075,64 @@ const HEALTH_MODEL = {
       title: 'World Population Prospects 2024: abridged life tables, medium variant, 2024',
       journal: 'WPP 2024',
       url: 'https://population.un.org/wpp/',
+      pmid: null,
+    },
+
+    // Default-value sources (population anchors, not effect sizes).
+    cdcBody2025: {
+      authors: 'National Center for Health Statistics (CDC)',
+      year: 2025,
+      title: 'Anthropometric reference data for children and adults: United States, August 2021–August 2023',
+      journal: 'Vital and Health Statistics, Series 3, No. 50',
+      url: 'https://www.cdc.gov/nchs/data/series/sr_03/sr03-050.pdf',
+      pmid: null,
+    },
+    bassett2010: {
+      authors: 'Bassett DR Jr, Wyatt HR, Thompson H, Peters JC, Hill JO',
+      year: 2010,
+      title: 'Pedometer-measured physical activity and health behaviors in U.S. adults',
+      journal: 'Medicine & Science in Sports & Exercise, 42(10):1819–1825',
+      url: 'https://doi.org/10.1249/MSS.0b013e3181dc2e54',
+      pmid: '20305579',
+    },
+    matthews2008: {
+      authors: 'Matthews CE, Chen KY, Freedson PS, Buchowski MS, Beech BM, Pate RR, Troiano RP',
+      year: 2008,
+      title: 'Amount of time spent in sedentary behaviors in the United States, 2003–2004',
+      journal: 'American Journal of Epidemiology, 167(7):875–881',
+      url: 'https://doi.org/10.1093/aje/kwm390',
+      pmid: '18303006',
+    },
+    usdaWweia2123: {
+      authors: 'U.S. Department of Agriculture, Agricultural Research Service',
+      year: 2025,
+      title: 'What We Eat in America, NHANES August 2021–August 2023: nutrient intakes from food and beverages',
+      journal: 'Food Surveys Research Group, Table 1',
+      url: 'https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/2123/Table_1_NIN_MaleFemale_2123.pdf',
+      pmid: null,
+    },
+    usdaFped1718: {
+      authors: 'U.S. Department of Agriculture, Agricultural Research Service',
+      year: 2021,
+      title: 'Food pattern group and macronutrient intakes of adults: WWEIA, NHANES 2003–2004 to 2017–2018',
+      journal: 'FSRG Dietary Data Brief No. 35',
+      url: 'https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/DBrief/35_Trend_Analysis_of_Adults_Macronutrient_and_Food_Pattern_Food_Intakes_0318.pdf',
+      pmid: null,
+    },
+    nchsSleep2026: {
+      authors: 'Ng AE, Black LI, Adjaye-Gbewonyo D',
+      year: 2026,
+      title: 'Short sleep duration and sleep difficulties among adults: United States, 2024',
+      journal: 'NCHS Data Brief No. 559',
+      url: 'https://www.cdc.gov/nchs/products/databriefs/db559.htm',
+      pmid: '42096866',
+    },
+    epaPm2023: {
+      authors: 'U.S. Environmental Protection Agency',
+      year: 2024,
+      title: 'Particulate matter (PM) air quality in the United States: 2023',
+      journal: 'EPA annual air quality report',
+      url: 'https://www.epa.gov/system/files/documents/2024-08/pm_2023.pdf',
       pmid: null,
     },
   },

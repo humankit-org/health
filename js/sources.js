@@ -33,11 +33,19 @@
     return String(input.default);
   }
 
+  function defaultSourceLinks(d) {
+    const keys = d.source ? (Array.isArray(d.source) ? d.source : [d.source]) : [];
+    return keys.map((key) => {
+      const n = refs[key];
+      return n ? `<a href="#ref-${n}">[${n}]</a>` : '';
+    }).filter(Boolean).join(' ') || '—';
+  }
+
   const defaultsHost = document.getElementById('defaults-list');
   if (defaultsHost) {
     defaultsHost.innerHTML = model.inputs.map((input) => {
       const d = (model.defaults && model.defaults[input.id]) || { status: 'illustrative', note: 'No audit entry yet.' };
-      return `<tr><td>${input.label}</td><td>${defaultValue(input)}</td><td><span class="default-status ${d.status}">${d.status}</span></td><td>${d.note}</td></tr>`;
+      return `<tr><td>${input.label}</td><td>${defaultValue(input)}</td><td><span class="default-status ${d.status}">${d.status}</span></td><td>${d.note}</td><td class="default-source">${defaultSourceLinks(d)}</td></tr>`;
     }).join('');
   }
 

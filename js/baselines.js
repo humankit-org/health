@@ -247,8 +247,8 @@
       note: 'Illustrative US-average profile, built from the model defaults and WHO data.',
       values: {
         heightCm: 170, weightKg: 84,
-        cardio: 150, strength: 1, steps: 4800, sitting: 9,
-        fiber: 15, fruitVeg: 2.6, processedMeat: 1.5, ssb: 4.9, nuts: 5, fish: 'some',
+        cardio: 150, strength: 1, steps: 5000, sitting: 8,
+        fiber: 16, fruitVeg: 2.6, processedMeat: 1.5, ssb: 4.9, nuts: 5, fish: 'some',
         alcohol: 13, coffee: 2, sleep: 7, stress: 3.5, social: 3, purpose: 6,
         sleepRegularity: 6, sunExposure: 1.5, pm25: 8,
       },

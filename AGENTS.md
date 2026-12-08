@@ -39,7 +39,7 @@ REDESIGN.md         full diagnosis + score-first implementation plan
 AUDIT.md            source/defaults audit + verification notes
 PLAN.md             roadmap + candidate-factor backlog (when present)
 css/style.css       all styling
-js/factors.js       marginal effects + score metadata; every number + citation
+js/factors.js       marginal effects + score metadata + defaults audit; every number + citation
 js/life-tables.js   UN WPP 2024 age-specific ex tables (data)
 js/baselines.js     selectable populations + starting profiles (data)
 js/life.js          Gompertz life-table math (no DOM; also runs in node)
@@ -69,7 +69,9 @@ can never drift away from the numbers. Citation numbers come from
 `engine.sourceIndex(model)` — both pages use it, and every `[n]` on the main
 page deep-links to `sources.html#ref-n`. To change a number: edit it + its
 note/source in the same commit, then run the tests (they audit data
-integrity: sorted steps, bracketing CIs, existing sources).
+integrity: sorted steps, bracketing CIs, existing sources). Every input also
+has a `defaults` entry (status + note + optional source); a `sourced` default
+must cite a source key, and the tests fail if either is missing.
 
 ## Design decisions (v0.1, all reversible)
 

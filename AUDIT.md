@@ -251,7 +251,7 @@ Country defaults are **sourced for BMI/alcohol/PA** and **regional for diet**:
 
 ### 5.2 Other profile inputs
 
-Sleep, stress, social contact, purpose, sleep regularity, sun, PM2.5, coffee, and the supplement/extras defaults are **illustrative**. They are not used in the headline score (except as score inputs for diet/activity/BMI/alcohol/smoking); they are explore-only.
+Sleep is a **reference** level: 7 h/night is the AASM minimum recommendation, not a measured population mean (69.5% of US adults meet it; 30.5% sleep less, NHIS 2024). Stress, social contact, purpose, sleep regularity, sun, coffee, and the supplement/extras defaults remain **illustrative**. They are not used in the headline score (except as score inputs for diet/activity/BMI/alcohol/smoking); they are explore-only.
 
 ### 5.3 Legacy engine defaults
 
@@ -267,21 +267,21 @@ The old marginal model's defaults remain in `factors.js`. Some are US averages w
 | Sleep regularity | 6/10 | Illustrative |
 | Screen time | 5 h/day | Illustrative |
 | Sun exposure | 1.5 h/day | Illustrative |
-| PM2.5 | 8 µg/m³ | US mean, noted in the input |
+| PM2.5 | 8 µg/m³ | Sourced: EPA 2023 national median 8.1 |
 | Magnesium | 280 mg/day | Typical intake, illustrative |
 | Coffee | 2 cups/day | Illustrative |
-| Height/weight | 168 cm / 84 kg | US-average BMI approximation |
-| Fiber | 15 g/day | US average, noted |
-| Fruit/veg | 2.6 servings/day | US average, noted |
-| Steps | 4,800/day | US average, noted |
-| Sitting | 9 h/day | US average, noted |
-| Processed meat | 1.5 servings/wk | US average, noted |
-| SSB | 4.9 servings/wk | US average, noted |
-| Nuts | 5 g/day | US average, noted |
-| Sleep | 7 h/night | Typical, noted |
+| Height/weight | 168 cm / 84 kg | Sourced: CDC/NCHS 2021–2023 sex-specific means |
+| Fiber | 16 g/day | Sourced: USDA WWEIA 2021–2023 mean 16.3 |
+| Fruit/veg | 2.6 servings/day | Sourced: USDA WWEIA 2017–2018, 2.62 cup-eq/day |
+| Steps | 5,000/day | Sourced: Bassett 2010 mean 5,117 |
+| Sitting | 8 h/day | Sourced: Matthews 2008 measured 7.7 h/day |
+| Processed meat | 1.5 servings/wk | Illustrative |
+| SSB | 4.9 servings/wk | Illustrative |
+| Nuts | 5 g/day | Illustrative |
+| Sleep | 7 h/night | Reference: AASM minimum; NHIS 2024 sufficiency data |
 | Alcohol | 2.5 drinks/wk | Illustrative US average |
 
-Every input now has a `defaults` audit entry in `factors.js` (45/45: 2 user, 29 illustrative, 14 reference), and the sources page renders the full table. **No default is marked `sourced` yet:** the effect sizes have source keys, but the default values themselves do not. The country-default selector overrides BMI/alcohol/activity with WHO data, so the most consequential anchors are sourced on that path. A future pass should add default-specific sources (NHANES/EPA/WHO) and mark them `sourced`.
+Every input has a `defaults` audit entry in `factors.js` (45/45: **7 sourced, 21 illustrative, 15 reference, 2 user**), and the sources page renders the full table with citations for sourced/reference anchors. The sourced anchors are height/weight (CDC/NCHS), steps (Bassett 2010), sitting (Matthews 2008), fiber (USDA WWEIA 2021–2023), fruit/veg (USDA WWEIA 2017–2018), PM2.5 (EPA 2023), and the 7 h sleep reference (NCHS 2024). Three values changed to match their sources: steps 4,800 → 5,000, sitting 9 → 8, and fiber 15 → 16 g/day; none changes the headline score because the score bands are unchanged. The remaining 21 illustrative defaults are the next data pass. The country-default selector still overrides BMI/alcohol/activity with WHO data.
 
 ---
 
@@ -317,7 +317,7 @@ Every input now has a `defaults` audit entry in `factors.js` (45/45: 2 user, 29 
 - **Age model:** real WPP `ex(age)` baseline + Gompertz relative HR shape; full `qx` scaling is the exact upgrade.
 - **Uncertainty:** fixed log-SE, not extracted CIs.
 - **Percentile:** US-only; country-specific distributions are not available yet.
-- **Legacy marginal sources:** sauna HRs are now verified and the purpose/stress/social/sleep happiness citations are explicitly marked indirect. The full legacy defaults audit and a dedicated adult sleep→wellbeing source remain.
+- **Legacy marginal sources:** sauna HRs are now verified and the purpose/stress/social/sleep happiness citations are explicitly marked indirect. The remaining 21 illustrative defaults and a dedicated adult sleep→wellbeing source remain.
 
 ---
 
