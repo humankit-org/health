@@ -281,7 +281,7 @@ The old marginal model's defaults remain in `factors.js`. Some are US averages w
 | Sleep | 7 h/night | Typical, noted |
 | Alcohol | 2.5 drinks/wk | Illustrative US average |
 
-A full legacy defaults pass — committing a source or an explicit “illustrative” label for every row — remains a TODO. The country-default selector already overrides the four most consequential inputs with WHO data.
+Every input now has a `defaults` audit entry in `factors.js` (45/45: 2 user, 29 illustrative, 14 reference), and the sources page renders the full table. **No default is marked `sourced` yet:** the effect sizes have source keys, but the default values themselves do not. The country-default selector overrides BMI/alcohol/activity with WHO data, so the most consequential anchors are sourced on that path. A future pass should add default-specific sources (NHANES/EPA/WHO) and mark them `sourced`.
 
 ---
 

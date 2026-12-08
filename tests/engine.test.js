@@ -68,6 +68,18 @@ console.log('\n[1] Data integrity');
   bmiSrcs.forEach((s) => ok(!!model.sources[s], 'bmi cites existing source "' + s + '"'));
   const baseSrcs = Array.isArray(model.baseline.source) ? model.baseline.source : [model.baseline.source];
   baseSrcs.forEach((s) => ok(!!model.sources[s], 'baseline cites existing source "' + s + '"'));
+
+  const defaultStatuses = ['sourced', 'derived', 'illustrative', 'reference', 'user'];
+  const auditIds = Object.keys(model.defaults || {});
+  ok(auditIds.length === model.inputs.length, 'defaults audit covers every input (' + auditIds.length + '/' + model.inputs.length + ')');
+  for (const input of model.inputs) {
+    const d = model.defaults && model.defaults[input.id];
+    ok(!!d, 'defaults audit entry: ' + input.id);
+    if (d) {
+      ok(defaultStatuses.includes(d.status), input.id + ' default status valid: ' + d.status);
+      ok(!!d.note && d.note.length > 5, input.id + ' default note present');
+    }
+  }
 }
 
 console.log('\n[2] Single-factor effects');

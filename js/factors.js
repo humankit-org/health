@@ -2124,6 +2124,67 @@ const HEALTH_MODEL = {
     },
   ],
 
+  /*
+   * Defaults audit. Every input needs an entry here; the tests fail if one is
+   * missing. Status meanings:
+   *   sourced      — the default is a published population value with a source
+   *   derived      — the default is computed from other inputs
+   *   illustrative — a plausible population-average approximation, no dedicated source yet
+   *   reference    — a neutral/reference level (off, never, none, sufficient)
+   *   user         — a personal starting value, not a population average
+   *
+   * The effect sizes are sourced; most default values are illustrative
+   * population anchors. Country defaults override BMI/alcohol/activity with
+   * WHO data where available.
+   */
+  defaults: {
+    age: { status: 'user', note: 'Starting age, not a population average.' },
+    sex: { status: 'user', note: 'The baseline uses the total when unspecified.' },
+    heightCm: { status: 'illustrative', note: 'US-average approximation; feeds BMI. Country defaults override height/weight.' },
+    weightKg: { status: 'illustrative', note: 'US-average approximation; feeds BMI 29.8. Country defaults override height/weight.' },
+    cardio: { status: 'illustrative', note: 'US leisure-time average approximation (~1 h/week); no dedicated source.' },
+    strength: { status: 'illustrative', note: '1 session/week placeholder; no population source.' },
+    occupationalPA: { status: 'illustrative', note: '0.5 h/day placeholder.' },
+    steps: { status: 'illustrative', note: 'US average ~4,500–5,000 steps/day; no dedicated source key.' },
+    sitting: { status: 'illustrative', note: 'US average ~8–10 h/day; no dedicated source key.' },
+    fiber: { status: 'illustrative', note: 'US average ~15 g/day; no dedicated source key.' },
+    fruitVeg: { status: 'illustrative', note: 'US average ~2.6 servings/day; no dedicated source key.' },
+    alcohol: { status: 'illustrative', note: 'US average approximation; country defaults override with WHO data.' },
+    smoking: { status: 'reference', note: 'Non-smoker reference, not a population prevalence.' },
+    cigarettesPerDay: { status: 'illustrative', note: 'Mid current-smoker category; only used when smoking is Current.' },
+    coffee: { status: 'illustrative', note: 'Typical intake; no population source key.' },
+    snus: { status: 'reference', note: 'Reference: non-user.' },
+    cannabis: { status: 'reference', note: 'Reference: never-use.' },
+    magnesium: { status: 'illustrative', note: 'Typical intake ~250–350 mg/day; no dedicated source key.' },
+    purpose: { status: 'illustrative', note: 'Mid-scale placeholder.' },
+    processedMeat: { status: 'illustrative', note: 'US average ~1–2 servings/week; no dedicated source key.' },
+    ssb: { status: 'illustrative', note: 'US average ~4.9 servings/week; no dedicated source key.' },
+    fish: { status: 'illustrative', note: '1–2 servings/week typical; no population source key.' },
+    nuts: { status: 'illustrative', note: 'US average low (~5 g/day); no dedicated source key.' },
+    sleep: { status: 'illustrative', note: 'Typical 7 h/night; the effect source is Cappuccio, not the average.' },
+    stress: { status: 'illustrative', note: 'Mid-scale placeholder.' },
+    social: { status: 'illustrative', note: '3 days/week placeholder.' },
+    screenTime: { status: 'illustrative', note: 'US average ~5 h/day; no dedicated source key.' },
+    meditation: { status: 'reference', note: 'Reference: none.' },
+    sleepRegularity: { status: 'illustrative', note: 'Mid-scale placeholder.' },
+    sauna: { status: 'reference', note: 'Reference: none.' },
+    creatine: { status: 'reference', note: 'Reference: not supplementing.' },
+    omega3: { status: 'reference', note: 'Reference: not supplementing.' },
+    vitaminD: { status: 'reference', note: 'Reference: assumed sufficient, not measured.' },
+    ironDeficiency: { status: 'reference', note: 'Reference: not known deficient.' },
+    cognitiveTraining: { status: 'reference', note: 'Reference: none.' },
+    pm25: { status: 'illustrative', note: 'US mean ~8 µg/m³; no dedicated source key.' },
+    sunExposure: { status: 'illustrative', note: 'US average ~1–2 h/day; no dedicated source key.' },
+    vo2maxOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    vo2max: { status: 'illustrative', note: 'US average ~33 ml/kg/min; no dedicated source key.' },
+    bodyFatOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    bodyFat: { status: 'illustrative', note: 'US average ~35%; no dedicated source key.' },
+    gripOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    grip: { status: 'illustrative', note: 'US average ~30 kg; no dedicated source key.' },
+    rhrOn: { status: 'reference', note: 'Reference: measured value not supplied.' },
+    rhr: { status: 'illustrative', note: 'US average ~72 bpm; no dedicated source key.' },
+  },
+
   // Derived input: BMI computed from heightCm/weightKg, then this effect applies.
   // diangelantonio2016 individual-participant meta (239 studies, never-smokers): J-shaped mortality curve
   // Nadir BMI 20-25 for all-cause; CVD follows same J but with broader nadir (22-27) and steeper above 30

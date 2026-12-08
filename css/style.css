@@ -1077,3 +1077,39 @@ summary:focus-visible {
   background: rgba(0, 0, 0, 0.22);
   border-color: rgba(255, 255, 255, 0.45);
 }
+
+/* defaults audit table */
+.defaults-wrap { overflow-x: auto; }
+.defaults-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.defaults-table th,
+.defaults-table td {
+  text-align: left;
+  padding: 0.45rem 0.5rem;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.defaults-table th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+.defaults-table tbody tr:first-child td { border-top: 0; }
+.default-status {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.default-status.sourced { background: var(--accent-soft); color: var(--good); }
+.default-status.derived { background: #e8eef8; color: #355a9a; }
+.default-status.illustrative { background: var(--warn-bg); color: #8a6d1a; }
+.default-status.reference { background: #eef1ef; color: var(--ink-soft); }
+.default-status.user { background: #f0e9f8; color: #6b4a8f; }

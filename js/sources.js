@@ -23,6 +23,24 @@
     });
   document.getElementById('ref-list').innerHTML = items.join('');
 
+  function defaultValue(input) {
+    if (input.kind === 'slider') return `${input.default} ${input.unit || ''}`.trim();
+    if (input.kind === 'segmented') {
+      const o = (input.options || []).find((x) => x.value === input.default);
+      return o ? o.label : String(input.default);
+    }
+    if (input.kind === 'toggle') return input.default ? 'On' : 'Off';
+    return String(input.default);
+  }
+
+  const defaultsHost = document.getElementById('defaults-list');
+  if (defaultsHost) {
+    defaultsHost.innerHTML = model.inputs.map((input) => {
+      const d = (model.defaults && model.defaults[input.id]) || { status: 'illustrative', note: 'No audit entry yet.' };
+      return `<tr><td>${input.label}</td><td>${defaultValue(input)}</td><td><span class="default-status ${d.status}">${d.status}</span></td><td>${d.note}</td></tr>`;
+    }).join('');
+  }
+
   const versionEl = document.getElementById('model-version');
   if (versionEl) versionEl.textContent = model.meta.version;
 })();

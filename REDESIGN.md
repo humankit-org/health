@@ -466,7 +466,8 @@ No DOM.
 - [x] Audit the new score, two-axis table, smoking dose, and country data (`AUDIT.md`).
 - [x] Audit the new profile defaults and derived country values; range/option tests added.
 - [x] Audit sauna HRs against Laukkanen 2015 and mark the purpose/stress/social happiness citations as indirect; sleep→happiness is now low evidence (adolescent samples).
-- [ ] Full legacy defaults/source pass (remaining).
+- [x] Defaults audit coverage: every input has a status/note (45/45); sources page table added.
+- [ ] Add default-specific sources (NHANES/EPA/WHO) for the 29 illustrative defaults.
 - [ ] Add a separate adiposity axis using a joint BMI×PA table (Mayo 2021). The within-category BMI ratio was prototyped and rejected because the coarse BMI score points can invert BMI 29 vs 33.
 - [ ] Add country-specific score distributions where available (percentile is still US-only).
 - [x] Add WPP age-specific `ex(age)` tables; Gompertz is now only the relative HR shape within the real baseline.
