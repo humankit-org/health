@@ -548,12 +548,12 @@
           <h3>Your five factors</h3>
           <ul class="factor-list">${factorHtml}</ul>
           <p class="score-formula">${s.factors.map((f) => `${esc(f.label)} ${f.score}`).join(' + ')} = ${s.score}/25</p>
-          <p class="profile-note">Not included in this score: sleep, stress, social contact, purpose, sauna, coffee, supplements, air pollution, sun, strength training, steps, sitting, VO2 max, body fat, grip and resting heart rate. Those are explored separately.</p>
+          <p class="profile-note">Not included in this score: sleep, stress, social contact, purpose, sauna, coffee, supplements, air pollution, sun, strength training, steps, sitting, VO2 max, body fat, grip and resting heart rate. Those are explored separately. The joint LE table uses broad BMI bands; the continuous BMI estimate is in Explore.</p>
         </section>
 
         ${mythHtml}
 
-        <p class="profile-footnote">Population associations, not a prediction. The score is calibrated to the Li 2018 joint cohort; the life-expectancy number uses a simple life-table model and treats smoking separately.</p>
+        <p class="profile-footnote">Population associations, not a prediction. The score is calibrated to the Li 2018 joint cohort; the life-expectancy number uses UN WPP 2024 age tables and treats smoking separately.</p>
       </div>`;
     restoreFocus(activeId);
   }
