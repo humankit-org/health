@@ -335,9 +335,9 @@
   };
 
   function renderModeNav() {
-    return `<div class="mode-nav" role="tablist" aria-label="View">
-      <button type="button" role="tab" data-mode="profile" class="${state.mode === 'profile' ? 'active' : ''}" aria-selected="${state.mode === 'profile'}">Profile</button>
-      <button type="button" role="tab" data-mode="explore" class="${state.mode === 'explore' ? 'active' : ''}" aria-selected="${state.mode === 'explore'}">Explore a lever</button>
+    return `<div class="mode-nav" role="group" aria-label="View">
+      <button type="button" id="mode-profile" data-mode="profile" class="${state.mode === 'profile' ? 'active' : ''}" aria-pressed="${state.mode === 'profile'}">Profile</button>
+      <button type="button" id="mode-explore" data-mode="explore" class="${state.mode === 'explore' ? 'active' : ''}" aria-pressed="${state.mode === 'explore'}">Explore a lever</button>
     </div>`;
   }
 
@@ -458,15 +458,23 @@
     if (card) card.classList.add('explore-selected');
   }
 
+  function restoreFocus(id) {
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (el && typeof el.focus === 'function') el.focus();
+  }
+
   function updateProfileSummary(result) {
     const host = document.getElementById('profile-summary');
     if (!host || !scoreEngine || !baselines) return;
+    const activeId = document.activeElement && document.activeElement.id;
     if (!result) result = engine.evaluate(model, state);
     updateStartNote();
     const baseline = baselines.populations.find((p) => p.id === state.baselineId) || baselines.populations[0];
     const s = scoreEngine.evaluate(model, state, { baseline });
     if (state.mode === 'explore') {
       host.innerHTML = renderModeNav() + renderExplorePanel(result, s, baseline);
+      restoreFocus(activeId);
       return;
     }
     const levers = scoreEngine.topLevers(model, state, { baseline }, 3);
@@ -547,6 +555,15 @@
 
         <p class="profile-footnote">Population associations, not a prediction. The score is calibrated to the Li 2018 joint cohort; the life-expectancy number uses a simple life-table model and treats smoking separately.</p>
       </div>`;
+    restoreFocus(activeId);
+  }
+
+  function announceResult() {
+    const host = document.getElementById('result-status');
+    if (!host || !scoreEngine || !baselines) return;
+    const baseline = baselines.populations.find((p) => p.id === state.baselineId) || baselines.populations[0];
+    const s = scoreEngine.evaluate(model, state, { baseline });
+    host.textContent = `Score ${s.score} of ${s.maxScore}. Expected age at death ${s.expectedAge.toFixed(1)} years, ${fmtSigned(s.delta)} years versus the ${baseline.label} baseline.`;
   }
 
   // ------------------------------------------------------------- formatting
@@ -800,6 +817,8 @@
       }
     });
 
+    document.getElementById('inputs').addEventListener('change', () => announceResult());
+
     document.getElementById('reset').addEventListener('click', () => {
       const baselineId = state.baselineId;
       const p = baselines.profileForPopulation(baselineId);
@@ -808,6 +827,7 @@
       const select = document.getElementById('profile-select');
       if (select) select.value = 'country';
       update(engine.evaluate(model, state));
+      announceResult();
     });
 
     document.getElementById('baseline-select').addEventListener('change', (e) => {
@@ -817,11 +837,13 @@
       } else {
         update(engine.evaluate(model, state));
       }
+      announceResult();
     });
 
     document.getElementById('profile-select').addEventListener('change', (e) => {
       if (e.target.value === 'custom') return;
       applyProfile(e.target.value);
+      announceResult();
     });
 
     document.getElementById('profile-summary').addEventListener('click', (e) => {
@@ -829,6 +851,7 @@
       if (!btn) return;
       state.mode = btn.dataset.mode;
       update(engine.evaluate(model, state));
+      announceResult();
     });
 
     document.getElementById('profile-summary').addEventListener('change', (e) => {

@@ -1053,3 +1053,27 @@ footer {
 
 .input.dependency-closed { opacity: 0.45; }
 .input.dependency-closed input[type="range"] { cursor: not-allowed; }
+
+/* accessibility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+select:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.score-note { opacity: 0.9; }
+.score-warning {
+  background: rgba(0, 0, 0, 0.22);
+  border-color: rgba(255, 255, 255, 0.45);
+}
