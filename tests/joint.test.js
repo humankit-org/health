@@ -156,6 +156,24 @@ console.log('\n[8] Legacy-total quarantine');
   ok(!headline.legacyTotals, 'joint headline is not a legacy total');
 }
 
+console.log('\n[9] All-cause uncertainty');
+{
+  const start = joint.evaluate(model, defaults, { baseline: us });
+  ok(start.allCause.hrLow < start.allCause.hr && start.allCause.hr < start.allCause.hrHigh,
+    'all-cause range brackets the central estimate');
+  const logWidth = (r) => Math.log(r.allCause.hrHigh / r.allCause.hrLow);
+  ok(logWidth(start) > 0.2,
+    'all-cause range includes model uncertainty, not just the narrow Table 2 CI (' + logWidth(start).toFixed(2) + ')');
+
+  const light = joint.evaluate(model, withValues({ smoking: 'current', cigarettesPerDay: 3 }), { baseline: us });
+  const heavy = joint.evaluate(model, withValues({ smoking: 'current', cigarettesPerDay: 30 }), { baseline: us });
+  ok(logWidth(heavy) > logWidth(light),
+    'heavy smoking widens the all-cause range (published dose CI)');
+
+  ok(model.score.allCauseModelLogSe > 0, 'model-form log-SE term is present');
+  ok(model.score.uncertaintyLogSe === undefined, 'old placeholder uncertaintyLogSe is removed');
+}
+
 if (failures) {
   console.error('\n' + failures + ' joint test(s) failed.');
   process.exit(1);

@@ -1,7 +1,9 @@
 # Migration audit & the "soft clamp" question — research report
 
-**Branch audited:** `migration` (HEAD `b401269`, off `main` `3e8cd6c`).
+**Branch audited:** `migration` (off `main` `3e8cd6c`).
 **Date:** 2026-12-14.
+**Status:** implementation started 2026-12-14. Recommendation 1 (all-cause
+uncertainty) is implemented; see §4 and §6. The rest remain open.
 **Scope:** audit the joint-model migration against the problems it set out to
 solve, assess the research backing of each component, and answer a specific
 proposal: replace the old hard clamp with a smooth "diminishing-returns" curve
@@ -289,20 +291,30 @@ published data and reintroduce an invented, non-smooth cap.
 ## 4. Recommendations (priority order)
 
 1. **Replace the placeholder `uncertaintyLogSe: 0.10`** on the all-cause range
-   with CI bounds extracted from Li 2018 (the cause-specific cards already have
-   real CIs). Highest honesty impact for lowest effort.
-2. **Decide the reference profile (PLAN.md §2.1b).** Either relabel clearly
-   (done) or source the six defaults and re-anchor `1.0×` to a population
-   median. This is the biggest remaining *semantic* gap.
-3. **Fix the BMI compression (adiposity×PA axis).** The single largest
-   *quantitative* gap; port the Sanchez-Lastra 2021 cells already extracted on
-   `conflation-problem`, as a calibrated axis — not a multiplier.
+   with a sourced range. **Implemented** (2026-12-14): the range now combines
+   the Li 2018 Table 2 all-cause count-row CI, the published smoking-dose CI
+   when relevant, and a model-form term (SD 0.14 of the log-ratio between the
+   Table 2 count model and the eFigure 4 two-axis model across the never/past
+   5-factor grid). See §6.
+2. **Decide the reference profile (PLAN.md §2.1b).** **Decision taken
+   (2026-12-14):** keep the clearly labelled starting-profile reference for
+   now; re-anchoring `1.0×` to a population median is deferred until the six
+   defaults that feed the joint count are sourced. Swapping in another
+   approximation and calling it "population" would repeat the old mistake.
+3. **Fix the BMI compression (adiposity×PA axis).** Still open — the single
+   largest *quantitative* gap. The sources page and the headline-factor band
+   label disclose that BMI 25–29.9 / 30–34.9 are single steps, but the axis
+   itself needs the Sanchez-Lastra 2021 cells ported and validated. Do not
+   substitute a multiplier.
 4. **Document the all-cause extreme explicitly.** State on the card or the
    method page that the model's theoretical best-vs-worst is ~86% (vs Li 2018's
    74% count / ~83% two-axis figure), and that the extra comes from the heavy-
-   smoking dose. Surface it rather than let a reviewer discover it.
-5. **Smooth the step cliffs per-input** with published dose-response
-   interpolation where data exists (cardio first).
+   smoking dose. **Implemented** on the sources page (2026-12-14).
+5. **Smooth only the attribution chip where a published dose-response exists**
+   (cardio first). Do not smooth the joint activity band: Li 2018 defines the
+   low-risk factor as a band, and interpolating it would invent a new joint
+   model. The band readout already discloses the step. **Deferred** pending a
+   decision on whether the chip and the headline should disagree.
 6. **Then**, and only then, consider absolute risk (needs `qx` + cause-specific
    baseline rates) and country-specific diets.
 
@@ -330,3 +342,48 @@ published data and reintroduce an invented, non-smooth cap.
   2016;388:776–786. (BMI J-curve.)
 - UN WPP 2024 (life tables); World Bank WDI 2024 (LE at birth); NHANES 2013–2014
   (Li 2018 supplement, score distribution).
+
+---
+
+## 6. Implementation log — all-cause uncertainty (2026-12-14)
+
+Recommendation 1 is implemented on `migration`.
+
+**Before:** `score.js` used `uncertaintyLogSe: 0.10`, a documented placeholder.
+At the starting profile the card showed `1.00×`, range `0.82–1.22`.
+
+**After:** `score.allCauseLogSe()` combines, in log space:
+
+1. **Li 2018 Table 2 all-cause count-row CI** for the user's low-risk count.
+   Example: count 2 row `0.61 (0.59–0.62)` → log-SE `0.013`.
+2. **Li 2018 smoking-dose CI** when the user is a current smoker. Example:
+   ≥25/day `2.87 (2.70–3.06)` → log-SE `0.032`.
+3. **A model-form term, `allCauseModelLogSe: 0.14`**, defined as the SD of the
+   log-ratio between the Table 2 count model and the eFigure 4 two-axis model
+   across the never/past 5-factor score grid (625 + 625 profiles). This is the
+   measured disagreement between the two published all-cause implementations,
+   not a guess.
+
+The components add in quadrature. New ranges (US baseline, age 40):
+
+| Profile | Central | Range before | Range now |
+|---|---:|---:|---:|
+| Starting profile | 1.00 | 0.82–1.22 | 0.76–1.32 |
+| Health-conscious | 0.76 | 0.63–0.93 | 0.55–1.05 |
+| Health-conscious + smoker | 1.41 | 1.15–1.72 | 1.06–1.87 |
+| Worst realistic | 4.53 | 3.72–5.51 | 3.42–6.00 |
+
+The wider range is deliberate: the old 0.10 was narrower than the measured
+disagreement between the two published models. The healthy-smoker range no
+longer crosses 1.0, which is the correct ranking.
+
+**Guard tests added** (`tests/joint.test.js` §9): range brackets the central
+estimate; the default log-width exceeds the narrow Table 2 CI alone; heavy
+smoking widens the range; the placeholder field is gone.
+
+**Still open:** the two-axis LE table itself does not publish per-cell CIs, so
+the model-form term remains an approximation derived from model disagreement.
+If the Li 2018 supplement contains two-axis CIs, replace `allCauseModelLogSe`
+with them.
+
+

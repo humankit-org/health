@@ -92,7 +92,8 @@ published source before code.
   mean the population, source the six illustrative defaults that feed the
   joint count (`cardio`, `alcohol`, `processedMeat`, `fish`, `nuts`, `ssb`),
   recompute the reference count, and update every test. This shifts every HR,
-  so it ships as its own change.
+  so it ships as its own change. **Decision (2026-12-14):** relabel now;
+  re-anchor only after those defaults are sourced.
 - [ ] **2.2 Adiposity × activity axis (data).** The joint table treats BMI
   25–29.9 as one step, so BMI 30 vs 35 barely moves. The clean fix is a
   calibrated axis, not a multiplier. Starting point: Sanchez-Lastra 2021
@@ -114,6 +115,10 @@ published source before code.
 - [ ] **2.6 Defaults sourcing (data).** 21 of 45 defaults are illustrative.
   Source the ones that feed the headline first (activity, alcohol, and the
   diet components), then the extras.
+- [x] **2.7 All-cause uncertainty (this branch).** Replace the placeholder
+  `uncertaintyLogSe: 0.10` with the Li 2018 Table 2 count-row CI, the
+  smoking-dose CI, and a measured model-form term (SD 0.14 of the log-ratio
+  between the Table 2 and eFigure 4 models). See `AUDIT.md` §6.
 
 ## 4. Stage 3 — Absolute risk (blocked on data)
 
@@ -198,6 +203,15 @@ Branch `migration`, created from `main` at `3e8cd6c`.
 - **Cause-specific smoking disclosure added.** A current smoker sees a note on
   the cancer/CVD cards that those count tables fold smoking into the five
   factors and may understate it.
+- **All-cause range replaced with sourced uncertainty.** The old placeholder
+  `uncertaintyLogSe: 0.10` is gone. The range now combines the Li 2018 Table 2
+  count-row CI, the smoking-dose CI, and a measured model-form term (SD 0.14
+  from the two published all-cause implementations). Default range widened from
+  `0.82–1.22` to `0.76–1.32`; healthy smoker now `1.06–1.87` instead of
+  crossing 1.0.
+- **All-cause extreme documented.** The sources page now states the ~0.14×
+  theoretical best-vs-worst contrast and why it exceeds Li's 0.26× count
+  contrast.
 - **Gauge range widened.** The hazard gauge now runs `0.2×–6.0×` (was
   `0.3×–3.0×`) so the new, unclamped extremes are visible instead of pinned at
   the edge.

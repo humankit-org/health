@@ -76,6 +76,46 @@
     return cats.find((c) => dose <= c.max) || cats[cats.length - 1];
   }
 
+  // Published CI -> log-space standard error. Returns 0 when the row is the
+  // reference (no width) or the bounds are unusable.
+  function logSeFromBounds(central, low, high) {
+    if (!(central > 0 && low > 0 && high > low)) return 0;
+    return (Math.log(high) - Math.log(low)) / (2 * 1.96);
+  }
+
+  // Number of the five factors at or above the low-risk threshold. This is the
+  // count that indexes Li 2018 Table 2 for the cause-specific and all-cause
+  // ranges. It mirrors joint.lowRiskCount by design.
+  function lowRiskFactorCount(model, factors) {
+    const min = (model.score.causeSpecific && model.score.causeSpecific.lowRisk)
+      || { minScore: 4, smokingMinScore: 5 };
+    let count = 0;
+    for (const f of factors) {
+      const threshold = f.id === 'smoking' ? min.smokingMinScore : min.minScore;
+      if (f.score >= threshold) count++;
+    }
+    return count;
+  }
+
+  // All-cause HR standard error: published count-row CI + smoking-dose CI (when
+  // current) + the model-form term, combined in quadrature in log space.
+  function allCauseLogSe(model, factors, values) {
+    const cs = model.score.causeSpecific;
+    let variance = Math.pow(model.score.allCauseModelLogSe || 0, 2);
+    if (cs && Array.isArray(cs.allCause) && cs.allCause.length) {
+      const count = lowRiskFactorCount(model, factors);
+      const row = cs.allCause[Math.max(0, Math.min(cs.allCause.length - 1, count))];
+      const rowSe = logSeFromBounds(row.hr, row.hrLow, row.hrHigh);
+      variance += rowSe * rowSe;
+    }
+    if (values.smoking === 'current') {
+      const dose = smokingDoseCategory(model, values.cigarettesPerDay);
+      const doseSe = logSeFromBounds(dose.hr, dose.hrLow, dose.hrHigh);
+      variance += doseSe * doseSe;
+    }
+    return Math.sqrt(variance);
+  }
+
   function factorScores(model, values) {
     const out = [];
     for (const factor of model.score.factors) {
@@ -243,7 +283,7 @@
       smokingDoseMultiplier = dose.hr / model.score.smokingDose.averageHr;
     }
     const hr = baseHr * smokingDoseMultiplier;
-    const se = model.score.uncertaintyLogSe || 0;
+    const se = allCauseLogSe(model, factors, values);
     const wide = life.widenHr(hr, se);
     // If the baseline has a real WPP ex(age) curve, anchor the Gompertz model
     // to the baseline remaining LE at the user's age and apply the HR from

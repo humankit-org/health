@@ -24,7 +24,7 @@
 const HEALTH_MODEL = {
   meta: {
     name: 'HumanKit Health',
-    version: '0.9.0-migration',
+    version: '0.9.1-migration',
     updated: '2026-12-14',
   },
 
@@ -111,9 +111,15 @@ const HEALTH_MODEL = {
     // uses the selected country's WPP ex(age) curve when available; this is
     // only used if a baseline has no life table.
     referenceLe: 79.0,
-    // Log-space standard error used to widen the score HR into a range.
-    // Placeholder until the published score-specific CIs are extracted.
-    uncertaintyLogSe: 0.10,
+    // Uncertainty for the all-cause joint HR. The two-axis LE model does not
+    // publish per-cell CIs, so the range combines two sourced components:
+    //   1. the Li 2018 Table 2 all-cause count-row CI (sampling error), and
+    //   2. a model-form term: the SD of the log-ratio between the Table 2
+    //      count model and the eFigure 4 two-axis model across the never/past
+    //      5-factor score grid (625 + 625 profiles; SD 0.14).
+    // 0.14 replaces the old placeholder 0.10. Cause-specific rows use their own
+    // published CIs; the smoking-dose CI is added when relevant.
+    allCauseModelLogSe: 0.14,
     factors: [
       {
         id: 'bmi',
