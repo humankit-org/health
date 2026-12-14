@@ -169,6 +169,17 @@ input[type="range"] {
   color: var(--ink-soft);
 }
 
+/* The 1–5 band the joint headline uses. Muted: it explains a step, it is not
+   a second risk number. Empty bands stay hidden. */
+.joint-band {
+  margin: 0.1rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+.joint-band:empty { display: none; }
+
 .bmi-readout {
   padding: 0.55rem 0 0.8rem;
   font-size: 0.85rem;

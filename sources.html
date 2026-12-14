@@ -65,9 +65,12 @@
 
     <p><strong>Reference points.</strong> The hazard gauge compares to the
     model's starting profile (the input defaults). That profile is healthier
-    than the population average. The life-expectancy baseline is the selected
-    population's average. These are different references; the method is being
-    simplified in a later pass.</p>
+    than the population average, so it is labelled “starting profile”, not
+    “average”. The life-expectancy baseline is the selected population's
+    average from the UN WPP life table. The two references are deliberately
+    different: one answers “how does this profile compare with the site's
+    starting point?”, the other answers “how many years does this population
+    expect at this age?”.</p>
 
     <ul>
       <li>Studies also give confidence intervals; the isolated chips combine
@@ -85,9 +88,9 @@
     <p>Similarly, cognition and happiness are deliberately very fuzzy, as there's no real measure of “brain score”.</p>
     <h3>Caveats</h3>
     <p>The joint model compresses within-category gradients. The two-axis all-cause model treats BMI 25–29.9 as one step, so BMI 30 vs 35 barely changes the life-expectancy total even though the isolated BMI chip moves. The clean fix is a calibrated adiposity×PA axis, not another multiplier.</p>
+    <p>The headline is not the product of the per-input chips. Multiplying those overlapping associations was what produced the old extreme totals and forced the clamp. The joint model uses published count tables instead, which is why a few large slider moves no longer compound into an implausible result.</p>
     <p>The cancer/CVD count table includes smoking as one of five factors, not a separate axis. It can understate smoking's cause-specific effect. The all-cause/LE model does separate smoking.</p>
     <p>Country diets are regional proxies, not national food surveys. The percentile is US-only. The two-axis table is an approximate read from Li 2018 eFigure 4.</p>
-    <p>The reference currently compares the hazard gauge to the model's starting profile, which is not the population average. The life-expectancy baseline is the population average. This is a known inconsistency, documented in <a href="https://github.com/humankit-org/health/blob/main/MODEL.md">MODEL.md</a>.</p>
     <p>The goal of the website is to give a collected overview of what lifestyle factors are associated with, and by how much, while sharing some new information. A daily multivitamin is not “healthy” enough to offset never exercising.</p>
 
   </section>

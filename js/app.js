@@ -55,6 +55,9 @@
       const extra = model.inputs.filter((i) => i.group === group.id && i.extra);
       if (!primary.length && !extra.length) continue;
       const section = el(`<section class="group"><h2>${group.title}</h2></section>`);
+      if (group.id === 'diet') {
+        section.appendChild(el('<p class="joint-band" id="band-diet"></p>'));
+      }
       for (const input of primary) section.appendChild(renderInput(input));
       if (extra.length) {
         const details = el(`<details class="advanced-toggle">
@@ -65,6 +68,7 @@
       if (group.id === 'you') {
         const bmi = el('<div class="bmi-readout" id="bmi-readout" aria-live="polite"></div>');
         section.appendChild(bmi);
+        section.appendChild(el('<p class="joint-band" id="band-bmi"></p>'));
       }
       host.appendChild(section);
     }
@@ -111,6 +115,7 @@
     }
     card.innerHTML = `${control}
       <p class="input-hint" id="hint-${input.id}">${input.hint || ''}</p>
+      <p class="joint-band" id="band-${input.id}"></p>
       <div class="chips" id="chips-${input.id}"></div>`;
     return card;
   }
@@ -163,11 +168,11 @@
               <div class="gauge-marker" id="hr-marker"></div>
               <div class="gauge-ref" title="Starting profile = 1.0"></div>
             </div>
-            <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
+            <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
           </div>
         </div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-mortality"></ul><p class="ci-note">These are single-input associations. They overlap and are not multiplied into the joint headline. Ranges combine 95% CI, widened where evidence is thin.</p></details>
-        <p class="joint-note">Headline: Li 2018 joint model (smoking × four non-smoking factors). Hazard ratio, not absolute risk. Gauge reference = starting profile; the population baseline is separate.</p>
+        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-mortality"></ul><p class="ci-note">These are single-input associations vs each study's own reference level. They overlap and are not multiplied into the joint headline. Ranges combine 95% CI, widened where evidence is thin.</p></details>
+        <p class="joint-note">Headline: Li 2018 joint model (smoking × four non-smoking factors). No clamp — extreme profiles can move beyond the old 4.0× ceiling when the published table does. Hazard ratio, not absolute risk. Gauge reference = starting profile; the population baseline is separate.</p>
         <details class="lever-details"><summary>Concrete what-ifs (one at a time)</summary><ul class="lever-list" id="lever-list"></ul><p class="ci-note">Each row changes one input and re-runs the joint model. These are not additive.</p></details>
       </div>
       <div class="output-row split">
@@ -180,9 +185,9 @@
           <div class="gauge-marker" id="cancer-marker"></div>
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
-        <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cancer"></ul><p class="ci-note">These are single-input associations, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cancer-coverage"></p></details>
-        <p class="joint-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
+        <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
+        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cancer"></ul><p class="ci-note">These are single-input associations vs each study's own reference level, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cancer-coverage"></p></details>
+        <p class="joint-note" id="cancer-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
       </div>
       <div class="output-card" id="out-cvd">
         <h3>Cardiovascular mortality hazard</h3>
@@ -193,9 +198,9 @@
           <div class="gauge-marker" id="cvd-marker"></div>
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
-        <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cvd"></ul><p class="ci-note">These are single-input associations, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cvd-coverage"></p></details>
-        <p class="joint-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
+        <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
+        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cvd"></ul><p class="ci-note">These are single-input associations vs each study's own reference level, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cvd-coverage"></p></details>
+        <p class="joint-note" id="cvd-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
       </div>
       </div>
       <hr class="output-divider">
@@ -284,6 +289,7 @@
 
     updateInputReadouts(marginal);
     updateChips(marginal);
+    updateJointBands(headline);
     updateLifeExpectancy(headline);
     updateMortality(headline);
     updateCancer(headline);
@@ -344,7 +350,7 @@
     if (bmi && result.bmi) {
       const contrib = result.contributions.mortality.find((c) => c.inputId === 'bmi');
       bmi.innerHTML = contrib
-        ? `→ BMI ${result.bmi.toFixed(1)} (isolated mortality ${fmtPctFromHr(contrib.hrDelta)} ${refLink(contrib.source)})`
+        ? `→ BMI ${result.bmi.toFixed(1)} (isolated mortality ${fmtPctFromHr(contrib.hr)} ${refLink(contrib.source)})`
         : `→ BMI ${result.bmi.toFixed(1)} (not used — measured body fat % supplied instead)`;
     }
   }
@@ -358,16 +364,38 @@
         .filter((c) => c.inputId === input.id);
       const chips = [];
       for (const c of mine) {
-        if (c.hrDelta !== undefined && Math.abs(c.hrDelta - 1) > 0.005) {
+        if (c.hr !== undefined && Math.abs(c.hr - 1) > 0.005) {
           const which = result.contributions.cancer.includes(c) ? 'cancer' : result.contributions.cvd.includes(c) ? 'CVD' : 'all-cause';
-          chips.push(`<span class="chip ${c.hrDelta < 1 ? 'good' : 'bad'}" title="${c.note}">${which} ${fmtPctFromHr(c.hrDelta)} ${refLink(c.source)}</span>`);
+          chips.push(`<span class="chip ${c.hr < 1 ? 'good' : 'bad'}" title="${c.note}">${which} ${fmtPctFromHr(c.hr)} ${refLink(c.source)}</span>`);
         }
-        if (c.pointsDelta !== undefined && Math.abs(c.pointsDelta) > 0.001) {
+        if (c.points !== undefined && Math.abs(c.points) > 0.001) {
           const out = result.contributions.cognition.includes(c) ? 'cognition' : 'happiness';
-          chips.push(`<span class="chip ${c.pointsDelta > 0 ? 'good' : 'bad'}" title="${c.note}">${out} ${fmtSigned(c.pointsDelta)} ${refLink(c.source)}</span>`);
+          chips.push(`<span class="chip ${c.points > 0 ? 'good' : 'bad'}" title="${c.note}">${out} ${fmtSigned(c.points)} ${refLink(c.source)}</span>`);
         }
       }
       host.innerHTML = chips.join('');
+    }
+  }
+
+  // Show the 1–5 band the joint headline actually uses for each core factor.
+  // This is metadata, not another risk estimate: it makes the step functions
+  // visible without adding a second score to the UI.
+  function updateJointBands(result) {
+    const byId = {};
+    for (const f of result.factors || []) byId[f.id] = f;
+    const text = (f) => {
+      if (!f) return '';
+      const detail = f.id === 'diet' ? 'composite diet score' : f.detail;
+      return `Headline factor ${f.score}/5 · ${detail}`;
+    };
+    const note = 'The 1–5 factor score the joint headline uses. It is not a second risk estimate.';
+    const bmi = document.getElementById('band-bmi');
+    if (bmi) { bmi.textContent = text(byId.bmi); bmi.title = note; }
+    const diet = document.getElementById('band-diet');
+    if (diet) { diet.textContent = text(byId.diet); diet.title = note; }
+    for (const [factorId, inputId] of Object.entries({ activity: 'cardio', alcohol: 'alcohol', smoking: 'smoking' })) {
+      const host = document.getElementById('band-' + inputId);
+      if (host) { host.textContent = text(byId[factorId]); host.title = note; }
     }
   }
 
@@ -422,7 +450,7 @@
   function updateHrCard(ids, hrAvg, hrAvgLow, hrAvgHigh, subText) {
     document.getElementById(ids.estimate).textContent = hrAvg.toFixed(2);
     document.getElementById(ids.sub).textContent = subText;
-    const lo = Math.log(0.3), hi = Math.log(3.0);
+    const lo = Math.log(0.2), hi = Math.log(6.0);
     const pos = (x) => Math.min(100, Math.max(0, ((Math.log(x) - lo) / (hi - lo)) * 100));
     document.querySelector('#' + ids.gauge + ' .gauge-ref').style.left = pos(1) + '%';
     document.getElementById(ids.marker).style.left = pos(hrAvg) + '%';
@@ -449,6 +477,7 @@
       c.hrAvg, c.hrAvgLow, c.hrAvgHigh,
       `${fmtPctFromHr(c.hrAvg)} vs starting profile · range ${c.hrAvgLow.toFixed(2)}–${c.hrAvgHigh.toFixed(2)}`
     );
+    updateCauseNote('cancer-note', result);
     const cancerCoverage = document.getElementById('cancer-coverage');
     if (cancerCoverage) cancerCoverage.style.display = 'none';
   }
@@ -460,12 +489,25 @@
       c.hrAvg, c.hrAvgLow, c.hrAvgHigh,
       `${fmtPctFromHr(c.hrAvg)} vs starting profile · range ${c.hrAvgLow.toFixed(2)}–${c.hrAvgHigh.toFixed(2)}`
     );
+    updateCauseNote('cvd-note', result);
     const cvdCoverage = document.getElementById('cvd-coverage');
     if (cvdCoverage) cvdCoverage.style.display = 'none';
   }
 
+  // Li's cause-specific count table folds smoking into the five factors, so a
+  // current smoker can look better on cancer/CVD than on the all-cause card.
+  // Say so instead of adjusting the published table.
+  function updateCauseNote(id, result) {
+    const host = document.getElementById(id);
+    if (!host) return;
+    const base = 'Headline: Li 2018 joint 5-factor model. No clamp. Smoking is one of the five factors, not a separate axis.';
+    host.textContent = result.smokingStatus === 'current'
+      ? base + ' Current smoking may be understated here; the all-cause and life-expectancy cards treat smoking separately.'
+      : base;
+  }
+
   function updateBand(id, score) {
-    // Map points vs the average person (-3..+3) to marker position. Marker
+    // Map points vs the starting profile (-3..+3) to marker position. Marker
     // width = engine-computed fuzz: wider when contributing evidence is shakier.
     const p = Math.min(3, Math.max(-3, score.relPoints));
     const pct = ((p + 3) / 6) * 100;

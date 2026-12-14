@@ -30,11 +30,10 @@ honest.
 
 ## Current status
 
-**v0.8-joint (integration in progress).** Plain HTML/CSS/JS, zero build step,
+**v0.9-migration (close-out in progress).** Plain HTML/CSS/JS, zero build step,
 zero runtime dependencies.
 
-The headline model is being moved from "multiply every marginal HR and clamp"
-to published joint models:
+The headline model is published joint models:
 
 - **All-cause / life expectancy:** Li 2018 two-axis table (smoking status ×
   0–4 non-smoking low-risk factors), applied to UN WPP 2024 `ex(age)` curves
@@ -42,8 +41,10 @@ to published joint models:
 - **Cancer / CVD:** Li 2018 Table 2 joint count-specific HRs (0–5 low-risk
   factors). No clamp.
 - **Per-input chips:** the old marginal `engine.evaluate` contributions,
-  labelled "isolated association — not additive." They are for attribution,
-  not for producing the total.
+  labelled "isolated association — not additive." They show the current study
+  association (not a delta from the default) and are for attribution, not for
+  producing the total. The five joint factors also show the active 1–5
+  headline-factor score under the slider.
 - **Percentile:** Li 2018 expanded 6–25 score distribution (NHANES 2013–2014),
   shown as a small secondary card. The 0–25 score is not the headline.
 
@@ -54,6 +55,7 @@ implementation plan.
 index.html          main page: old dashboard layout (inputs + concrete outputs)
 sources.html        method, limitations, full disclaimer, reference list
 MODEL.md            branch history, joint-model decisions, merge plan
+PLAN.md             staged migration plan and remaining data blockers
 README.md           short project intro and run/test instructions
 AGENTS.md           this file
 css/style.css       all styling

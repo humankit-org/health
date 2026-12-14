@@ -146,7 +146,7 @@ console.log('\n[4] Calibration cross-checks (Gompertz vs published year-estimate
   approx(engine.hrToYears(model, engine.yearsToHr(model, -4.5)), -4.5, 1e-9, 'years<->hr round-trip');
 }
 
-console.log('\n[5] Combination + clamping');
+console.log('\n[5] Legacy combination + clamping (attribution only)');
 {
   const allHealthy = engine.evaluate(model, {
     ...referenceValues(),
@@ -154,8 +154,8 @@ console.log('\n[5] Combination + clamping');
     coffee: 4, sauna: 5, social: 7, stress: 2, sleep: 8,
     heightCm: 176, weightKg: 68,
   });
-  ok(allHealthy.mortality.clamped, 'all-healthy profile hits the humility floor (hrAvg ' + allHealthy.mortality.hrAvg + ')');
-  approx(allHealthy.mortality.hrAvg, model.constants.hrFloor, 1e-9, 'hrAvg clamped at floor');
+  ok(allHealthy.mortality.clamped, 'legacy all-healthy profile hits the floor (not the headline; hrAvg ' + allHealthy.mortality.hrAvg + ')');
+  approx(allHealthy.mortality.hrAvg, model.constants.hrFloor, 1e-9, 'legacy hrAvg clamped at floor');
   ok(allHealthy.lifeExpectancy.delta <= model.constants.yearsCapGain + 1e-9, 'LE gain capped');
 
   const mixed = engine.evaluate(model, { ...referenceValues(), cardio: 300, strength: 2 });

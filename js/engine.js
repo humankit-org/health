@@ -5,12 +5,13 @@
  * derived estimates. Kept dependency-free so it can run both in the browser
  * (window.HEALTH_ENGINE) and in node (tests/engine.test.js).
  *
- * Method in one paragraph:
- *   Every input contributes a hazard ratio (HR) for all-cause mortality. HRs
- *   are combined multiplicatively (independence assumption — see methodology
- *   on the page), clamped to sane bounds, and translated into years of life
- *   expectancy via a Gompertz approximation. Mind outputs (cognition,
- *   happiness) accumulate unitless points that map onto qualitative bands.
+ * This is the LEGACY MARGINAL LAYER, not the headline.
+ *
+ * It answers "what is this one input associated with?" by multiplying the
+ * per-input HRs, normalizing against the starting profile, and clamping. Those
+ * numbers overlap, so they must not produce a total. The headline totals live
+ * in joint.js (published Li 2018 joint models, no clamp). This module remains
+ * for attribution chips, contribution lists, findings, and mind bands.
  */
 
 (function (root, factory) {
@@ -113,10 +114,10 @@
   }
 
   /**
-   * Raw evaluation: combined HR vs each study's REFERENCE stratum (no clamp,
+   * Raw evaluation: combined HR vs each study's reference level (no clamp,
    * no anchoring, no years). Also records per-contribution deltas vs the
-   * input's default (population-average) value, so the UI can phrase every
-   * effect as "vs the average person".
+   * input's default value, so the UI can phrase every effect as "vs the
+   * starting profile". The defaults are not population averages.
    */
   function evaluateRaw(model, values) {
     const contributions = { mortality: [], cancer: [], cvd: [], cognition: [], happiness: [] };
@@ -241,8 +242,9 @@
     };
   }
 
-  // The population-average profile, evaluated once per model (defaults ARE the
-  // averages). Everything the user sees is anchored against this.
+  // The starting profile, evaluated once per model. It is the input defaults,
+  // which are healthier than the population average. Legacy normalization
+  // only — joint.js anchors the headline separately.
   const _avgCache = new WeakMap();
   function averageEval(model) {
     if (!_avgCache.has(model)) _avgCache.set(model, evaluateRaw(model, defaults(model)));
@@ -250,7 +252,13 @@
   }
 
   /**
-   * Evaluate the whole model, normalized so 1.0x = the average person.
+   * Legacy marginal total: multiply, normalize to the starting profile, clamp.
+   *
+   * DO NOT USE THIS FOR A HEADLINE. `mortality.hrAvg`, `cancer.hrAvg`,
+   * `cvd.hrAvg`, and `years` are kept for attribution math and legacy tests
+   * only. The app renders chips/contributions from this result but takes every
+   * total from joint.evaluate.
+   *
    * @param {object} model  HEALTH_MODEL
    * @param {object} values map of input id -> value (numbers; strings for segmented; bool for toggle)
    */
@@ -259,11 +267,11 @@
     const avg = averageEval(model);
     const cap = model.constants;
 
-    // Normalize: raw HR is vs the studies' reference strata; dividing by the
-    // average profile's HR makes 1.0x = the average person. Clamp the CENTRAL
-    // estimate (lifestyle effects overlap; don't overclaim) — then apply the
-    // combined uncertainty AROUND the clamped value so the range always
-    // brackets what we display.
+    // Legacy normalization: raw HR is vs the studies' reference strata;
+    // dividing by the starting profile's HR makes 1.0x = that profile. Clamp
+    // the CENTRAL estimate (lifestyle effects overlap; don't overclaim) — then
+    // apply the combined uncertainty AROUND the clamped value so the range
+    // always brackets what we display. joint.js does not use these values.
     const hrAvgRaw = raw.hr / avg.hr;
     const clamped = hrAvgRaw < cap.hrFloor || hrAvgRaw > cap.hrCeiling;
     const hrAvg = clamp(hrAvgRaw, cap.hrFloor, cap.hrCeiling);
@@ -330,10 +338,12 @@
     return {
       values: raw.values,
       bmi: raw.bmi,
+      // True on every legacy result. The headline comes from joint.js.
+      legacyTotals: true,
       mortality: {
         // vs the studies' reference strata (transparent internals):
         hr: raw.hr, hrLow: raw.hrLow, hrHigh: raw.hrHigh,
-        // vs the average person (what the UI shows):
+        // vs the starting profile (legacy; not the headline):
         hrAvg, hrAvgRaw, hrAvgLow, hrAvgHigh, clamped, years, yearsLow, yearsHigh,
       },
       lifeExpectancy: {
