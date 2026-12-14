@@ -301,10 +301,10 @@ published data and reintroduce an invented, non-smooth cap.
    defaults that feed the joint count are sourced. Swapping in another
    approximation and calling it "population" would repeat the old mistake.
 3. **Fix the BMI compression (adiposity×PA axis).** Still open — the single
-   largest *quantitative* gap. The sources page and the headline-factor band
-   label disclose that BMI 25–29.9 / 30–34.9 are single steps, but the axis
-   itself needs the Sanchez-Lastra 2021 cells ported and validated. Do not
-   substitute a multiplier.
+   largest *quantitative* gap. The sources page and the BMI headline-factor
+   label (now “(one step)”) disclose that BMI 25–29.9 / 30–34.9 are single
+   steps, but the axis itself needs the Sanchez-Lastra 2021 cells ported and
+   validated. Do not substitute a multiplier.
 4. **Document the all-cause extreme explicitly.** State on the card or the
    method page that the model's theoretical best-vs-worst is ~86% (vs Li 2018's
    74% count / ~83% two-axis figure), and that the extra comes from the heavy-

@@ -386,11 +386,13 @@
     const text = (f) => {
       if (!f) return '';
       const detail = f.id === 'diet' ? 'composite diet score' : f.detail;
-      return `Headline factor ${f.score}/5 · ${detail}`;
+      const step = f.id === 'bmi' ? ' (one step)' : '';
+      return `Headline factor ${f.score}/5 · ${detail}${step}`;
     };
     const note = 'The 1–5 factor score the joint headline uses. It is not a second risk estimate.';
+    const bmiNote = 'The joint headline treats each BMI band as one step; within-band changes (e.g. 30 vs 34.9) do not move it.';
     const bmi = document.getElementById('band-bmi');
-    if (bmi) { bmi.textContent = text(byId.bmi); bmi.title = note; }
+    if (bmi) { bmi.textContent = text(byId.bmi); bmi.title = bmiNote; }
     const diet = document.getElementById('band-diet');
     if (diet) { diet.textContent = text(byId.diet); diet.title = note; }
     for (const [factorId, inputId] of Object.entries({ activity: 'cardio', alcohol: 'alcohol', smoking: 'smoking' })) {
