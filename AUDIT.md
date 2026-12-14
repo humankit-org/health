@@ -115,17 +115,16 @@ These are the honest holes. None is a blocker to shipping the migration, but
 each is a place where the model overstates its own certainty.
 
 1. **The all-cause extreme sits at the upper edge of the literature, and its
-   range is a placeholder.** The model's best-vs-worst all-cause contrast is
-   **0.144** (86% reduction), versus Li 2018's count-table `0.26` (74%) and
-   Loef & Walach 2012's `0.34` (66%). The wider spread comes from the two-axis
-   figure (its own never-4 vs current-0 gap is ~16.6 years ≈ `0.17`) plus the
-   heavy-smoking dose multiplier (`2.87 / 2.33 = 1.23`). So `0.144` is
-   *defensible but at the extreme*, and it is reached through two approximate
-   steps: a figure read (eFigure 4) and a dose multiplier. Meanwhile the
-   all-cause **confidence range** uses `uncertaintyLogSe: 0.10`, which
-   `factors.js` itself labels a **placeholder** ("until the published
-   score-specific CIs are extracted"). The cause-specific cards use real Table 2
-   CIs; the all-cause card does not.
+   range was a placeholder until 2026-12-14.** The model's best-vs-worst
+   all-cause contrast is **0.144** (86% reduction), versus Li 2018's count-table
+   `0.26` (74%) and Loef & Walach 2012's `0.34` (66%). The wider spread comes
+   from the two-axis figure (its own never-4 vs current-0 gap is ~16.6 years ≈
+   `0.17`) plus the heavy-smoking dose multiplier (`2.87 / 2.33 = 1.23`). So
+   `0.144` is *defensible but at the extreme*, and it is reached through two
+   approximate steps: a figure read (eFigure 4) and a dose multiplier. The
+   confidence range now combines the Table 2 row CI, the smoking-dose CI, and a
+   measured model-form term; see §6. The two-axis LE table still does not publish
+   per-cell CIs, so the model-form term remains an approximation.
 2. **Reference profile is still not the population.** `1.0×` = the starting
    profile, which is healthier than average. The LE baseline is the population.
    This is now *labelled* honestly, but it means the headline "−X%" is relative
@@ -374,8 +373,10 @@ The components add in quadrature. New ranges (US baseline, age 40):
 | Worst realistic | 4.53 | 3.72–5.51 | 3.42–6.00 |
 
 The wider range is deliberate: the old 0.10 was narrower than the measured
-disagreement between the two published models. The healthy-smoker range no
-longer crosses 1.0, which is the correct ranking.
+disagreement between the two published models. The healthy-smoker range is now
+`1.06–1.87`, entirely above 1.0; the health-conscious range is `0.55–1.05`,
+which still includes 1.0 — correct, because the evidence for that profile is not
+certain.
 
 **Guard tests added** (`tests/joint.test.js` §9): range brackets the central
 estimate; the default log-width exceeds the narrow Table 2 CI alone; heavy
