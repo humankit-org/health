@@ -3,7 +3,9 @@
 **Branch audited:** `migration` (off `main` `3e8cd6c`).
 **Date:** 2026-12-14.
 **Status:** implementation started 2026-12-14. Recommendation 1 (all-cause
-uncertainty) is implemented; see §4 and §6. The rest remain open.
+uncertainty) is implemented; recommendation 4 (extreme documented) is done; the
+BMI disclosure is in place. §7 scopes the adiposity×PA axis and recommends
+deferring it. The rest remain open.
 **Scope:** audit the joint-model migration against the problems it set out to
 solve, assess the research backing of each component, and answer a specific
 proposal: replace the old hard clamp with a smooth "diminishing-returns" curve
@@ -300,11 +302,11 @@ published data and reintroduce an invented, non-smooth cap.
    now; re-anchoring `1.0×` to a population median is deferred until the six
    defaults that feed the joint count are sourced. Swapping in another
    approximation and calling it "population" would repeat the old mistake.
-3. **Fix the BMI compression (adiposity×PA axis).** Still open — the single
-   largest *quantitative* gap. The sources page and the BMI headline-factor
-   label (now “(one step)”) disclose that BMI 25–29.9 / 30–34.9 are single
-   steps, but the axis itself needs the Sanchez-Lastra 2021 cells ported and
-   validated. Do not substitute a multiplier.
+3. **Fix the BMI compression (adiposity×PA axis).** Scoped in §7 (2026-12-14)
+   and **deferred**: the proposed Sanchez-Lastra table uses the same four BMI
+   bands, so it cannot make BMI 30 vs 33 differ, and its normal-weight cells
+   carry the overweight paradox. The current “(one step)” disclosure stays
+   until a finer, artifact-corrected joint source exists.
 4. **Document the all-cause extreme explicitly.** State on the card or the
    method page that the model's theoretical best-vs-worst is ~86% (vs Li 2018's
    74% count / ~83% two-axis figure), and that the extra comes from the heavy-
@@ -316,6 +318,14 @@ published data and reintroduce an invented, non-smooth cap.
    decision on whether the chip and the headline should disagree.
 6. **Then**, and only then, consider absolute risk (needs `qx` + cause-specific
    baseline rates) and country-specific diets.
+7. **Before any fitness×BMI axis, make measured-input supersession explicit.**
+   VO₂ max and body fat currently change the chips but not the joint headline
+   (§7.7). Either wire them into the joint factor scores with a published
+   mapping, or label them as attribution-only. This is a product-clarity gap,
+   not a coefficients gap.
+8. **Do not ship the adiposity×PA axis with the current table.** See §7: the
+   Sanchez-Lastra bands are too coarse to fix BMI 30 vs 33 and carry the
+   overweight-paradox artifact. The current disclosure is the honest state.
 
 ---
 
@@ -386,5 +396,164 @@ smoking widens the range; the placeholder field is gone.
 the model-form term remains an approximation derived from model disagreement.
 If the Li 2018 supplement contains two-axis CIs, replace `allCauseModelLogSe`
 with them.
+
+---
+
+## 7. Scoping the BMI/adiposity × PA axis — and why it is deferred
+
+**Decision (2026-12-14): do not ship the axis yet.** The available table cannot
+fix the problem it was proposed to fix, and its cells carry a known artifact
+that would penalise lean users. The current “(one step)” disclosure stays.
+
+### 7.1 The proposed basis
+
+**Sanchez-Lastra MA, Ding D, Dalene KE, Ekelund U, Tarp J. “Physical activity
+and mortality across levels of adiposity: a prospective cohort study from the
+UK Biobank.”** *Mayo Clin Proc* 2021;96(1):105–119. DOI
+10.1016/j.mayocp.2020.06.049, PMID 33309181.
+
+- UK Biobank, n=295,917, 6,684 deaths, median follow-up 8.9 years.
+- Model 3 adjusts for diet pattern, salt, alcohol, smoking, screen time,
+  depression, diabetes, hypertension, and statins.
+- All-cause: Cox (Table 3). CVD/cancer: Fine–Gray competing-risk
+  subdistribution HRs (supplementary Tables 9/10).
+- PA: self-reported MET-min/week, collapsed to G1 ≈2,800–3,700, G2
+  ≈925–2,230, G3 ≈340–490.
+- Adiposity: four BMI groups (18.5–24.9, 25–29.9, 30–34.9, ≥35), plus a
+  separate sex-specific body-fat quartile table.
+- No significant multiplicative interaction (P>0.18); cells used directly, no
+  interpolation.
+
+All-cause grid extracted on `conflation-problem` (`js/joint/joint-models.js`,
+`mayoCells`; rows PA, columns adiposity; referent = G1 × normal weight):
+
+| PA group | Normal | Overweight | Obese I (30–34.9) | BMI ≥35 |
+|---|---:|---:|---:|---:|
+| G3 (low) | 1.22 | 1.12 | 1.38 | 1.52 |
+| G2 (mid) | 1.07 | 1.02 | 1.09 | 1.43 |
+| G1 (high) | 1.00 | 1.00 | 1.15 | 1.45 |
+
+The published message is real and relevant: high PA attenuates adiposity risk
+but does not eliminate it (at BMI ≥35, G1 1.45 vs G3 1.52). The table is
+verified against the supplement, and the extraction is careful.
+
+### 7.2 The decisive limitation: it does not fix within-band BMI
+
+The audit’s recommendation assumed this table would restore a BMI gradient
+inside the Li bands. It cannot. **Sanchez-Lastra’s adiposity axis has the same
+four coarse BMI groups as Li’s score** (18.5–24.9 / 25–29.9 / 30–34.9 / ≥35).
+BMI 30 and BMI 33 land in the *same cell*. A BMI 30 vs 34.9 test would still
+fail after the axis is added.
+
+So the axis adds a PA interaction, not a within-band adiposity gradient. Those
+are different problems. Fixing “BMI 30 vs 33 barely moves” needs a published
+model with finer, ideally continuous, BMI — not this one.
+
+### 7.3 The cells also carry the overweight paradox
+
+The normal-weight cells are elevated: G3 1.22, G2 1.07, versus G1 1.00. At
+fixed PA, the table often ranks normal weight *worse* than overweight (G2:
+1.07 vs 1.02; G3: 1.22 vs 1.12). In the paper’s never-smoker restriction
+(n=168,654), most cells attenuate to non-significance (0.75–1.11). The authors
+themselves treat this as reverse causation/residual smoking, not a protective
+effect of overweight.
+
+Using the cells as-is would penalise a lean sedentary user relative to an
+overweight active user. That is not a presentational edge case; it is the
+central column of the grid.
+
+Other disclosed limitations:
+
+- One cohort (UK Biobank), not a meta-analysis; healthy-volunteer, mostly white.
+- Self-reported PA; the extraction remaps rank-preservingly onto the Ekelund
+  cutoffs because UK Biobank overreports MET-minutes.
+- No published body-fat % cutoffs; the body-fat rows require a Deurenberg 1991
+  translation (our approximation, not the paper’s).
+- BMI <18.5 excluded; underweight maps into the normal column.
+- The site’s PA slider compresses most users into G2/G3.
+
+### 7.4 Why the old multiplier attempt failed
+
+`MODEL.md` §3.4 records the prior attempt: the Mayo table applied as a
+multiplier left the obese profile essentially unchanged (86.6 → 86.5 y) while
+lowering the health-conscious profile by 1.9 y (90.4 → 88.5 y), shrinking the
+gap it was meant to widen. That is exactly what the elevated normal-weight
+cells predict: a healthy normal-weight profile is compared against a
+normal-weight cell that is already inflated, so it is penalised, while the
+obese profile’s ratio is similar.
+
+The lesson is not “try the same table another way.” The table’s artifact, not
+just the multiplication, caused the failure.
+
+### 7.5 Candidate architectures (for the record)
+
+**A. Factor replacement.** Replace BMI+activity in Li’s 4-factor non-smoking
+subscore with a joint 2–10 adiposity×PA score derived from the Mayo cells, then
+recalibrate the 0–4 mapping to Li’s LE table.
+*Pros:* no outer multiplier.
+*Cons:* arbitrary score mapping; changes Li’s factor structure and low-risk
+count; still coarse; inherits the normal-weight artifact.
+
+**B. Calibrated interaction layer.** Use the ratio cell(PA, adiposity) /
+cell(PA, normal), normalised to the starting profile, as an interaction term on
+the joint HR.
+*Pros:* small, bounded, preserves Li; uses the published interaction.
+*Cons:* it is a multiplier (AGENTS rule 6); double-counts PA; inherits the
+artifact; still does not fix BMI 30 vs 33.
+
+**C. Fitness × adiposity via measured VO₂ max.** Use Weeldreyer 2025
+(*Br J Sports Med* 59:339–346; 20 studies, 398,716 observations) when the
+VO₂ max toggle is on: fit at any BMI ≈ normal-weight fit (0.96–1.11, NS),
+unfit ≈2× at any BMI; CVD cells are attenuated but fragile.
+*Pros:* meta-analysis, measured fitness, the site already has the input; a
+clean supersession story (“measured fitness absorbs the BMI association”).
+*Cons:* only applies when VO₂ max is measured; CVD evidence is weaker; still a
+model change.
+This is the best-supported axis, but it is a separate, opt-in feature — not a
+fix for the default BMI slider.
+
+### 7.6 What would make the axis implementable
+
+1. A published joint PA×adiposity model with **finer/continuous BMI** (or a
+   continuous BMI dose-response plus a separately validated interaction).
+2. A clean never-smoker or otherwise artifact-corrected table, or an explicit
+   monotonicity correction that is documented as ours.
+3. A validation harness that passes the acceptance tests below **before** any
+   UI wiring:
+   - starting profile stays exactly `1.0×`;
+   - BMI 30 vs 33 differs (the test the Mayo table fails);
+   - BMI 35 is worse than BMI 30;
+   - obese non-smoker is worse than lean non-smoker;
+   - health-conscious profile is not dragged down;
+   - smoker is still not cancelled;
+   - Li 2018’s `0.26` best-vs-0 anchor is not exceeded;
+   - no clamp and no implausible extreme;
+   - the PA slider’s effect is monotonic where the source is monotonic.
+4. A clear product decision on whether the axis replaces the BMI/activity
+   factor scores or is shown as an attribution-only layer.
+
+Until then, the honest product is the current one: Li’s joint model, no clamp,
+the BMI band labelled “(one step)”, and the sources page stating the limitation.
+
+### 7.7 Prerequisite found while scoping: measured inputs do not reach the joint headline
+
+Testing `joint.evaluate` with `vo2maxOn` true at VO₂ max 20 / 45 / 60, and with
+`bodyFatOn` true at body fat 10 / 25 / 50%, leaves the all-cause HR and expected
+age unchanged (`1.00`, `85.6`). The marginal engine supersedes `cardio` and BMI,
+but `score.factorScores` always reads `cardio` and the derived BMI. So the
+advanced measured inputs currently affect the isolated chips only, not the joint
+headline.
+
+This matters twice:
+
+- It is a product gap against the pillar “you can see the effect of the slider
+  on the output numbers.”
+- It blocks the better-supported fitness×BMI axis (§7.5 C): a fitness axis
+  cannot work until the joint model consumes measured fitness (or the UI says
+  explicitly that the measured inputs are attribution-only).
+
+This is a separate change and is not fixed here. Recommendation 8 in §4 tracks
+it.
+
 
 

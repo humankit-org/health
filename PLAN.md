@@ -94,12 +94,14 @@ published source before code.
   recompute the reference count, and update every test. This shifts every HR,
   so it ships as its own change. **Decision (2026-12-14):** relabel now;
   re-anchor only after those defaults are sourced.
-- [ ] **2.2 Adiposity × activity axis (data).** The joint table treats BMI
-  25–29.9 as one step, so BMI 30 vs 35 barely moves. The clean fix is a
-  calibrated axis, not a multiplier. Starting point: Sanchez-Lastra 2021
-  (Mayo Clin Proc; UK Biobank) joint PA×adiposity cells, already extracted on
-  the `conflation-problem` branch. Acceptance: monotonic ordering across BMI
-  25–35, obese visibly worse, health-conscious profile not dragged down.
+- [ ] **2.2 Adiposity × activity axis (data).** **Scoped and deferred
+  (2026-12-14, `AUDIT.md` §7).** The proposed Sanchez-Lastra 2021 joint table
+  uses the same four BMI bands as Li’s score, so it cannot fix within-band BMI
+  (30 vs 33); its normal-weight cells also carry the overweight paradox that
+  caused the earlier multiplier attempt to penalise the health-conscious
+  profile. Do not ship. Revisit only with a finer/continuous published joint
+  source, or pursue the better-supported opt-in fitness×BMI path via measured
+  VO₂ max (Weeldreyer 2025).
 - [x] **2.3 Cause-specific smoking disclosure (this branch).** Li's
   cause-specific count table includes smoking as one of five factors. When the
   user is a current smoker, say on the cancer/CVD cards that the all-cause/LE
@@ -119,6 +121,11 @@ published source before code.
   `uncertaintyLogSe: 0.10` with the Li 2018 Table 2 count-row CI, the
   smoking-dose CI, and a measured model-form term (SD 0.14 of the log-ratio
   between the Table 2 and eFigure 4 models). See `AUDIT.md` §6.
+- [ ] **2.8 Measured-input supersession (decision).** VO₂ max and body fat
+  currently change the isolated chips but not the joint headline
+  (`AUDIT.md` §7.7). Either wire them into the joint factor scores with a
+  published mapping, or label them explicitly as attribution-only. This blocks
+  any fitness×BMI axis.
 
 ## 4. Stage 3 — Absolute risk (blocked on data)
 
@@ -212,6 +219,12 @@ Branch `migration`, created from `main` at `3e8cd6c`.
 - **All-cause extreme documented.** The sources page now states the ~0.14×
   theoretical best-vs-worst contrast and why it exceeds Li's 0.26× count
   contrast.
+- **Adiposity×PA axis scoped and deferred.** `AUDIT.md` §7 records the exact
+  Sanchez-Lastra 2021 grid, why it cannot fix BMI 30 vs 33 (same four BMI
+  bands), the overweight-paradox artifact, the failed multiplier history, and
+  the candidate architectures. No axis code shipped.
+- **Measured-input gap found.** VO₂ max and body fat change the chips but not
+  the joint headline; tracked as Stage 2.8.
 - **Gauge range widened.** The hazard gauge now runs `0.2×–6.0×` (was
   `0.3×–3.0×`) so the new, unclamped extremes are visible instead of pinned at
   the edge.
