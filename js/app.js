@@ -171,7 +171,7 @@
             <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
           </div>
         </div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-mortality"></ul><p class="ci-note">These are single-input associations vs each study's own reference level. They overlap and are not multiplied into the joint headline. Ranges combine 95% CI, widened where evidence is thin.</p></details>
+        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-mortality"></ul><p class="ci-note">These are single-input deltas vs the model's starting profile. They overlap and are not multiplied into the joint headline. Ranges combine 95% CI, widened where evidence is thin.</p></details>
         <p class="joint-note">Headline: Li 2018 joint model (smoking × four non-smoking factors). No clamp — extreme profiles can move beyond the old 4.0× ceiling when the published table does. Hazard ratio, not absolute risk. Gauge reference = starting profile; the population baseline is separate.</p>
         <details class="lever-details"><summary>Concrete what-ifs (one at a time)</summary><ul class="lever-list" id="lever-list"></ul><p class="ci-note">Each row changes one input and re-runs the joint model. These are not additive.</p></details>
       </div>
@@ -186,7 +186,7 @@
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
         <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cancer"></ul><p class="ci-note">These are single-input associations vs each study's own reference level, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cancer-coverage"></p></details>
+        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cancer"></ul><p class="ci-note">These are single-input deltas vs the model's starting profile, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cancer-coverage"></p></details>
         <p class="joint-note" id="cancer-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
       </div>
       <div class="output-card" id="out-cvd">
@@ -199,7 +199,7 @@
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
         <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cvd"></ul><p class="ci-note">These are single-input associations vs each study's own reference level, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cvd-coverage"></p></details>
+        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cvd"></ul><p class="ci-note">These are single-input deltas vs the model's starting profile, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cvd-coverage"></p></details>
         <p class="joint-note" id="cvd-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
       </div>
       </div>

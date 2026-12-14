@@ -180,6 +180,13 @@ input[type="range"] {
 }
 .joint-band:empty { display: none; }
 
+.inputs-note {
+  margin: 0.35rem 0 0.9rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
 .bmi-readout {
   padding: 0.55rem 0 0.8rem;
   font-size: 0.85rem;

@@ -192,6 +192,9 @@ Branch `migration`, created from `main` at `3e8cd6c`.
   association (`hr`, not the delta from the site default), so the default view
   is no longer chip-free. Contribution lists still show the delta vs the
   starting profile.
+- **Chip semantics clarified.** A short note above the inputs says chips are
+  one study's association at the current value and are not added into the
+  headline.
 - **Cause-specific smoking disclosure added.** A current smoker sees a note on
   the cancer/CVD cards that those count tables fold smoking into the five
   factors and may understate it.
