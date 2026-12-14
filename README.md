@@ -31,6 +31,7 @@ node tests/joint.test.js
 - `MODEL.md` — what went wrong, what we tried, the joint-model decisions, and
   the implementation plan.
 - `PLAN.md` — the staged migration plan and the remaining data-blocked work.
+- `AUDIT.md` — research audit of the migration and the "soft clamp" analysis.
 - `AGENTS.md` — project rules and architecture for contributors/agents.
 - `sources.html` — method, limitations, and the full reference list.
 

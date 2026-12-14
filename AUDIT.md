@@ -1,0 +1,332 @@
+# Migration audit & the "soft clamp" question — research report
+
+**Branch audited:** `migration` (HEAD `b401269`, off `main` `3e8cd6c`).
+**Date:** 2026-12-14.
+**Scope:** audit the joint-model migration against the problems it set out to
+solve, assess the research backing of each component, and answer a specific
+proposal: replace the old hard clamp with a smooth "diminishing-returns" curve
+(e.g. "the first 30% of a benefit passes through straight, the next 30% counts
+half, the last 40% counts ~1/6").
+
+All model numbers below are reproducible by running the repo:
+
+```bash
+node -e "const m=require('./js/factors.js'),j=require('./js/joint.js'),b=require('./js/baselines.js'); ..."
+```
+
+---
+
+## 1. What we have been struggling with (the through-line)
+
+Reading `MODEL.md`, `PLAN.md`, and the three branches (`main`,
+`conflation-problem`, `migration`), the recurring problem is a single idea with
+five symptoms:
+
+> **The headline was the product of ~30 marginal hazard ratios.**
+
+Because every input's HR was multiplied as if independent, overlapping
+associations double-counted, and the result was then flattened by a hard clamp.
+The symptoms:
+
+1. **Overclaim.** A realistic health-conscious profile produced a raw all-cause
+   HR of **0.167**, while Li 2018's healthiest-vs-least-healthy contrast is
+   **0.26**. The movement bundle alone reached `0.618` (+4.85 y), diet `0.566`
+   (+5.75 y), mind `0.565` (+5.76 y). Re-run today, the legacy engine still
+   produces a raw product of **0.178** for a "perfect" profile — an 82%
+   mortality reduction, versus the 74% Li 2018 actually reports.
+2. **Saturation.** The clamp made different profiles look identical (healthy,
+   healthy + smoker, obese all → `0.45×`, `+8.0 y`).
+3. **Wrong cancellation.** A treadmill could cancel cigarettes in the math.
+4. **Wrong baseline.** US life expectancy at birth, for every age and country.
+5. **The clamp was not calibrated.** It capped the benefit at 55% (floor
+   `0.45`), which is *below* the published 66–74% combined benefit (Loef 2012,
+   Li 2018).
+
+Two branches attacked this and failed for instructive reasons:
+
+- **`conflation-problem`** tried to de-duplicate overlap with pairwise ρ
+  corrections and five hand-built joint models. It became a second model
+  architecture (44 inputs, 8 overlap pairs) and still missed its own
+  calibration target (anchor `0.112` vs `0.26`). Lesson: you cannot reconstruct
+  a joint total from 30 marginals with patches.
+- **`redesign-score-first`** (now gone) built the right *model* (Li 2018
+  two-axis LE, WPP life tables, smoking dose, percentile) but the wrong
+  *product* (a 6–25 score, checklist, and "levers" instead of concrete risk
+  numbers).
+
+The resolution, now on `main` and tightened on `migration`: **totals come from
+published joint models; marginals are attribution only; no clamp.**
+
+---
+
+## 2. Audit of the `migration` branch
+
+### 2.1 Does it satisfy the core problem? — Yes, structurally.
+
+The clamp and the marginal product are no longer reachable from the headline:
+
+- `app.js` computes `headline = joint.evaluate(...)` for every total and only
+  reads `engine.evaluate(...)` for chips, contribution lists, findings, and the
+  qualitative mind bands.
+- `joint.evaluate` returns `clamped: false` on every total. There is no clamp on
+  any headline hazard ratio: `score.js`'s `clamp()` helper only bounds the 1–5
+  factor scores and the 0–4 two-axis count (correct behaviour), never an HR.
+- A static guard test fails the suite if `app.js` ever reads a legacy total
+  (`marginal.mortality.hr`, `.years`, etc.).
+- The legacy engine's totals are marked `legacyTotals: true` and its comments
+  no longer call the defaults "population averages."
+
+Verified behaviour (US baseline, age 40):
+
+| Profile | All-cause | Cancer | CVD | Expected age |
+|---|---:|---:|---:|---:|
+| Starting profile | 1.00 | 1.00 | 1.00 | 85.6 |
+| Health-conscious | 0.76 | 0.51 | 0.33 | 88.3 |
+| Health-conscious + smoker | 1.41 | 0.65 | 0.52 | 82.3 |
+| Obese (BMI ~31), otherwise healthy | 0.94 | 0.65 | 0.52 | 86.1 |
+| Worst realistic profile | 4.53 | 1.47 | 1.85 | 71.2 |
+
+The health-conscious profile no longer collapses to `0.167`, the smoker can no
+longer be cancelled, and the cancer/CVD cards are no longer pinned at `0.45`.
+This directly resolves symptoms 1–3 and 5.
+
+### 2.2 What is working
+
+- **Joint all-cause/LE model** (Li 2018 two-axis table × smoking dose × WPP
+  `ex(age)`). Correctly separates smoking onto its own axis.
+- **Joint cancer/CVD model** (Li 2018 Table 2 count HRs). Exact published
+  numbers, with a disclosed caveat that smoking is one of five factors.
+- **Country/age baselines** (WPP 2024 + World Bank LE), fixing symptom 4.
+- **Chips now show research numbers at rest.** This was a real regression: the
+  chips used to show the *delta from the default*, so the default page was
+  almost chip-free. They now show each study's association at the current
+  value, with a note that they are not added into the headline.
+- **Reference vocabulary** is consistent ("starting profile", not "average").
+- **Gauge range widened** to `0.2×–6.0×` so unclamped extremes are visible
+  rather than visually pinned at the edge.
+- **Test coverage** is meaningful: table integrity, monotonicity, ranking,
+  no-clamp extremes, and the `app.js` legacy guard.
+
+### 2.3 What is not yet right (research-backing gaps)
+
+These are the honest holes. None is a blocker to shipping the migration, but
+each is a place where the model overstates its own certainty.
+
+1. **The all-cause extreme sits at the upper edge of the literature, and its
+   range is a placeholder.** The model's best-vs-worst all-cause contrast is
+   **0.144** (86% reduction), versus Li 2018's count-table `0.26` (74%) and
+   Loef & Walach 2012's `0.34` (66%). The wider spread comes from the two-axis
+   figure (its own never-4 vs current-0 gap is ~16.6 years ≈ `0.17`) plus the
+   heavy-smoking dose multiplier (`2.87 / 2.33 = 1.23`). So `0.144` is
+   *defensible but at the extreme*, and it is reached through two approximate
+   steps: a figure read (eFigure 4) and a dose multiplier. Meanwhile the
+   all-cause **confidence range** uses `uncertaintyLogSe: 0.10`, which
+   `factors.js` itself labels a **placeholder** ("until the published
+   score-specific CIs are extracted"). The cause-specific cards use real Table 2
+   CIs; the all-cause card does not.
+2. **Reference profile is still not the population.** `1.0×` = the starting
+   profile, which is healthier than average. The LE baseline is the population.
+   This is now *labelled* honestly, but it means the headline "−X%" is relative
+   to a reference most users won't intuit. `PLAN.md` §2.1b is the real fix
+   (source the six defaults that feed the joint count and re-anchor).
+3. **BMI compression is unresolved.** The two-axis model treats BMI 25–29.9 as
+   one step; BMI 30 vs 34.9 do not differ. A BMI 30 and BMI 33 profile both
+   read `0.94×`. This is the largest remaining model defect, and it is a *data*
+   task (adiposity×PA axis), not a code tweak.
+4. **Step-function cliffs.** Sliders apply a full published contrast at a
+   threshold. The new "headline factor" bands *surface* this, but the underlying
+   discontinuity remains (e.g. cardio 149 → 150 min jumps a full band).
+5. **21 of 45 defaults are illustrative**, including several that feed the joint
+   count (activity, alcohol, diet components).
+6. **Cause-specific smoking is folded** into the count table (disclosed, not
+   modelled as a separate axis for cancer/CVD).
+7. **Absolute risk is absent** (no `qx`/cause-specific baseline rates).
+8. **Percentile is US-only** (NHANES 2013–2014); country diets are regional
+   proxies.
+
+### 2.4 Verdict
+
+The migration **satisfies the problem it was built to solve**: the marginal
+product and the clamp are gone from the headline, and the smoker/obese misranking
+is fixed. What remains is (a) tightening the all-cause extreme and its
+placeholder CI, (b) the reference-profile decision, and (c) the adiposity axis.
+All three are documented in `PLAN.md` and are data/calibration tasks, not
+architecture questions.
+
+---
+
+## 3. The "soft clamp / diminishing returns" proposal
+
+**Proposal, restated precisely:** instead of a hard clamp, apply a concave
+transform to the combined benefit, so the first ~30% passes through at full
+value, the next ~30% at 50% value, and the remainder at ~17% value. For a
+nominal −90% mortality benefit this yields:
+
+```
+30% × 1.00  =  30.0%
+30% × 0.50  =  15.0%
+30% × 0.167 =   5.0%
+             --------
+                50.0% effective benefit
+```
+
+This is a *smooth step-down* — a "soft clamp." The question is whether it is
+realistic, and if so where and how much to flatten.
+
+### 3.1 Is diminishing returns real in this domain? Yes — but it lives in the
+dose-response, not in the combination.
+
+There are two different curves, and they must not be conflated:
+
+**(A) The combination curve — "how much does each additional healthy factor
+help?"** The answer is: **roughly the same amount, not less.** Li 2018 Table 2's
+marginal HR per added low-risk factor is essentially constant:
+
+| Cause | 0→1 | 1→2 | 2→3 | 3→4 | 4→5 | 5 vs 0 |
+|---|---:|---:|---:|---:|---:|---:|
+| All-cause | 0.79 | 0.77 | 0.77 | 0.75 | 0.74 | 0.26 |
+| Cancer | 0.83 | 0.82 | 0.78 | 0.83 | 0.80 | 0.35 |
+| CVD | 0.75 | 0.72 | 0.74 | 0.70 | 0.64 | 0.18 |
+
+Each additional factor multiplies risk by ~0.70–0.80, and the total is the
+*compound* of five such steps. There is **no flattening** — the curve is
+log-linear in the number of factors. This is consistent with the wider
+literature: Loef & Walach 2012 report a 66% reduction for ≥4 of 5 factors;
+Zhang 2021 (74 studies, 2.58 M people) reports healthiest-lifestyle HR 0.45
+all-cause / 0.42 CVD; several large cohorts (Li 2018, Pan 2019, the China
+Kadoorie Biobank) report 5-factor all-cause reductions of 60–74% and describe
+the factor count as close to an inverse-linear relationship. The benefit stops
+growing **because there are only five factors**, not because the curve bends.
+
+**(B) The dose-response curve — "how much does one more unit of this input
+help?"** Here flattening is real, and the site already encodes it:
+
+- **Physical activity** (Arem 2015, pooled 661k): HR 0.80 at 150 min/week,
+  0.69 at 300, 0.63 at 450, 0.61 at 750 — and 0.69 at 10× the guideline, a
+  possible *reversal* at the extreme. The per-minute benefit drops after ~150
+  and is nearly exhausted by ~300–450 min/week. **This is where the curve
+  genuinely flattens.**
+- **BMI** (Di Angelantonio 2016): J-shaped; near-flat nadir ~22–27, steepening
+  above 30.
+- **Alcohol** (Wood 2018): J-shaped; near-flat 0–14 g/day, steepening above.
+- **Smoking** (Li 2018 Table 2): monotonic dose grades (1–14 / 15–24 / ≥25
+  cig/day); no flattening.
+
+### 3.2 So should the combined total flatten at all? No.
+
+The specific proposal — a global "3% for each %" transform on the *combined*
+benefit — would re-introduce, in smooth form, the exact error the migration
+removed:
+
+- The old hard clamp capped the benefit at 55% (floor `0.45`), which was
+  **already below** the published 66–74%.
+- The proposed soft clamp caps a 74% benefit (Li 2018's own 5-vs-0) at
+  **47.3%**, and a 90% nominal benefit at 50%. It would tell a person who
+  achieves the documented best-case lifestyle that they are getting only
+  two-thirds of the benefit the literature reports.
+- It is still **not smooth**: it has kinks at 30% and 60%.
+- Its parameters (30/30/40, 1.0/0.5/0.167) are arbitrary; nothing in the
+  literature suggests those breakpoints. Any single set of numbers would be an
+  invented coefficient, which violates the project's own rule ("no invented
+  coefficients").
+
+The correct ceiling already exists, and it is data-derived: **0.26** for the
+count model, **~0.17** for the smoking-separated two-axis model. The flattening
+you are intuiting is real, but it is already implemented in two correct places:
+
+1. **The joint model is sub-additive by construction.** Five factors multiply to
+   0.26, not to the product of thirty chips. That *is* the flattening of the
+   combined total.
+2. **The extras are flattened to zero in the headline.** Sleep, stress, sauna,
+   steps, purpose, coffee, supplements, pollution, etc. are shown as isolated
+   chips but do not enter the total. This is exactly "the 6th–30th factor
+   contributes nothing extra," which is the correct, honest version of
+   diminishing returns — it avoids the double-counting that produced the old
+   extreme benefits.
+
+### 3.3 Where, exactly, does the curve start flattening?
+
+For the components where flattening is real:
+
+| Input | Flattening starts | Effectively flat / nadir |
+|---|---|---|
+| Cardio | ~150 min/wk | ~300–450 min/wk; possible reversal past ~750 |
+| BMI | nadir ~22–27 | steepening >30 and <18.5 |
+| Alcohol | ~0–14 g/day near-flat | steepening >14 (esp. >25) drinks/wk |
+| Smoking | — | monotonic dose grades, no flattening |
+| Multi-factor total | — | ~equal step per factor, no flattening |
+
+### 3.4 How to implement it best
+
+Ranked:
+
+1. **Do nothing to the joint total.** It is already bounded by the published
+   tables. Adding any global transform is double-flattening.
+2. **If the goal is smoothness (no step cliffs), interpolate published
+   dose-response anchors in log-HR space** — e.g. cardio's Arem 2015 anchors
+   (0.80 / 0.69 / 0.63 / 0.61) between 150/300/450/750 min/week. This is a
+   per-input, data-derived smoothness, not an invented global curve. The two-axis
+   LE already does a linear interpolation of the 0–4 factor axis; the same idea
+   can be extended to the marginal steps where a published dose-response exists.
+3. **If a ceiling is ever needed for the *legacy marginal toy only*, anchor it
+   to the published maximum contrast (0.26 all-cause) with a soft asymptote**
+   rather than a piecewise "30/30/40" schedule. But the headline must not use it.
+4. **The honest "diminishing returns" is already the extras rule.** Keep sleep,
+   sauna, steps, purpose, etc. out of the total — that is the correct place for
+   the "the 6th factor matters less" intuition, because their overlap with the
+   five core factors cannot be estimated from the available joint models.
+
+**Bottom line on the proposal:** the instinct ("big benefits should be harder to
+reach") is correct, but the mechanism (a global soft clamp on the combined
+total) is wrong. The real-world flattening is (a) sub-additivity of the five
+core factors — already captured by the joint tables — and (b) per-input
+dose-response plateaus — already captured in the step data for cardio, BMI, and
+alcohol. The "first 30% / next 30% / last 30%" schedule would misrepresent
+published data and reintroduce an invented, non-smooth cap.
+
+---
+
+## 4. Recommendations (priority order)
+
+1. **Replace the placeholder `uncertaintyLogSe: 0.10`** on the all-cause range
+   with CI bounds extracted from Li 2018 (the cause-specific cards already have
+   real CIs). Highest honesty impact for lowest effort.
+2. **Decide the reference profile (PLAN.md §2.1b).** Either relabel clearly
+   (done) or source the six defaults and re-anchor `1.0×` to a population
+   median. This is the biggest remaining *semantic* gap.
+3. **Fix the BMI compression (adiposity×PA axis).** The single largest
+   *quantitative* gap; port the Sanchez-Lastra 2021 cells already extracted on
+   `conflation-problem`, as a calibrated axis — not a multiplier.
+4. **Document the all-cause extreme explicitly.** State on the card or the
+   method page that the model's theoretical best-vs-worst is ~86% (vs Li 2018's
+   74% count / ~83% two-axis figure), and that the extra comes from the heavy-
+   smoking dose. Surface it rather than let a reviewer discover it.
+5. **Smooth the step cliffs per-input** with published dose-response
+   interpolation where data exists (cardio first).
+6. **Then**, and only then, consider absolute risk (needs `qx` + cause-specific
+   baseline rates) and country-specific diets.
+
+---
+
+## 5. Sources (already in `js/factors.js`)
+
+- Li Y et al. **Impact of healthy lifestyle factors on life expectancies in the
+  US population.** *Circulation* 2018;138:345–355. DOI
+  10.1161/CIRCULATIONAHA.117.032047. (Table 2 count HRs; eFigure 4 two-axis LE;
+  eFigure 8 score distribution.)
+- Loef M, Walach H. **The combined effects of healthy lifestyle behaviors on all
+  cause mortality.** *Prev Med* 2012;55:163–170. DOI
+  10.1016/j.ypmed.2012.06.017. (≥4 of 5 factors → 66% lower all-cause mortality.)
+- Zhang YB et al. **Combined lifestyle factors, all-cause mortality and
+  cardiovascular disease.** *J Epidemiol Community Health* 2021;75:92–99. DOI
+  10.1136/jech-2020-214050. (Healthiest lifestyle HR 0.45 all-cause / 0.42 CVD.)
+- Arem H et al. **Leisure time physical activity and mortality.** *JAMA Intern
+  Med* 2015;175:959–967. (Dose-response plateau and possible reversal.)
+- Moore SC et al. **Leisure time physical activity and longevity.** (HR 0.61 →
+  ~+4.5 y; cross-check for the Gompertz MRRT.)
+- Wood AM et al. **Risk thresholds for alcohol consumption.** *Lancet*
+  2018;391:1513–1523. (J-shaped dose-response.)
+- Di Angelantonio E et al. **Body-mass index and all-cause mortality.** *Lancet*
+  2016;388:776–786. (BMI J-curve.)
+- UN WPP 2024 (life tables); World Bank WDI 2024 (LE at birth); NHANES 2013–2014
+  (Li 2018 supplement, score distribution).
