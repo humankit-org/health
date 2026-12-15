@@ -21,18 +21,22 @@
 
   <section class="page-section" id="methodology">
     <h1>About & Sources</h1>
+    <!-- <div class="disclaimer" role="note">
+      <strong>These numbers are rough estimates, and should be taken with a large grain of salt. </strong>
+      This is a tool that gives stats based on published scientific research, describing averages across thousands of people, and cannot predict your future. Please read the <a href="sources.html">about page</a>. Talk to a doctor as your source of truth, <strong>not</strong> a website.
+    </div> -->
 
     <h3>None of your data is stored</h3>
     <p>This is a static site. Nothing is sent anywhere.</p>
 
-    <h3>What the evidence badges mean</h3>
+    <!-- <h3>What the evidence badges mean</h3>
     <ul>
       <li><span class="ev" data-ev="high">high</span> Large, consistent meta-analyses. Still mostly correlation, not causation.</li>
       <li><span class="ev" data-ev="moderate">moderate</span> Meta-analytic but heterogeneous, small trials, or numbers converted/approximated from the published form.</li>
       <li><span class="ev" data-ev="low">low</span> Single cohorts, cross-sectional snapshots, or indirect citations.</li>
-    </ul>
+    </ul> -->
 
-    <h3>How it works</h3>
+    <!-- <h3>How it works</h3>
     <p><strong>Per-input numbers are isolated associations, not additions.</strong>
     Each input maps to a hazard ratio (HR) from a published study, e.g. meeting
     exercise guidelines corresponds to HR 0.69, a 31% lower mortality hazard.
@@ -97,24 +101,24 @@
         double-counting.</li>
       <li>The old marginal total and clamp still exist inside the legacy engine
         for attribution and testing, but they are not the headline.</li>
-    </ul>
+    </ul> -->
 
     <h3>This math is <strong>NOT</strong> a doctor!</h3>
     <p>A lot of mistakes are likely being made in the calculation, so don't take the final result as accurate. There's NO scientific basis for the math we do in this site. Take nothing on this site as truth uncritically, and please read the attached sources.</p>
-    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so the study cannot always separate exercise from sleep, diet, or daily movement. That is exactly why the headline no longer multiplies every per-input HR: the old product likely conflated and overstated benefit.</p>
-    <p>Furthermore, some of these studies have a lot more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that applies to <em>you</em> specifically is very hard to find. Even more so when some studies account for confounding variables, like one of our sun exposure studies accounting for the fact that exercisers spend more time in the sun. If you'd like to help, reach out on the <a href="https://github.com/humankit-org/health">GitHub</a>.</p>
+    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so the study cannot always separate the benefit from exercise from sleep, diet, or daily movement. </p>
+    <p>Furthermore, some of these studies have a lot more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that applies to <em>you</em> specifically is very hard to find. Even more so when some studies account for confounding variables, like one of the sun exposure studies accounting for the fact that exercisers spend more time in the sun. If you'd like to help, reach out on the <a href="https://github.com/humankit-org/health">GitHub</a>.</p>
     <p>Similarly, cognition and happiness are deliberately very fuzzy, as there's no real measure of “brain score”.</p>
-    <h3>Caveats</h3>
+    <!-- <h3>Caveats</h3>
     <p>All-cause hazard and expected age grade continuously between Li 2018's band anchors, but cancer and CVD use Li's count table, so a within-band move can change all-cause/expected age without moving cancer/CVD until a threshold is crossed. The joint model does not yet include a PA×adiposity interaction.</p>
     <p>The headline is not the product of the per-input chips. Multiplying those overlapping associations was what produced the old extreme totals and forced the clamp. The joint model uses published count tables instead, which is why a few large slider moves no longer compound into an implausible result.</p>
     <p>The theoretical best-vs-worst all-cause contrast is about <strong>0.14×</strong> (86% lower mortality hazard), versus Li 2018's 0.26× (74%) count-table contrast. The extra spread comes from separating smoking onto its own axis and applying the published heavy-smoking dose. Treat the extremes as upper bounds, not precise individual estimates; the card range shows the uncertainty.</p>
     <p>The cancer/CVD count table includes smoking as one of five factors, not a separate axis. It can understate smoking's cause-specific effect. The all-cause/LE model does separate smoking.</p>
     <p>Country diets are regional proxies, not national food surveys. The two-axis table is an approximate read from Li 2018 eFigure 4.</p>
-    <p>The goal of the website is to give a collected overview of what lifestyle factors are associated with, and by how much, while sharing some new information. A daily multivitamin is not “healthy” enough to offset never exercising.</p>
+    <p>The goal of the website is to give a collected overview of what lifestyle factors are associated with, and by how much, while sharing some new information. A daily multivitamin is not “healthy” enough to offset never exercising.</p> -->
 
   </section>
 
-  <section class="page-section" id="input-notes">
+  <!-- <section class="page-section" id="input-notes">
     <h2>Input notes</h2>
     <div id="input-notes-list"></div>
   </section>
@@ -128,7 +132,7 @@
         <tbody id="defaults-list"></tbody>
       </table>
     </div>
-  </section>
+  </section> -->
 
   <section class="page-section" id="references">
     <h2>Sources</h2>

@@ -1,53 +1,71 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HumanKit Health — lifestyle in, estimates out</title>
-  <meta name="description" content="Interactive, fully client-side explorer of how lifestyle factors (exercise, sleep, diet, smoking…) are associated with life expectancy, cognition and wellbeing. Every estimate cites published research.">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-
-  <header class="site-header">
-    <div class="topbar">
-      <h1>HumanKit <span class="accent">Health</span></h1>
-      <nav class="page-nav" aria-label="Pages">
-        <a href="index.html" aria-current="page">Calculator</a>
-        <a href="sources.html">Method &amp; Sources</a>
-      </nav>
-    </div>
-    <p class="tagline">An overview of what matters, and how much. What lifestyle changes are associated with, according to published research.</p>
-    <!--<span class="privacy-pill">100% client-side: everything you enter stays in this browser tab. Nothing is stored, sent, or logged — there isn't even a server to send it to.</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HumanKit Health — lifestyle in, estimates out</title>
+    <meta
+      name="description"
+      content="Interactive, fully client-side explorer of how lifestyle factors (exercise, sleep, diet, smoking…) are associated with life expectancy, cognition and wellbeing. Every estimate cites published research."
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="topbar">
+        <h1>HumanKit <span class="accent">Health</span></h1>
+        <nav class="page-nav" aria-label="Pages">
+          <a href="index.html" aria-current="page">Calculator</a>
+          <a href="sources.html">Method &amp; Sources</a>
+        </nav>
+      </div>
+      <p class="tagline">
+        An overview of what matters, and how much. What lifestyle changes are
+        associated with, according to published research.
+      </p>
+      <!--<span class="privacy-pill">100% client-side: everything you enter stays in this browser tab. Nothing is stored, sent, or logged — there isn't even a server to send it to.</span>
 -->
-    <div class="disclaimer" role="note">
-      <strong>These numbers are rough estimates, and should be taken with a large grain of salt. </strong>
-      This is a tool that gives stats based on published scientific research, describing averages across thousands of people, and cannot predict your future. Please read the <a href="sources.html">about page</a>. Talk to a doctor as your source of truth, <strong>not</strong> a website.
-    </div>
-  </header>
+    </header>
 
-  <main>
-    <div id="inputs">
-      <div class="reset-row"><button id="reset" type="button">Reset all inputs</button></div>
-    </div>
-    <div id="outputs"></div>
-    <div id="result-status" class="sr-only" role="status" aria-live="polite"></div>
-  </main>
+    <main>
+      <div id="inputs">
+        <div class="reset-row">
+          <button id="reset" type="button">Reset all inputs</button>
+        </div>
+      </div>
+      <div id="outputs"></div>
+      <div
+        id="result-status"
+        class="sr-only"
+        role="status"
+        aria-live="polite"
+      ></div>
+    </main>
 
-  <footer>
-    <p>Educational estimates from population-level research — not medical advice.
-    <a href="sources.html">Full method, limitations &amp; sources →</a></p>
-    <p>HumanKit Health · open source (MIT) · model v<span id="model-version"></span></p>
-  </footer>
+    <footer>
+      <p>
+        Educational estimates from population-level research — not medical
+        advice.
+        <a href="sources.html">Full method, limitations &amp; sources →</a>
+      </p>
+      <p>
+        HumanKit Health · open source (MIT) · model v<span
+          id="model-version"
+        ></span>
+      </p>
+    </footer>
 
-  <noscript>This tool needs JavaScript — but it runs entirely on your own machine.</noscript>
-  <script src="js/factors.js"></script>
-  <script src="js/life-tables.js"></script>
-  <script src="js/baselines.js"></script>
-  <script src="js/life.js"></script>
-  <script src="js/score.js"></script>
-  <script src="js/joint.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/app.js"></script>
-</body>
+    <noscript
+      >This tool needs JavaScript — but it runs entirely on your own
+      machine.</noscript
+    >
+    <script src="js/factors.js"></script>
+    <script src="js/life-tables.js"></script>
+    <script src="js/baselines.js"></script>
+    <script src="js/life.js"></script>
+    <script src="js/score.js"></script>
+    <script src="js/joint.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>
