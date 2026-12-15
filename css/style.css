@@ -329,17 +329,6 @@ input[type="range"] {
 #out-mortality details {
   margin-top: 0.3rem;
 }
-.qual-text {
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  margin: -0.3rem 0 0.6rem;
-}
-.ci-note {
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  margin: 0.5rem 0 0;
-  font-style: italic;
-}
 .output-tiles + .findings-card { margin-top: 1rem; }
 
 .output-card h3 {
@@ -355,8 +344,6 @@ input[type="range"] {
 .le-unit { color: var(--ink-soft); }
 .le-delta { font-weight: 600; margin-top: 0.1rem; font-variant-numeric: tabular-nums; }
 .le-range { color: var(--ink-soft); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.clamp-note { color: var(--bad); font-size: 0.85rem; cursor: help; }
-.le-method { font-size: 0.82rem; color: var(--ink-soft); margin: 0.5rem 0 0; line-height: 1.45; }
 
 .hr-big { display: flex; align-items: baseline; gap: 0.4rem; }
 .hr-big output { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -462,8 +449,6 @@ input[type="range"] {
 .input.gate-closed { opacity: 0.45; }
 .input.gate-closed input[type="range"] { cursor: not-allowed; }
 
-.output-blurb { font-size: 0.85rem; color: var(--ink-soft); margin: 0.7rem 0 0; }
-
 /* evidence badges */
 .ev {
   font-size: 0.65rem;
@@ -564,39 +549,6 @@ footer {
   background: var(--card);
   color: var(--ink);
 }
-.baseline-note {
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-}
-.percentile-badge {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin-top: 0.45rem;
-  padding-top: 0.45rem;
-  border-top: 1px solid var(--line);
-  font-size: 0.82rem;
-  color: var(--ink-soft);
-}
-.percentile-label {
-  font-weight: 600;
-  color: var(--ink);
-}
-.percentile-value {
-  font-size: 1.15rem;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.percentile-note {
-  font-size: 0.75rem;
-}
-.joint-note {
-  margin: 0.6rem 0 0;
-  font-size: 0.76rem;
-  color: var(--ink-soft);
-  line-height: 1.35;
-}
 .input.dependent { margin-top: 0.4rem; }
 
 /* defaults audit table */
@@ -649,24 +601,28 @@ footer {
   border: 0;
 }
 
-/* concrete one-at-a-time what-ifs */
-.lever-list {
+/* per-stat "What affects this" dropdowns */
+.stat-details { margin-top: 0.45rem; }
+.stat-contrib {
   list-style: none;
-  margin: 0.5rem 0 0;
+  margin: 0.45rem 0 0;
   padding: 0;
   font-size: 0.82rem;
 }
-.lever-list li {
+.stat-contrib li {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-  padding: 0.35rem 0;
+  align-items: baseline;
+  gap: 0.2rem 0.45rem;
+  padding: 0.32rem 0;
   border-top: 1px solid var(--line);
 }
-.lever-change { flex: 1 1 55%; }
-.lever-effect {
+.stat-contrib .stat-label { flex: 1 1 auto; min-width: 0; }
+.stat-contrib .stat-effect {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.stat-contrib .stat-effect.good { color: var(--good); }
+.stat-contrib .stat-effect.bad { color: var(--bad); }
+.stat-contrib .chip-ref { white-space: nowrap; }

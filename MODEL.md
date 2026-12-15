@@ -381,9 +381,13 @@ replacement for the vague score-lever list.
 
 - [x] Update the sources page and reference list.
 - [x] Add joint-model tests to the test command.
-- [ ] Decide whether to keep the old naive-stack total under Advanced.
-- [ ] Remove any score-first UI that is still reachable.
-- [ ] Re-check default sources and country diet proxies.
+- [x] Decide whether to keep the old naive-stack total under Advanced — not
+  kept; the legacy engine remains for attribution/chips only.
+- [x] Remove any score-first UI that is still reachable — verified absent from
+  `app.js` and `css/style.css`.
+- [ ] Re-check default sources and country diet proxies (tracked in
+  `PLAN.md` §3, items 2.5–2.6; needs sourced data).
+- [x] Quarantine the legacy totals and add a migration guard test (2026-12-14).
 
 ---
 
@@ -427,14 +431,17 @@ replacement for the vague score-lever list.
 
 ## 9. Branch/commit map
 
-- `main` (`d1a0ad4` at the time of writing): old dashboard, marginal model,
-  clamp.
+- `main` (`3e8cd6c`): old dashboard layout with the joint headline integrated;
+  the clamp is gone from the headline.
+- `migration` (2026-12-14): close-out branch. Quarantines the legacy totals,
+  fixes the reference vocabulary, exposes joint-factor bands, and adds
+  calibration guard tests. See `PLAN.md` for the remaining stages.
 - `origin/conflation-problem`: joint-table/overlap attempt; overengineered and
   missed its calibration target. Useful Mayo 2021 extraction for a future
-  adiposity axis.
-- `redesign-score-first` (`10f59f6`..`08a24cf`): score-first UI + two-axis
-  model + WPP + country baselines + smoking dose + percentile + audit. Keep the
-  model/data and the percentile; discard the UI.
+  adiposity axis. Preserved locally, not merged.
+- `redesign-score-first` (`10f59f6`..`08a24cf`): no longer exists locally or on
+  the remote. Its model/data work was cherry-picked into `main`; its UI was
+  deliberately dropped.
 
 ---
 

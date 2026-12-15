@@ -28,24 +28,37 @@ honest.
    that. Do not replace it with an abstract score, checklist, or "levers" that
    do not name a risk value.
 
+GENERALLY: Remember, crucial pillars of the site: 
+* each slider says it's medicinal research numbers below it, so each slider acts as a small summary of research paper(s), and you can see the effect of the slider on the output numbers (to the right, doesn't have to match exactly, but you should see a positive effect for a positively effecting slider). 
+* Simplicity in using the site is important. Not too many words or explicitly marking or saying a bunch of stuff. User-facing frame is ONLY sliders with % chips underneath them, and the stats to the right with dropdown menus that let you see what contributes to each stat, ideally by how much quantitatively. Any more is complicated. If you want to add more, run it thoroughly by me.
+
 ## Current status
 
-**v0.8-joint (integration in progress).** Plain HTML/CSS/JS, zero build step,
-zero runtime dependencies.
+**v1.0.0 (continuous joint model + simplified frame).** Plain HTML/CSS/JS,
+zero build step, zero runtime dependencies.
 
-The headline model is being moved from "multiply every marginal HR and clamp"
-to published joint models:
+The headline model is published joint models:
 
 - **All-cause / life expectancy:** Li 2018 two-axis table (smoking status ×
-  0–4 non-smoking low-risk factors), applied to UN WPP 2024 `ex(age)` curves
-  for the selected country/sex. No clamp.
+  0–4 non-smoking factors), applied to UN WPP 2024 `ex(age)` curves for the
+  selected country/sex. No clamp. BMI, activity, diet, and alcohol are graded
+  continuously between Li's published band anchors (low-risk thresholds
+  unchanged); smoking stays discrete.
 - **Cancer / CVD:** Li 2018 Table 2 joint count-specific HRs (0–5 low-risk
-  factors). No clamp.
+  factors). No clamp. The count model stays discrete.
+- **Measured inputs:** when enabled, VO₂ max maps to activity-equivalent
+  minutes (Kodama 2009 × Arem 2015, anchored at 33 = 60 min/week) and body fat
+  maps to a BMI-equivalent (Deurenberg 1991). They supersede cardio and
+  height/weight respectively — never stack.
 - **Per-input chips:** the old marginal `engine.evaluate` contributions,
-  labelled "isolated association — not additive." They are for attribution,
-  not for producing the total.
-- **Percentile:** Li 2018 expanded 6–25 score distribution (NHANES 2013–2014),
-  shown as a small secondary card. The 0–25 score is not the headline.
+  labelled "isolated association — not additive." They show the current study
+  association (not a delta from the default) and are for attribution, not for
+  producing the total.
+- **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
+  age), cancer, CVD with one quantitative “What affects this” dropdown each on
+  the right; small cognition/happiness cards; findings. No percentile card, no
+  band lines, no notes on the calculator page. All method/limitations live on
+  `sources.html`.
 
 See `MODEL.md` for the full history, the rejected approaches, and the
 implementation plan.
@@ -54,6 +67,7 @@ implementation plan.
 index.html          main page: old dashboard layout (inputs + concrete outputs)
 sources.html        method, limitations, full disclaimer, reference list
 MODEL.md            branch history, joint-model decisions, merge plan
+PLAN.md             staged migration plan and remaining data blockers
 README.md           short project intro and run/test instructions
 AGENTS.md           this file
 css/style.css       all styling
@@ -61,7 +75,8 @@ js/factors.js       THE MODEL — marginal effects, score metadata, joint tables
                     sources, defaults audit. Every number + citation.
 js/engine.js        marginal math: values -> isolated effects, contributions,
                     findings, mind bands. No DOM. Also runs in node.
-js/score.js         joint score/percentile/two-axis LE math. No DOM.
+js/score.js         joint score/percentile/two-axis LE math, continuous anchors,
+                    measured-input conversions. No DOM.
 js/life.js          Gompertz relative shape + real ex(age) helpers. No DOM.
 js/life-tables.js   UN WPP 2024 age-specific ex tables (data).
 js/baselines.js     selectable populations + WPP attachment (data).
@@ -147,15 +162,19 @@ monotonicity, and profile ranges).
 
 ## Known limitations (keep visible)
 
-- **BMI within-category compression:** the joint table treats BMI 25–29.9 as
-  one step. BMI 30 vs 35 barely moves the total.
+- **BMI within-category compression:** all-cause/LE now grade BMI continuously
+  between Li 2018's band anchors; cancer/CVD still use Li's 0–5 count table, so
+  within-band moves change all-cause/expected age first. The PA×adiposity
+  interaction is not modelled yet (`AUDIT.md` §7).
 - **Cause-specific smoking:** Li's count table includes smoking as one of five
   factors; it is not a smoking-separate axis for cancer/CVD.
 - **Reference:** the starting profile is not the population median/average.
-- **Country diets** are regional proxies; **percentiles** are US-only.
+- **Country diets** are regional proxies; the internal score distribution is
+  US-only (no longer shown on the calculator page).
 - **Cause-specific baseline rates** for absolute cancer/CVD risk are missing.
-- **Step functions:** many sliders apply a full published contrast at a
-  threshold. Do not pretend they are smooth.
+- **Step functions:** cancer/CVD and smoking use Li's discrete bands; the
+  all-cause core factors are graded continuously. Do not pretend the count
+  model is smooth.
 - **Two-axis table** is an approximate read from Li 2018 eFigure 4.
 
 ## Architecture constraints

@@ -12,6 +12,7 @@
   const model = globalThis.HEALTH_MODEL;
   const engine = globalThis.HEALTH_ENGINE;
   const joint = globalThis.HEALTH_JOINT;
+  const score = globalThis.HEALTH_SCORE;
   const baselines = globalThis.HEALTH_BASELINES;
   const state = engine.defaults(model);
   state.baselineId = 'us';
@@ -110,7 +111,7 @@
         </div>`;
     }
     card.innerHTML = `${control}
-      <p class="input-hint" id="hint-${input.id}">${input.hint || ''}</p>
+      <p class="input-hint sr-only" id="hint-${input.id}">${input.hint || ''}</p>
       <div class="chips" id="chips-${input.id}"></div>`;
     return card;
   }
@@ -128,7 +129,6 @@
       <div class="baseline-row">
         <label for="baseline-select">Population baseline</label>
         <select id="baseline-select">${baselineOptions()}</select>
-        <span class="baseline-note">UN WPP 2024 age tables; World Bank 2024 life expectancy at birth.</span>
       </div>
       <div class="output-tiles">
       <div class="output-card" id="out-lifeExpectancy">
@@ -140,14 +140,8 @@
           <div class="output-info">
             <div class="le-delta" id="le-delta"></div>
             <div class="le-range" id="le-range"></div>
-            <div class="percentile-badge">
-              <span class="percentile-label">Habit percentile</span>
-              <strong class="percentile-value" id="percentile-value">–</strong>
-              <span class="percentile-note">of US adults (NHANES 2013–14)</span>
-            </div>
           </div>
         </div>
-        <details><summary>More</summary><p class="output-blurb"></p><p class="le-method">Expected age at death uses the selected country's UN WPP 2024 age-specific life table and the Li 2018 joint model's relative hazard. The old model used US life expectancy at birth and a Gompertz approximation; that is retired. The hazard gauge compares to the model's starting profile, while the life-expectancy baseline is the selected population's average — they are different references. These are population-level associations, not individual predictions.</p></details>
       </div>
       <hr class="output-divider">
       <div class="output-card" id="out-mortality">
@@ -163,12 +157,10 @@
               <div class="gauge-marker" id="hr-marker"></div>
               <div class="gauge-ref" title="Starting profile = 1.0"></div>
             </div>
-            <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
+            <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
           </div>
         </div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-mortality"></ul><p class="ci-note">These are single-input associations. They overlap and are not multiplied into the joint headline. Ranges combine 95% CI, widened where evidence is thin.</p></details>
-        <p class="joint-note">Headline: Li 2018 joint model (smoking × four non-smoking factors). Hazard ratio, not absolute risk. Gauge reference = starting profile; the population baseline is separate.</p>
-        <details class="lever-details"><summary>Concrete what-ifs (one at a time)</summary><ul class="lever-list" id="lever-list"></ul><p class="ci-note">Each row changes one input and re-runs the joint model. These are not additive.</p></details>
+        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-allcause"></ul></details>
       </div>
       <div class="output-row split">
       <div class="output-card" id="out-cancer">
@@ -180,9 +172,8 @@
           <div class="gauge-marker" id="cancer-marker"></div>
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
-        <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cancer"></ul><p class="ci-note">These are single-input associations, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cancer-coverage"></p></details>
-        <p class="joint-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
+        <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
+        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-cancer"></ul></details>
       </div>
       <div class="output-card" id="out-cvd">
         <h3>Cardiovascular mortality hazard</h3>
@@ -193,9 +184,8 @@
           <div class="gauge-marker" id="cvd-marker"></div>
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
-        <div class="gauge-scale"><span>0.3×</span><span>1.0×</span><span>3.0×</span></div>
-        <details><summary>Isolated input associations</summary><ul class="contrib" id="contrib-cvd"></ul><p class="ci-note">These are single-input associations, not the joint total. Ranges combine 95% CI, widened where evidence is thin.</p><p class="output-blurb"></p><p class="coverage-note" id="cvd-coverage"></p></details>
-        <p class="joint-note">Headline: Li 2018 joint 5-factor model. Smoking is one of the five factors, not a separate axis.</p>
+        <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
+        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-cvd"></ul></details>
       </div>
       </div>
       <hr class="output-divider">
@@ -207,8 +197,7 @@
           <div class="band-marker" id="marker-cognition"></div>
         </div>
         <div class="band-label" id="band-cognition">–</div>
-        <p class="qual-text" style="margin-top:0.01cm;">qualitative estimate, generally thin evidence</p>
-        <details><summary>More</summary><p class="output-blurb"></p><ul class="contrib" id="contrib-cognition"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-cognition"></ul></details>
       </div>
       <div class="output-card" id="out-happiness">
         <h3>Happiness / wellbeing</h3>
@@ -217,8 +206,7 @@
           <div class="band-marker" id="marker-happiness"></div>
         </div>
         <div class="band-label" id="band-happiness">–</div>
-        <p class="qual-text" style="margin-top:0.01cm;">qualitative estimate, generally thin evidence</p>
-        <details><summary>More</summary><p class="output-blurb"></p><ul class="contrib" id="contrib-happiness"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-happiness"></ul></details>
       </div>
       </div>
       </div>
@@ -227,14 +215,6 @@
         <h3>More findings</h3>
         <ul class="findings" id="findings-list"></ul>
       </div>`;
-    for (const output of model.outputs) {
-      const card = host.querySelector('#out-' + output.id);
-      const blurb = card && card.querySelector('.output-blurb');
-      if (blurb) blurb.textContent = output.blurb;
-    }
-    host.querySelectorAll('.ev').forEach((badge) => {
-      badge.title = EVIDENCE_TITLE[badge.dataset.ev];
-    });
   }
 
   // ------------------------------------------------------------- formatting
@@ -273,8 +253,7 @@
     const h = lastHeadline;
     host.textContent = `Expected age at death ${h.lifeExpectancy.estimate.toFixed(1)} years. ` +
       `All-cause hazard ${h.allCause.hr.toFixed(2)} times the starting profile. ` +
-      `Cancer ${h.cancer.hr.toFixed(2)} times; CVD ${h.cvd.hr.toFixed(2)} times. ` +
-      `Habit percentile ${Math.round(h.percentile)} percent of US adults.`;
+      `Cancer ${h.cancer.hr.toFixed(2)} times; CVD ${h.cvd.hr.toFixed(2)} times.`;
   }
 
   function update() {
@@ -288,13 +267,9 @@
     updateMortality(headline);
     updateCancer(headline);
     updateCvd(headline);
-    updatePercentile(headline);
-    updateLevers();
+    updateStatContrib();
     updateBand('cognition', marginal.scores.cognition);
     updateBand('happiness', marginal.scores.happiness);
-    updateContrib('mortality', marginal.contributions.mortality, 'hr', 'all-cause');
-    updateContrib('cancer', marginal.contributions.cancer, 'hr', 'cancer');
-    updateContrib('cvd', marginal.contributions.cvd, 'hr', 'CVD');
     updateContrib('cognition', marginal.contributions.cognition, 'points');
     updateContrib('happiness', marginal.contributions.happiness, 'points');
     updateFindings(marginal.findings);
@@ -343,9 +318,13 @@
     const bmi = document.getElementById('bmi-readout');
     if (bmi && result.bmi) {
       const contrib = result.contributions.mortality.find((c) => c.inputId === 'bmi');
-      bmi.innerHTML = contrib
-        ? `→ BMI ${result.bmi.toFixed(1)} (isolated mortality ${fmtPctFromHr(contrib.hrDelta)} ${refLink(contrib.source)})`
-        : `→ BMI ${result.bmi.toFixed(1)} (not used — measured body fat % supplied instead)`;
+      if (state.bodyFatOn) {
+        bmi.innerHTML = `Body fat ${state.bodyFat}% used instead of BMI`;
+      } else if (contrib) {
+        bmi.innerHTML = `BMI ${result.bmi.toFixed(1)} <span class="chip ${contrib.hr < 1 ? 'good' : 'bad'}">all-cause ${fmtPctFromHr(contrib.hr)} ${refLink(contrib.source)}</span>`;
+      } else {
+        bmi.textContent = `BMI ${result.bmi.toFixed(1)}`;
+      }
     }
   }
 
@@ -358,13 +337,13 @@
         .filter((c) => c.inputId === input.id);
       const chips = [];
       for (const c of mine) {
-        if (c.hrDelta !== undefined && Math.abs(c.hrDelta - 1) > 0.005) {
+        if (c.hr !== undefined && Math.abs(c.hr - 1) > 0.005) {
           const which = result.contributions.cancer.includes(c) ? 'cancer' : result.contributions.cvd.includes(c) ? 'CVD' : 'all-cause';
-          chips.push(`<span class="chip ${c.hrDelta < 1 ? 'good' : 'bad'}" title="${c.note}">${which} ${fmtPctFromHr(c.hrDelta)} ${refLink(c.source)}</span>`);
+          chips.push(`<span class="chip ${c.hr < 1 ? 'good' : 'bad'}" title="${c.note}">${which} ${fmtPctFromHr(c.hr)} ${refLink(c.source)}</span>`);
         }
-        if (c.pointsDelta !== undefined && Math.abs(c.pointsDelta) > 0.001) {
+        if (c.points !== undefined && Math.abs(c.points) > 0.001) {
           const out = result.contributions.cognition.includes(c) ? 'cognition' : 'happiness';
-          chips.push(`<span class="chip ${c.pointsDelta > 0 ? 'good' : 'bad'}" title="${c.note}">${out} ${fmtSigned(c.pointsDelta)} ${refLink(c.source)}</span>`);
+          chips.push(`<span class="chip ${c.points > 0 ? 'good' : 'bad'}" title="${c.note}">${out} ${fmtSigned(c.points)} ${refLink(c.source)}</span>`);
         }
       }
       host.innerHTML = chips.join('');
@@ -381,48 +360,81 @@
       `≈ ${le.remaining.toFixed(1)} more years from age ${result.age} · range ${le.low.toFixed(1)}–${le.high.toFixed(1)}`;
   }
 
-  function updatePercentile(result) {
-    const value = document.getElementById('percentile-value');
-    if (!value) return;
-    value.textContent = `${Math.round(result.percentile)}%`;
-  }
-
-  function updateLevers() {
-    const host = document.getElementById('lever-list');
-    if (!host) return;
+  // One-at-a-time joint-model what-ifs over the five core factors, rendered
+  // separately under each stat. Not additive; each row re-runs the joint
+  // model with one input moved to its core target.
+  function updateStatContrib() {
     const bmi = engine.computeBmi(state);
     const candidates = [];
     const add = (label, changes) => {
       const cf = joint.counterfactual(model, state, changes, { baseline: currentBaseline() });
-      if (cf.deltaYears > 0.05) candidates.push({ label, ...cf });
+      candidates.push({ label, ...cf });
     };
 
-    if (state.smoking === 'current') add('Smoking current → never', { smoking: 'never' });
-    else if (state.smoking === 'former') add('Smoking former → never', { smoking: 'never' });
-    if (state.cardio < 300) add(`Cardio ${state.cardio} → 300 min/week`, { cardio: 300 });
-    if (bmi && bmi > 25) {
-      const target = Math.round(24 * Math.pow(state.heightCm / 100, 2));
-      if (target < state.weightKg) add(`BMI ${bmi.toFixed(1)} → 24.0 (${state.weightKg} → ${target} kg)`, { weightKg: target });
-    }
-    if (state.alcohol > 7) add(`Alcohol ${state.alcohol} → 0 drinks/week`, { alcohol: 0 });
-    if (state.fiber < 30) add(`Fiber ${state.fiber} → 30 g/day`, { fiber: 30 });
-    if (state.fruitVeg < 5) add(`Fruit & veg ${state.fruitVeg} → 5 servings/day`, { fruitVeg: 5 });
-    if (state.nuts < 20) add(`Nuts ${state.nuts} → 20 g/day`, { nuts: 20 });
-    if (state.processedMeat > 0.5) add(`Processed meat ${state.processedMeat} → 0.5/week`, { processedMeat: 0.5 });
-    if (state.ssb > 1) add(`Sugary drinks ${state.ssb} → 1/week`, { ssb: 1 });
+    if (state.smoking === 'current' || state.smoking === 'former') add('Smoking → never', { smoking: 'never' });
 
-    candidates.sort((a, b) => b.deltaYears - a.deltaYears);
-    const top = candidates.slice(0, 3);
-    host.innerHTML = top.length
-      ? top.map((c) => `<li><span class="lever-change">${c.label}</span><span class="lever-effect">${fmtPctValue(c.deltaHrPct)} all-cause · ${fmtSigned(c.deltaYears)} y ${refLink(['li2018'])}</span></li>`).join('')
-      : '<li class="contrib-empty">Already at the model\'s core targets.</li>';
+    if (state.vo2maxOn) {
+      const target = score.vo2maxForMinutes(model, 360);
+      if (target && state.vo2max < target - 0.5) {
+        add(`VO₂ max ${state.vo2max} → ${Math.round(target)}`, { vo2max: Math.round(target) });
+      }
+    } else if (state.cardio < 360) {
+      add(`Cardio ${state.cardio} → 360`, { cardio: 360 });
+    }
+
+    if (state.bodyFatOn) {
+      const targetBf = Math.round(score.bmiEquivalentToBodyFat(state, 22));
+      const clamped = Math.max(5, Math.min(55, targetBf));
+      if (state.bodyFat > clamped + 0.5) add(`Body fat ${state.bodyFat}% → ${clamped}%`, { bodyFat: clamped });
+    } else if (bmi && bmi > 22) {
+      const target = Math.round(22 * Math.pow(state.heightCm / 100, 2));
+      if (target < state.weightKg) add(`BMI ${bmi.toFixed(1)} → 22`, { weightKg: target });
+    }
+
+    if (state.alcohol > 7) add(`Alcohol ${state.alcohol} → 7`, { alcohol: 7 });
+
+    const dietChanges = {};
+    if (state.fiber < 30) dietChanges.fiber = 30;
+    if (state.fruitVeg < 5) dietChanges.fruitVeg = 5;
+    if (state.nuts < 35) dietChanges.nuts = 35;
+    if (state.fish !== 'lots') dietChanges.fish = 'lots';
+    if (state.processedMeat > 0) dietChanges.processedMeat = 0;
+    if (state.ssb > 0) dietChanges.ssb = 0;
+    if (Object.keys(dietChanges).length) add('Diet → core targets', dietChanges);
+
+    renderStat('contrib-allcause', candidates,
+      (c) => c.deltaHrPct,
+      (c) => `${fmtPctValue(c.deltaHrPct)} all-cause · ${fmtSigned(c.deltaYears)} y`);
+    renderStat('contrib-cancer', candidates,
+      (c) => c.deltaCancerHrPct,
+      (c) => `${fmtPctValue(c.deltaCancerHrPct)} cancer`);
+    renderStat('contrib-cvd', candidates,
+      (c) => c.deltaCvdHrPct,
+      (c) => `${fmtPctValue(c.deltaCvdHrPct)} CVD`);
+  }
+
+  function renderStat(id, candidates, metric, text) {
+    const host = document.getElementById(id);
+    if (!host) return;
+    const rows = candidates
+      .map((c) => ({ ...c, statPct: metric(c) }))
+      .filter((c) => Math.abs(c.statPct) > 0.05)
+      .sort((a, b) => Math.abs(b.statPct) - Math.abs(a.statPct))
+      .slice(0, 3);
+    if (!rows.length) {
+      host.innerHTML = '<li class="contrib-empty">Already at the core targets.</li>';
+      return;
+    }
+    host.innerHTML = rows.map((c) =>
+      `<li><span class="stat-label">${c.label}</span><span class="stat-effect ${c.statPct < 0 ? 'good' : 'bad'}">${text(c)}</span>${refLink(['li2018'])}</li>`
+    ).join('');
   }
 
   // Log-scale gauge updater shared by the mortality and cancer cards.
   function updateHrCard(ids, hrAvg, hrAvgLow, hrAvgHigh, subText) {
     document.getElementById(ids.estimate).textContent = hrAvg.toFixed(2);
     document.getElementById(ids.sub).textContent = subText;
-    const lo = Math.log(0.3), hi = Math.log(3.0);
+    const lo = Math.log(0.2), hi = Math.log(6.0);
     const pos = (x) => Math.min(100, Math.max(0, ((Math.log(x) - lo) / (hi - lo)) * 100));
     document.querySelector('#' + ids.gauge + ' .gauge-ref').style.left = pos(1) + '%';
     document.getElementById(ids.marker).style.left = pos(hrAvg) + '%';
@@ -449,8 +461,6 @@
       c.hrAvg, c.hrAvgLow, c.hrAvgHigh,
       `${fmtPctFromHr(c.hrAvg)} vs starting profile · range ${c.hrAvgLow.toFixed(2)}–${c.hrAvgHigh.toFixed(2)}`
     );
-    const cancerCoverage = document.getElementById('cancer-coverage');
-    if (cancerCoverage) cancerCoverage.style.display = 'none';
   }
 
   function updateCvd(result) {
@@ -460,12 +470,10 @@
       c.hrAvg, c.hrAvgLow, c.hrAvgHigh,
       `${fmtPctFromHr(c.hrAvg)} vs starting profile · range ${c.hrAvgLow.toFixed(2)}–${c.hrAvgHigh.toFixed(2)}`
     );
-    const cvdCoverage = document.getElementById('cvd-coverage');
-    if (cvdCoverage) cvdCoverage.style.display = 'none';
   }
 
   function updateBand(id, score) {
-    // Map points vs the average person (-3..+3) to marker position. Marker
+    // Map points vs the starting profile (-3..+3) to marker position. Marker
     // width = engine-computed fuzz: wider when contributing evidence is shakier.
     const p = Math.min(3, Math.max(-3, score.relPoints));
     const pct = ((p + 3) / 6) * 100;
@@ -481,17 +489,18 @@
   function updateContrib(outputId, contribs, field, label) {
     const host = document.getElementById('contrib-' + outputId);
     const nonzero = contribs
-      .filter((c) => field === 'hr' ? Math.abs(c.hrDelta - 1) > 0.005 : Math.abs(c.pointsDelta) > 0.001)
+      .filter((c) => field === 'hr' ? Math.abs(c.hrDelta - 1) > 0.005 : Math.abs(c.points) > 0.001)
       .sort((a, b) => field === 'hr'
         ? Math.abs(Math.log(b.hrDelta)) - Math.abs(Math.log(a.hrDelta))
-        : Math.abs(b.pointsDelta) - Math.abs(a.pointsDelta));
+        : Math.abs(b.points) - Math.abs(a.points));
     if (!nonzero.length) {
       host.innerHTML = '<li class="contrib-empty">Nothing pushing this yet — move some sliders.</li>';
       return;
     }
     host.innerHTML = nonzero.map((c) => {
-      const effect = field === 'hr' ? `${label || 'all-cause'} ${fmtPctFromHr(c.hrDelta)}` : fmtSigned(c.pointsDelta);
-      const dir = field === 'hr' ? (c.hrDelta < 1 ? 'good' : 'bad') : (c.pointsDelta > 0 ? 'good' : 'bad');
+      const value = field === 'hr' ? c.hrDelta : c.points;
+      const effect = field === 'hr' ? `${label || 'all-cause'} ${fmtPctFromHr(value)}` : fmtSigned(value);
+      const dir = value < 1 && field === 'hr' ? 'good' : field === 'hr' ? 'bad' : value > 0 ? 'good' : 'bad';
       return `<li>
         <span class="contrib-effect ${dir}">${effect}</span>
         <span class="contrib-label">${c.label}</span>

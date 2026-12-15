@@ -5,6 +5,9 @@ dist/
 Thumbs.db
 *.md
 !MODEL.md
+!PLAN.md
+!AUDIT.md
+!IMPLEMENTATION.md
 
 # wrangler files
 .wrangler
