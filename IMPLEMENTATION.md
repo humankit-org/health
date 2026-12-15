@@ -406,3 +406,22 @@ Re-read `AUDIT.md` §1–§7 (why each decision exists), then ask the owner with
 the specific conflict. Do not add a label, a clamp, a multiplier, or a new
 coefficient as a workaround — every one of those has been tried and rejected,
 and the reasons are written down.
+
+## 10. Implementation notes — 2026-12-15, branch `joint-continuous`
+
+All steps above are implemented and all three test suites pass. Three things
+changed slightly from the guide and are documented so the next agent does not
+"fix" them back:
+
+- **Starting expected age moved 85.6 → 85.3 (and the worst profile 4.53 → 4.42).**
+  Continuous diet scoring lowers the starting profile's diet score from 3.0 to
+  2.54; the two-axis LE uses the absolute Li median reference, so the expected
+  age is not preserved by the HR reference normalisation (only the hazard gauge
+  is normalised to the starting profile). Tests assert the new values. If 85.6
+  is ever required, it needs a conscious re-anchor of one factor or the
+  reference calibration — do not hard-code it.
+- **Input hints are hidden (`sr-only`) on the calculator page** and rendered in
+  the new `Input notes` section on `sources.html`, per the approved page frame.
+- **The old marginal contribution lists are gone** from the three stats; the
+  mind cards keep their dropdowns, now showing absolute point contributions
+  (not deltas from the starting profile).

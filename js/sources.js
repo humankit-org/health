@@ -49,6 +49,14 @@
     }).join('');
   }
 
+  const notesHost = document.getElementById('input-notes-list');
+  if (notesHost) {
+    notesHost.innerHTML = model.inputs
+      .filter((input) => input.hint)
+      .map((input) => `<p><strong>${input.label}:</strong> ${input.hint}</p>`)
+      .join('');
+  }
+
   const versionEl = document.getElementById('model-version');
   if (versionEl) versionEl.textContent = model.meta.version;
 })();

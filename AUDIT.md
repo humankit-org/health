@@ -2,10 +2,12 @@
 
 **Branch audited:** `migration` (off `main` `3e8cd6c`).
 **Date:** 2026-12-14.
-**Status:** implementation started 2026-12-14. Recommendation 1 (all-cause
-uncertainty) is implemented; recommendation 4 (extreme documented) is done; the
-BMI disclosure is in place. §7 scopes the adiposity×PA axis and recommends
-deferring it. The rest remain open.
+**Status:** implementation continued 2026-12-15 on `joint-continuous`.
+Recommendation 1 (all-cause uncertainty) and recommendation 4 (extreme
+documented) are done; continuous core-factor scoring, measured-input
+supersession, and the simplified page frame are implemented (`IMPLEMENTATION.md`).
+§7 scopes the PA×adiposity axis and recommends deferring it. The rest remain
+open.
 **Scope:** audit the joint-model migration against the problems it set out to
 solve, assess the research backing of each component, and answer a specific
 proposal: replace the old hard clamp with a smooth "diminishing-returns" curve
@@ -84,11 +86,11 @@ Verified behaviour (US baseline, age 40):
 
 | Profile | All-cause | Cancer | CVD | Expected age |
 |---|---:|---:|---:|---:|
-| Starting profile | 1.00 | 1.00 | 1.00 | 85.6 |
-| Health-conscious | 0.76 | 0.51 | 0.33 | 88.3 |
-| Health-conscious + smoker | 1.41 | 0.65 | 0.52 | 82.3 |
-| Obese (BMI ~31), otherwise healthy | 0.94 | 0.65 | 0.52 | 86.1 |
-| Worst realistic profile | 4.53 | 1.47 | 1.85 | 71.2 |
+| Starting profile | 1.00 | 1.00 | 1.00 | 85.3 |
+| Health-conscious | 0.75 | 0.51 | 0.33 | 88.2 |
+| Health-conscious + smoker | 1.38 | 0.65 | 0.52 | 82.2 |
+| Obese (BMI ~31), otherwise healthy | 0.85 | 0.65 | 0.52 | 86.9 |
+| Worst realistic profile | 4.42 | 1.47 | 1.85 | 71.2 |
 
 The health-conscious profile no longer collapses to `0.167`, the smoker can no
 longer be cancelled, and the cancer/CVD cards are no longer pinned at `0.45`.
@@ -132,10 +134,12 @@ each is a place where the model overstates its own certainty.
    This is now *labelled* honestly, but it means the headline "−X%" is relative
    to a reference most users won't intuit. `PLAN.md` §2.1b is the real fix
    (source the six defaults that feed the joint count and re-anchor).
-3. **BMI compression is unresolved.** The two-axis model treats BMI 25–29.9 as
-   one step; BMI 30 vs 34.9 do not differ. A BMI 30 and BMI 33 profile both
-   read `0.94×`. This is the largest remaining model defect, and it is a *data*
-   task (adiposity×PA axis), not a code tweak.
+3. **BMI within-band compression — resolved for all-cause; still discrete for
+   cancer/CVD.** As of 2026-12-15, BMI, activity, diet, and alcohol are graded
+   continuously between Li 2018's published band anchors; BMI 30 and BMI 33 now
+   differ. Cancer/CVD still use Li's 0–5 count table, so a within-band move
+   changes all-cause/expected age before it changes cancer/CVD. The
+   PA×adiposity interaction remains unmodelled (see §7).
 4. **Step-function cliffs.** Sliders apply a full published contrast at a
    threshold. The new "headline factor" bands *surface* this, but the underlying
    discontinuity remains (e.g. cardio 149 → 150 min jumps a full band).
@@ -302,11 +306,12 @@ published data and reintroduce an invented, non-smooth cap.
    now; re-anchoring `1.0×` to a population median is deferred until the six
    defaults that feed the joint count are sourced. Swapping in another
    approximation and calling it "population" would repeat the old mistake.
-3. **Fix the BMI compression (adiposity×PA axis).** Scoped in §7 (2026-12-14)
-   and **deferred**: the proposed Sanchez-Lastra table uses the same four BMI
-   bands, so it cannot make BMI 30 vs 33 differ, and its normal-weight cells
-   carry the overweight paradox. The current “(one step)” disclosure stays
-   until a finer, artifact-corrected joint source exists.
+3. **Fix the BMI compression (adiposity×PA axis).** **Partially resolved
+   (2026-12-15):** within-band BMI is now graded continuously for all-cause/LE
+   (see `IMPLEMENTATION.md`), which fixes BMI 30 vs 33 without a multiplier.
+   The PA×adiposity interaction remains scoped and deferred (§7) because the
+   proposed Sanchez-Lastra table has the same coarse bands and the
+   overweight-paradox artifact.
 4. **Document the all-cause extreme explicitly.** State on the card or the
    method page that the model's theoretical best-vs-worst is ~86% (vs Li 2018's
    74% count / ~83% two-axis figure), and that the extra comes from the heavy-
@@ -318,11 +323,10 @@ published data and reintroduce an invented, non-smooth cap.
    decision on whether the chip and the headline should disagree.
 6. **Then**, and only then, consider absolute risk (needs `qx` + cause-specific
    baseline rates) and country-specific diets.
-7. **Before any fitness×BMI axis, make measured-input supersession explicit.**
-   VO₂ max and body fat currently change the chips but not the joint headline
-   (§7.7). Either wire them into the joint factor scores with a published
-   mapping, or label them as attribution-only. This is a product-clarity gap,
-   not a coefficients gap.
+7. **Measured-input supersession — resolved (2026-12-15).** VO₂ max and body
+   fat now feed the joint factor scores via documented conversions and
+   supersede cardio / height-weight; they are no longer attribution-only. See
+   §7.7.
 8. **Do not ship the adiposity×PA axis with the current table.** See §7: the
    Sanchez-Lastra bands are too coarse to fix BMI 30 vs 33 and carry the
    overweight-paradox artifact. The current disclosure is the honest state.
@@ -373,18 +377,19 @@ At the starting profile the card showed `1.00×`, range `0.82–1.22`.
    measured disagreement between the two published all-cause implementations,
    not a guess.
 
-The components add in quadrature. New ranges (US baseline, age 40):
+The components add in quadrature. Ranges after the uncertainty fix and the
+2026-12-15 continuous scoring (US baseline, age 40):
 
 | Profile | Central | Range before | Range now |
 |---|---:|---:|---:|
 | Starting profile | 1.00 | 0.82–1.22 | 0.76–1.32 |
-| Health-conscious | 0.76 | 0.63–0.93 | 0.55–1.05 |
-| Health-conscious + smoker | 1.41 | 1.15–1.72 | 1.06–1.87 |
-| Worst realistic | 4.53 | 3.72–5.51 | 3.42–6.00 |
+| Health-conscious | 0.75 | 0.63–0.93 | 0.54–1.03 |
+| Health-conscious + smoker | 1.38 | 1.15–1.72 | 1.04–1.83 |
+| Worst realistic | 4.42 | 3.72–5.51 | 3.33–5.85 |
 
 The wider range is deliberate: the old 0.10 was narrower than the measured
-disagreement between the two published models. The healthy-smoker range is now
-`1.06–1.87`, entirely above 1.0; the health-conscious range is `0.55–1.05`,
+disagreement between the two published models. The healthy-smoker range is
+`1.04–1.83`, entirely above 1.0; the health-conscious range is `0.54–1.03`,
 which still includes 1.0 — correct, because the evidence for that profile is not
 certain.
 
@@ -401,9 +406,11 @@ with them.
 
 ## 7. Scoping the BMI/adiposity × PA axis — and why it is deferred
 
-**Decision (2026-12-14): do not ship the axis yet.** The available table cannot
-fix the problem it was proposed to fix, and its cells carry a known artifact
-that would penalise lean users. The current “(one step)” disclosure stays.
+**Decision (2026-12-14): do not ship the axis.** The available table cannot fix
+the PA×adiposity interaction cleanly because its cells carry a known artifact
+that would penalise lean users. The within-band BMI compression was instead
+resolved for all-cause/LE by continuous scoring on 2026-12-15 (see
+`IMPLEMENTATION.md`); cancer/CVD remain count-based.
 
 ### 7.1 The proposed basis
 
@@ -533,27 +540,27 @@ fix for the default BMI slider.
    factor scores or is shown as an attribution-only layer.
 
 Until then, the honest product is the current one: Li’s joint model, no clamp,
-the BMI band labelled “(one step)”, and the sources page stating the limitation.
+continuous all-cause grading between Li anchors, and the sources page stating
+the limitation. The PA×adiposity interaction is not displayed.
 
-### 7.7 Prerequisite found while scoping: measured inputs do not reach the joint headline
+### 7.7 Measured inputs (resolved 2026-12-15)
 
-Testing `joint.evaluate` with `vo2maxOn` true at VO₂ max 20 / 45 / 60, and with
-`bodyFatOn` true at body fat 10 / 25 / 50%, leaves the all-cause HR and expected
-age unchanged (`1.00`, `85.6`). The marginal engine supersedes `cardio` and BMI,
-but `score.factorScores` always reads `cardio` and the derived BMI. So the
-advanced measured inputs currently affect the isolated chips only, not the joint
-headline.
+Before 2026-12-15, testing `joint.evaluate` with `vo2maxOn` true at VO₂ max
+20 / 45 / 60, and with `bodyFatOn` true at body fat 10 / 25 / 50%, left the
+all-cause HR and expected age unchanged (`1.00`, `85.6`). The marginal engine
+superseded `cardio` and BMI, but `score.factorScores` always read `cardio` and
+the derived BMI — a product gap against “you can see the effect of the slider
+on the output numbers,” and a blocker for any fitness×BMI axis.
 
-This matters twice:
+Resolved on `joint-continuous`:
 
-- It is a product gap against the pillar “you can see the effect of the slider
-  on the output numbers.”
-- It blocks the better-supported fitness×BMI axis (§7.5 C): a fitness axis
-  cannot work until the joint model consumes measured fitness (or the UI says
-  explicitly that the measured inputs are attribution-only).
-
-This is a separate change and is not fixed here. Recommendation 8 in §4 tracks
-it.
+- **Body fat:** `bodyFatOn` converts BF% to a BMI-equivalent via the published
+  Deurenberg 1991 equation and supersedes height/weight.
+- **VO₂ max:** `vo2maxOn` maps measured VO₂ max to equivalent activity minutes
+  via Kodama 2009 × Arem 2015 (anchored at 33 = 60 min/week) and supersedes the
+  cardio slider.
+- Both are approximations, documented in `factors.js`; neither stacks. Guard
+  tests are in `tests/joint.test.js` §10. No on-page labels were added.
 
 
 

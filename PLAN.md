@@ -57,6 +57,10 @@ current model (US baseline, age 40, vs the starting profile):
 The benefits are still large where the literature says they are large. They are
 no longer large because thirty overlapping HRs were multiplied together.
 
+*After the 2026-12-15 continuous scoring and measured-input wiring, the current
+values are 0.75 (healthy), 1.38 (healthy smoker), 0.85 (obese BMI ~31), 4.42
+(worst), and expected age 85.3 at the starting profile. See `AUDIT.md` §2.2.*
+
 ## 2. Stage 1 — Close out the transition
 
 Small, mechanical, low risk. This is what makes the new model the only path.
@@ -121,11 +125,16 @@ published source before code.
   `uncertaintyLogSe: 0.10` with the Li 2018 Table 2 count-row CI, the
   smoking-dose CI, and a measured model-form term (SD 0.14 of the log-ratio
   between the Table 2 and eFigure 4 models). See `AUDIT.md` §6.
-- [ ] **2.8 Measured-input supersession (decision).** VO₂ max and body fat
-  currently change the isolated chips but not the joint headline
-  (`AUDIT.md` §7.7). Either wire them into the joint factor scores with a
-  published mapping, or label them explicitly as attribution-only. This blocks
-  any fitness×BMI axis.
+- [x] **2.8 Measured-input supersession (decision).** VO₂ max and body fat now
+  feed the joint factor scores via documented conversions (Kodama×Arem;
+  Deurenberg) and supersede cardio / height-weight respectively. No labels
+  added; the sliders now move the headline.
+- [x] **2.9 Continuous core factors + simplified frame (2026-12-15).** BMI,
+  activity, diet, and alcohol interpolate between Li's band anchors with the
+  published low-risk thresholds preserved; cancer/CVD remain count-based.
+  Calculator page stripped to sliders + chips (left) and stats with one
+  quantitative dropdown each (right); all method/notes moved to `sources.html`.
+  Implemented on branch `joint-continuous` per `IMPLEMENTATION.md`.
 
 ## 4. Stage 3 — Absolute risk (blocked on data)
 
@@ -225,6 +234,14 @@ Branch `migration`, created from `main` at `3e8cd6c`.
   the candidate architectures. No axis code shipped.
 - **Measured-input gap found.** VO₂ max and body fat change the chips but not
   the joint headline; tracked as Stage 2.8.
+- **2026-12-15 — measured inputs wired, continuous scoring, simplified page.**
+  VO₂ max (Kodama×Arem) and body fat (Deurenberg) now feed the joint model and
+  supersede cardio / height-weight. BMI/activity/diet/alcohol are continuous
+  between Li anchors (thresholds unchanged); starting expected age moves
+  85.6 → 85.3 because the default diet score drops from 3.0 to 2.54. The page
+  now shows only inputs + chips and three stats with one quantitative
+  “What affects this” dropdown each; mind cards and findings remain; all
+  explanations moved to `sources.html`.
 - **Gauge range widened.** The hazard gauge now runs `0.2×–6.0×` (was
   `0.3×–3.0×`) so the new, unclamped extremes are visible instead of pinned at
   the edge.
