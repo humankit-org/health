@@ -40,6 +40,84 @@
     return steps[steps.length - 1];
   }
 
+  // Piecewise-linear interpolation between x-sorted anchors. `key` selects the
+  // value field ('score' for factors, 'points' for diet components).
+  function anchorScore(anchors, x, key) {
+    const k = key || 'score';
+    if (!anchors || !anchors.length) return 0;
+    if (x <= anchors[0].x) return anchors[0][k];
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const a = anchors[i], b = anchors[i + 1];
+      if (x <= b.x) {
+        const t = (x - a.x) / (b.x - a.x);
+        return a[k] + t * (b[k] - a[k]);
+      }
+    }
+    return anchors[anchors.length - 1][k];
+  }
+
+  // Deurenberg 1991: body fat % -> BMI-equivalent, and the inverse. Used when
+  // measured body fat supersedes height/weight in the joint model.
+  function sexNumber(values) {
+    return values.sex === 'female' ? 0 : values.sex === 'male' ? 1 : 0.5;
+  }
+  function bodyFatBmiEquivalent(values) {
+    const age = values.age === undefined ? 40 : values.age;
+    return (values.bodyFat + 5.4 + 10.8 * sexNumber(values) - 0.23 * age) / 1.20;
+  }
+  function bmiEquivalentToBodyFat(values, bmi) {
+    const age = values.age === undefined ? 40 : values.age;
+    return bmi * 1.20 - 5.4 - 10.8 * sexNumber(values) + 0.23 * age;
+  }
+
+  // VO2 max -> equivalent reported-activity minutes (Kodama 2009 per-MET HR
+  // mapped onto Arem 2015's minute dose-response; anchored at VO2 max 33 =
+  // 60 min/week). Approximation, calibrated so measured fitness feeds the same
+  // Li 2018 activity factor without stacking with the cardio slider.
+  function vo2maxEquivalentMinutes(model, values) {
+    const eq = model.score.vo2maxEquivalence;
+    if (!eq) return values.cardio || 0;
+    const v = values.vo2max === undefined ? eq.kodama.ref : values.vo2max;
+    const K = Math.pow(eq.kodama.hr, (v - eq.kodama.ref) / eq.kodama.per);
+    const lnH = Math.log(K * eq.arem.refHr);
+    const anchors = eq.arem.anchors;
+    const last = anchors[anchors.length - 1];
+    if (lnH >= Math.log(anchors[0].hr)) return 0;
+    if (lnH <= Math.log(last.hr)) return last.x;
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const a = anchors[i], b = anchors[i + 1];
+      const la = Math.log(a.hr), lb = Math.log(b.hr);
+      if (lnH >= lb) {
+        const t = (lnH - la) / (lb - la);
+        return a.x + t * (b.x - a.x);
+      }
+    }
+    return last.x;
+  }
+
+  function vo2maxForMinutes(model, minutes) {
+    const eq = model.score.vo2maxEquivalence;
+    if (!eq) return null;
+    const anchors = eq.arem.anchors;
+    const first = anchors[0], last = anchors[anchors.length - 1];
+    let lnH;
+    if (minutes <= first.x) lnH = Math.log(first.hr);
+    else if (minutes >= last.x) lnH = Math.log(last.hr);
+    else {
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const a = anchors[i], b = anchors[i + 1];
+        if (minutes <= b.x) {
+          const t = (minutes - a.x) / (b.x - a.x);
+          const la = Math.log(a.hr), lb = Math.log(b.hr);
+          lnH = la + t * (lb - la);
+          break;
+        }
+      }
+    }
+    const K = Math.exp(lnH) / eq.arem.refHr;
+    return eq.kodama.ref + eq.kodama.per * Math.log(K) / Math.log(eq.kodama.hr);
+  }
+
   function optionScore(options, value) {
     if (options && options[value] !== undefined) return options[value];
     const keys = Object.keys(options || {});
@@ -54,7 +132,9 @@
       const value = values[c.input];
       let points = 0;
       let detail = String(value);
-      if (c.steps) {
+      if (c.anchors) {
+        points = anchorScore(c.anchors, value, 'points');
+      } else if (c.steps) {
         const step = stepScore(c.steps, value);
         points = step.score;
         detail = step.label || String(value);
@@ -66,7 +146,7 @@
       sum += points;
     }
     const avg = components.length ? sum / components.length : 0;
-    const score = clamp(Math.round(1 + 4 * avg), 1, MAX_FACTOR);
+    const score = clamp(1 + 4 * avg, 1, MAX_FACTOR);
     return { score, avg, parts };
   }
 
@@ -122,12 +202,33 @@
       let points = 0;
       let detail = '';
       if (factor.kind === 'steps') {
-        let value = values[factor.input];
-        if (factor.input === 'bmi') value = computeBmi(values);
-        if (value === null || value === undefined) value = 0;
-        const step = stepScore(factor.steps, value);
-        points = step.score;
-        detail = step.label || (factor.input === 'bmi' ? 'BMI ' + value.toFixed(1) : String(value));
+        if (factor.input === 'bmi') {
+          const useBodyFat = values.bodyFatOn && typeof values.bodyFat === 'number';
+          const bmiValue = useBodyFat ? bodyFatBmiEquivalent(values) : computeBmi(values);
+          detail = useBodyFat
+            ? 'body fat ' + values.bodyFat + '%'
+            : 'BMI ' + (bmiValue === null ? '–' : bmiValue.toFixed(1));
+          const v = bmiValue === null || bmiValue === undefined ? 0 : bmiValue;
+          if (v < 18.5) points = 2;
+          else points = factor.anchors ? anchorScore(factor.anchors, v) : 1;
+        } else if (factor.input === 'cardio') {
+          const useVo2 = values.vo2maxOn && typeof values.vo2max === 'number';
+          const minutes = useVo2 ? vo2maxEquivalentMinutes(model, values) : values[factor.input];
+          detail = useVo2
+            ? 'VO2 max ' + values.vo2max + ' (~' + Math.round(minutes) + ' min/wk)'
+            : minutes + ' min/wk';
+          points = factor.anchors ? anchorScore(factor.anchors, minutes) : 1;
+        } else if (factor.anchors) {
+          const value = values[factor.input];
+          points = anchorScore(factor.anchors, value);
+          detail = String(value);
+        } else {
+          let value = values[factor.input];
+          if (value === null || value === undefined) value = 0;
+          const step = stepScore(factor.steps, value);
+          points = step.score;
+          detail = step.label || String(value);
+        }
       } else if (factor.kind === 'options') {
         const raw = values[factor.input];
         if (factor.id === 'smoking' && raw === 'current') {
@@ -158,7 +259,7 @@
   function totalScore(model, values) {
     const factors = factorScores(model, values);
     const raw = factors.reduce((s, f) => s + f.score, 0);
-    return clamp(raw, model.score.minScore, model.score.maxScore);
+    return clamp(Math.round(raw), model.score.minScore, model.score.maxScore);
   }
 
   // Normalised NHANES distribution, with cumulative midpoints. The midpoint
@@ -309,7 +410,7 @@
     return {
       score, rawScore, minScore: model.score.minScore, maxScore: model.score.maxScore,
       medianScore: model.score.medianScore,
-      percentile: percentile(model, score),
+      percentile: percentile(model, Math.round(score)),
       factors,
       le50, twoAxisCount: twoAxisCount(model, factors), smokingStatus: smokingStatus(values),
       smokingDoseMultiplier, ex: exTable,
@@ -357,6 +458,11 @@
   return {
     computeBmi,
     stepScore,
+    anchorScore,
+    bodyFatBmiEquivalent,
+    bmiEquivalentToBodyFat,
+    vo2maxEquivalentMinutes,
+    vo2maxForMinutes,
     dietScore,
     factorScores,
     totalScore,

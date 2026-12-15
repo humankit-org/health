@@ -24,8 +24,8 @@
 const HEALTH_MODEL = {
   meta: {
     name: 'HumanKit Health',
-    version: '0.9.1-migration',
-    updated: '2026-12-14',
+    version: '1.0.0',
+    updated: '2026-12-15',
   },
 
   constants: {
@@ -76,7 +76,8 @@ const HEALTH_MODEL = {
   // to the citation index so the sources page can render them without
   // renumbering the existing marginal citations.
   extraSources: ['li2018', 'zhang2021', 'loef2012', 'sun2022', 'worldbank2024', 'nchs2024', 'who2024', 'wpp2024',
-    'cdcBody2025', 'bassett2010', 'matthews2008', 'usdaWweia2123', 'usdaFped1718', 'nchsSleep2026', 'epaPm2023'],
+    'cdcBody2025', 'bassett2010', 'matthews2008', 'usdaWweia2123', 'usdaFped1718', 'nchsSleep2026', 'epaPm2023',
+    'deurenberg1991'],
 
   // Score bands for the mind outputs (points -> label).
   bands: [
@@ -126,15 +127,19 @@ const HEALTH_MODEL = {
         label: 'Healthy weight',
         input: 'bmi',
         kind: 'steps',
-        hint: 'BMI 18.5–22.9 = 5; 23–24.9 = 4; 25–29.9 = 3; 30–34.9 = 2; ≥35 = 1.',
-        steps: [
-          { max: 18.49, score: 2, label: 'underweight (our addition; Li 2018 excluded <18.5)' },
-          { max: 22.9, score: 5, label: 'BMI 18.5–22.9' },
-          { max: 24.9, score: 4, label: 'BMI 23–24.9' },
-          { max: 29.9, score: 3, label: 'BMI 25–29.9' },
-          { max: 34.9, score: 2, label: 'BMI 30–34.9' },
-          { max: Infinity, score: 1, label: 'BMI ≥35' },
+        hint: 'Graded 1–5 between Li 2018 band anchors: 5 at BMI 18.5, 4 at 24.9, 3 at 29.9, 2 at 34.9, 1 at 35+. Low-risk is BMI < 25.',
+        // Piecewise-linear interpolation between Li 2018's published band
+        // anchors. The low-risk threshold (score >= 4) is preserved exactly at
+        // BMI < 25; only values between anchors are graded. Underweight
+        // (BMI < 18.5) is flat 2 in score.js (site addition; Li excluded it).
+        anchors: [
+          { x: 18.5, score: 5 },
+          { x: 24.9, score: 4 },
+          { x: 29.9, score: 3 },
+          { x: 34.9, score: 2 },
+          { x: 35.0, score: 1 },
         ],
+        note: 'Piecewise-linear interpolation between Li 2018 band anchors; the published low-risk threshold (BMI < 25 -> score >= 4) is unchanged.',
       },
       {
         id: 'smoking',
@@ -149,21 +154,23 @@ const HEALTH_MODEL = {
         label: 'Active enough',
         input: 'cardio',
         kind: 'steps',
-        hint: 'Moderate-equivalent minutes/week: 0 = 1; 6–59 = 2; 60–209 = 3; 210–359 = 4; ≥360 = 5.',
-        steps: [
-          { max: 0, score: 1, label: '0 min/week' },
-          { max: 5, score: 1, label: '1–5 min/week' },
-          { max: 59, score: 2, label: '6–59 min/week' },
-          { max: 209, score: 3, label: '60–209 min/week' },
-          { max: 359, score: 4, label: '210–359 min/week' },
-          { max: Infinity, score: 5, label: '≥360 min/week' },
+        hint: 'Graded 1–5 between anchors: 1 at 0, 2 at 6, 3 at 60, 4 at 210, 5 at 360+ min/week. Low-risk starts at 210.',
+        // Piecewise-linear interpolation between Li 2018 band anchors. Score
+        // 4 (low-risk) is reached exactly at 210 min/week; 360 = 5.
+        anchors: [
+          { x: 0, score: 1 },
+          { x: 6, score: 2 },
+          { x: 60, score: 3 },
+          { x: 210, score: 4 },
+          { x: 360, score: 5 },
         ],
+        note: 'Piecewise-linear interpolation between Li 2018 band anchors; the low-risk threshold (>=210 min/week -> score >= 4) is unchanged.',
       },
       {
         id: 'diet',
         label: 'Diet quality',
         kind: 'composite',
-        hint: 'Simplified AHEI proxy: fiber, fruit/veg, nuts, fish, processed meat, sugary drinks. Average maps to 1–5.',
+        hint: 'Simplified AHEI proxy: fiber, fruit/veg, nuts, fish, processed meat, sugary drinks. Graded continuously; average maps to 1–5.',
       },
       {
         id: 'alcohol',
@@ -171,27 +178,34 @@ const HEALTH_MODEL = {
         input: 'alcohol',
         kind: 'steps',
         unit: 'drinks/week',
-        hint: '0–7 drinks/week = 5; 8–14 = 4; >14 = 2. A deliberate simplification of the published J-shape: we do not penalise abstainers or recommend drinking more.',
-        steps: [
-          { max: 7, score: 5, label: '0–7 drinks/week' },
-          { max: 14, score: 4, label: '8–14 drinks/week' },
-          { max: Infinity, score: 2, label: '>14 drinks/week' },
+        hint: 'Graded 1–5: flat 5 through 7 drinks/week, 4 at 14, 2 at 30. A deliberate simplification of the published J-shape: we do not penalise abstainers or recommend drinking more.',
+        // Flat 5 through 7 drinks/week (deliberate: no reward for drinking
+        // less inside the safe band), then graded to 4 at 14 and 2 at 30.
+        anchors: [
+          { x: 0, score: 5 },
+          { x: 7, score: 5 },
+          { x: 14, score: 4 },
+          { x: 30, score: 2 },
         ],
+        note: 'Piecewise-linear interpolation between the site 0–7 / 8–14 / >14 bands; flat within 0–7, threshold at 14 unchanged.',
       },
     ],
     diet: {
       components: [
         {
           id: 'fiber', input: 'fiber', label: 'Fiber',
-          steps: [{ max: 14, score: 0 }, { max: 24, score: 0.5 }, { max: Infinity, score: 1 }],
+          anchors: [{ x: 0, points: 0 }, { x: 14, points: 0 }, { x: 24, points: 0.5 }, { x: 30, points: 1 }],
+          note: 'Piecewise-linear between diet component anchors; top endpoint is the marginal effect capAt.',
         },
         {
           id: 'fruitVeg', input: 'fruitVeg', label: 'Fruit & vegetables',
-          steps: [{ max: 2.9, score: 0 }, { max: 4.9, score: 0.5 }, { max: Infinity, score: 1 }],
+          anchors: [{ x: 0, points: 0 }, { x: 2.9, points: 0 }, { x: 4.9, points: 0.5 }, { x: 5, points: 1 }],
+          note: 'Piecewise-linear between diet component anchors; top endpoint is the marginal effect capAt.',
         },
         {
           id: 'nuts', input: 'nuts', label: 'Nuts',
-          steps: [{ max: 4, score: 0 }, { max: 14, score: 0.5 }, { max: Infinity, score: 1 }],
+          anchors: [{ x: 0, points: 0 }, { x: 4, points: 0 }, { x: 14, points: 0.5 }, { x: 35, points: 1 }],
+          note: 'Piecewise-linear between diet component anchors; top endpoint is the marginal effect capAt.',
         },
         {
           id: 'fish', input: 'fish', label: 'Fish',
@@ -199,14 +213,16 @@ const HEALTH_MODEL = {
         },
         {
           id: 'processedMeat', input: 'processedMeat', label: 'Processed meat',
-          steps: [{ max: 1.9, score: 1 }, { max: 6.9, score: 0.5 }, { max: Infinity, score: 0 }],
+          anchors: [{ x: 0, points: 1 }, { x: 1.9, points: 1 }, { x: 6.9, points: 0.5 }, { x: 14, points: 0 }],
+          note: 'Piecewise-linear between diet component anchors; top endpoint is the slider max.',
         },
         {
           id: 'ssb', input: 'ssb', label: 'Sugary drinks',
-          steps: [{ max: 0.9, score: 1 }, { max: 6.9, score: 0.5 }, { max: Infinity, score: 0 }],
+          anchors: [{ x: 0, points: 1 }, { x: 0.9, points: 1 }, { x: 6.9, points: 0.5 }, { x: 21, points: 0 }],
+          note: 'Piecewise-linear between diet component anchors; top endpoint is the slider max.',
         },
       ],
-      note: 'Simplified AHEI proxy; not the full 10-component AHEI. Chosen because these are the food inputs the site actually collects.',
+      note: 'Simplified AHEI proxy; not the full 10-component AHEI. Chosen because these are the food inputs the site actually collects. Components are graded continuously between anchors; fish stays discrete.',
     },
     // Reference median LE at 50 (Li 2018 eFigure 8B / Table 2). The headline
     // LE model uses the two-axis smoking-stratified table below; this single
@@ -265,6 +281,37 @@ const HEALTH_MODEL = {
         { max: 24, points: 2, hr: 2.33, hrLow: 2.21, hrHigh: 2.45, label: '15–24/day' },
         { max: Infinity, points: 1, hr: 2.87, hrLow: 2.70, hrHigh: 3.06, label: '≥25/day' },
       ],
+    },
+    /*
+     * VO2 max -> equivalent reported-activity minutes, used only when the
+     * measured VO2 max toggle is on (supersession: replaces the cardio
+     * slider, never stacks). Approximate conversion calibrated to the site's
+     * starting profile: VO2 max 33 (US average) maps to 60 min/week of
+     * moderate-equivalent activity (activity score 3).
+     *
+     *  - Kodama 2009: HR 0.87 per 1-MET (3.5 ml/kg/min) higher fitness,
+     *    calibrated to US average ~33 ml/kg/min.
+     *  - Arem 2015: minute dose-response anchors (0.80 at 150, 0.69 at 300,
+     *    0.63 at 450, 0.61 at 750).
+     *
+     * This is a calibration, not a published conversion. It exists so measured
+     * fitness can feed the same Li 2018 activity factor without double-counting.
+     */
+    vo2maxEquivalence: {
+      source: ['kodama2009', 'arem2015'],
+      note: 'Approximate equivalence: Kodama 2009 per-MET HR mapped onto Arem 2015 minute dose-response, anchored at VO2 max 33 = 60 min/week (score 3). Not a published conversion.',
+      kodama: { per: 3.5, ref: 33, hr: 0.87 },
+      arem: {
+        refMinutes: 60,
+        refHr: 0.9147, // Arem HR at 60 min/week; scales Kodama K=1 to 60 min
+        anchors: [
+          { x: 0, hr: 1.00 },
+          { x: 150, hr: 0.80 },
+          { x: 300, hr: 0.69 },
+          { x: 450, hr: 0.63 },
+          { x: 750, hr: 0.61 },
+        ],
+      },
     },
     /*
      * Cause-specific joint model (cancer and CVD).
@@ -3189,6 +3236,14 @@ const HEALTH_MODEL = {
       journal: 'EPA annual air quality report',
       url: 'https://www.epa.gov/system/files/documents/2024-08/pm_2023.pdf',
       pmid: null,
+    },
+    deurenberg1991: {
+      authors: 'Deurenberg P, Weststrate JA, Seidell JC',
+      year: 1991,
+      title: 'Body mass index as a measure of body fatness: age- and sex-specific prediction formulas',
+      journal: 'British Journal of Nutrition, 65(2):105–114',
+      url: 'https://doi.org/10.1079/BJN19910073',
+      pmid: '2043597',
     },
   },
 };

@@ -60,8 +60,8 @@ console.log('\n[2] Low-risk count');
   ok(!s.parts.find((p) => p.id === 'smoking').low, 'current smoker is not low-risk');
 
   const activity = model.score.factors.find((f) => f.id === 'activity');
-  ok(activity && activity.steps.every((step) => typeof step.label === 'string' && step.label.length > 0),
-    'activity steps carry labels for the joint-band readout');
+  ok(activity && Array.isArray(activity.anchors) && activity.anchors.length >= 5,
+    'activity has continuous band anchors');
 }
 
 console.log('\n[3] Joint evaluation and ranking');
@@ -172,6 +172,43 @@ console.log('\n[9] All-cause uncertainty');
 
   ok(model.score.allCauseModelLogSe > 0, 'model-form log-SE term is present');
   ok(model.score.uncertaintyLogSe === undefined, 'old placeholder uncertaintyLogSe is removed');
+}
+
+console.log('\n[10] Continuous joint response and measured inputs');
+{
+  const start = joint.evaluate(model, defaults, { baseline: us });
+  approx(start.allCause.hr, 1, 1e-9, 'starting profile remains 1.0× all-cause');
+  approx(start.lifeExpectancy.estimate, 85.34, 0.05,
+    'starting expected age ~85.3 (was 85.6 before continuous diet scoring)');
+  ok(start.lowRiskCount === 2, 'starting profile remains count 2');
+
+  const low = joint.evaluate(model, withValues({ cardio: 150 }), { baseline: us });
+  const high = joint.evaluate(model, withValues({ cardio: 300 }), { baseline: us });
+  ok(high.allCause.hr < low.allCause.hr, 'more cardio lowers joint all-cause HR');
+
+  const b30 = joint.evaluate(model, withValues({ heightCm: 175, weightKg: 92 }), { baseline: us });
+  const b33 = joint.evaluate(model, withValues({ heightCm: 175, weightKg: 101 }), { baseline: us });
+  ok(b33.allCause.hr > b30.allCause.hr, 'BMI 33 has higher joint all-cause HR than BMI 30 (gradient restored)');
+
+  const scoresAt = (id, over) => score.factorScores(model, withValues(over)).find((f) => f.id === id).score;
+  for (const [v, want] of [[20, 1], [33, 3], [40, 4.58], [60, 5]]) {
+    approx(scoresAt('activity', { vo2maxOn: true, vo2max: v }), want, 0.05, 'VO2 max ' + v + ' -> activity score ~' + want);
+  }
+  const v20 = joint.evaluate(model, withValues({ vo2maxOn: true, vo2max: 20 }), { baseline: us });
+  const v60 = joint.evaluate(model, withValues({ vo2maxOn: true, vo2max: 60 }), { baseline: us });
+  ok(v60.allCause.hr < v20.allCause.hr, 'higher measured VO2 max lowers joint all-cause HR');
+  const vOnCardioA = joint.evaluate(model, withValues({ vo2maxOn: true, vo2max: 40, cardio: 0 }), { baseline: us });
+  const vOnCardioB = joint.evaluate(model, withValues({ vo2maxOn: true, vo2max: 40, cardio: 600 }), { baseline: us });
+  approx(vOnCardioA.allCause.hr, vOnCardioB.allCause.hr, 1e-12, 'VO2 max supersedes cardio in the joint model');
+
+  const bf25 = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 25 }), { baseline: us });
+  const bf35 = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 35 }), { baseline: us });
+  const bf50 = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 50 }), { baseline: us });
+  ok(bf25.allCause.hr < bf35.allCause.hr && bf35.allCause.hr < bf50.allCause.hr,
+    'higher measured body fat raises joint all-cause HR (25 < 35 < 50)');
+  const bfWeightsA = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 35, heightCm: 160, weightKg: 55 }), { baseline: us });
+  const bfWeightsB = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 35, heightCm: 190, weightKg: 120 }), { baseline: us });
+  approx(bfWeightsA.allCause.hr, bfWeightsB.allCause.hr, 1e-12, 'body fat supersedes height/weight in the joint model');
 }
 
 if (failures) {

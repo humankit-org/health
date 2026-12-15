@@ -58,7 +58,11 @@ console.log('\n[1b] Audit invariants');
   const weighted = (174422 * 2.02 + 163678 * 2.33 + 99716 * 2.87) / (174422 + 163678 + 99716);
   approx(weighted, 2.33, 0.01, 'weighted current-smoker HR is ~2.33');
   for (const factor of model.score.factors) {
-    if (factor.kind === 'steps') {
+    if (factor.anchors) {
+      ok(factor.anchors.every((a, i) => i === 0 || a.x > factor.anchors[i - 1].x), factor.id + ' anchors sorted');
+      ok(factor.anchors.every((a) => a.score >= 1 && a.score <= 5), factor.id + ' anchor scores in 1..5');
+    }
+    if (factor.kind === 'steps' && factor.steps) {
       ok(factor.steps.every((s, i) => i === 0 || s.max > factor.steps[i - 1].max), factor.id + ' score steps sorted');
       ok(factor.steps[factor.steps.length - 1].max === Infinity, factor.id + ' score steps end at Infinity');
     }
@@ -67,6 +71,10 @@ console.log('\n[1b] Audit invariants');
     }
   }
   for (const c of model.score.diet.components) {
+    if (c.anchors) {
+      ok(c.anchors.every((a, i) => i === 0 || a.x > c.anchors[i - 1].x), 'diet/' + c.id + ' anchors sorted');
+      ok(c.anchors.every((a) => a.points >= 0 && a.points <= 1), 'diet/' + c.id + ' anchor points in 0..1');
+    }
     if (c.steps) {
       ok(c.steps.every((s, i) => i === 0 || s.max > c.steps[i - 1].max), 'diet/' + c.id + ' steps sorted');
       ok(c.steps[c.steps.length - 1].max === Infinity, 'diet/' + c.id + ' steps end at Infinity');
@@ -78,12 +86,42 @@ console.log('\n[2] Factor scoring');
 {
   const d = score.factorScores(model, defaults);
   const map = Object.fromEntries(d.map((f) => [f.id, f.score]));
-  ok(map.bmi === 3, 'default BMI 29.8 -> 3');
+  ok(Math.abs(map.bmi - 3) < 0.1, 'default BMI 29.8 -> ~3 (' + map.bmi.toFixed(3) + ')');
   ok(map.smoking === 5, 'default never smoker -> 5');
   ok(map.activity === 3, 'default 60 min/wk -> 3');
-  ok(map.diet === 3, 'default diet -> 3');
+  ok(Math.abs(map.diet - 2.54) < 0.05, 'default diet -> ~2.54 (' + map.diet.toFixed(3) + ')');
   ok(map.alcohol === 5, 'default 2.5 drinks/wk -> 5 (flattened alcohol band)');
   ok(score.totalScore(model, defaults) === 19, 'default profile scores 19/25');
+}
+
+console.log('\n[2b] Continuous thresholds and monotonicity');
+{
+  const factor = (id, over) => score.factorScores(model, withValues(over)).find((f) => f.id === id).score;
+  const bmiScore = (bmi) => factor('bmi', { heightCm: 200, weightKg: bmi * 4 });
+  approx(bmiScore(24.9), 4, 1e-9, 'BMI 24.9 -> score 4 (low-risk)');
+  ok(bmiScore(25.0) < 4, 'BMI 25.0 -> below 4 (not low-risk)');
+  ok(bmiScore(25.0) > 3.9, 'BMI 25.0 is just below the threshold');
+  ok(bmiScore(30) > bmiScore(33), 'BMI 30 scores higher than BMI 33 (within-band gradient)');
+  ok(bmiScore(33) > bmiScore(35), 'BMI 33 scores higher than BMI 35');
+  approx(bmiScore(18.4), 2, 1e-9, 'BMI < 18.5 stays flat 2 (site addition)');
+
+  const actScore = (min) => factor('activity', { cardio: min });
+  ok(actScore(209.9) < 4, 'activity 209.9 -> below 4');
+  approx(actScore(210), 4, 1e-9, 'activity 210 -> score 4 (low-risk)');
+  approx(actScore(360), 5, 1e-9, 'activity 360 -> score 5');
+  let actMono = true;
+  for (let m = 0; m < 600; m += 15) if (actScore(m + 15) < actScore(m) - 1e-9) actMono = false;
+  ok(actMono, 'activity score is non-decreasing over 0–600');
+
+  const alcScore = (drinks) => factor('alcohol', { alcohol: drinks });
+  approx(alcScore(14), 4, 1e-9, 'alcohol 14 -> score 4 (threshold)');
+  ok(alcScore(14.1) < 4, 'alcohol 14.1 -> below 4');
+  ok(alcScore(2.5) === alcScore(7), 'alcohol flat within 0–7');
+  ok(alcScore(20) < alcScore(14), 'alcohol 20 scores below 14');
+
+  const dietScore = (over) => score.dietScore(model, withValues(over)).score;
+  ok(dietScore({ fiber: 30 }) > dietScore({ fiber: 16 }), 'diet fiber is graded');
+  ok(dietScore({ ssb: 0 }) > dietScore({ ssb: 4.9 }), 'diet sugary drinks are graded');
 }
 
 console.log('\n[3] Percentiles');
@@ -156,7 +194,7 @@ console.log('\n[6] Score scenarios');
   approx(baselineEval.baselineExpectedAge, baselineEval.age + life.interpolateEx(baselineEval.ex, baselineEval.age), 1e-9,
     'baseline expected age uses the real ex(age)');
   const smokerProfile = score.evaluate(model, withValues(baselines.defaultProfiles.smoker.values), { baseline: us });
-  ok(smokerProfile.score === 17, 'US defaults + 10/day scores 17/25');
+  ok(Math.round(smokerProfile.score) === 17, 'US defaults + 10/day scores ~17/25 (' + smokerProfile.score.toFixed(2) + ')');
   ok(smokerProfile.hr > 1, 'smoker is worse than the median risk (two-axis model)');
   ok(smokerProfile.delta < 0, 'smoker loses years vs the median risk');
   ok(smokerProfile.expectedAge > smokerProfile.age, 'smoker expected age > current age');
