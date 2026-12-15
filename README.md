@@ -32,6 +32,8 @@ node tests/joint.test.js
   the implementation plan.
 - `PLAN.md` — the staged migration plan and the remaining data-blocked work.
 - `AUDIT.md` — research audit of the migration and the "soft clamp" analysis.
+- `IMPLEMENTATION.md` — the approved step-by-step handoff for the continuous
+  model + single-frame UI (the next agent should start here).
 - `AGENTS.md` — project rules and architecture for contributors/agents.
 - `sources.html` — method, limitations, and the full reference list.
 
