@@ -615,6 +615,37 @@
     }
   }
 
+  // Wheel over the output pane is routed manually: first the pane scrolls, then
+  // any leftover delta scrolls the page in the same wheel event. Native nested
+  // scrolling latches the gesture to the pane and stalls at its edges.
+  function wireOutputsWheel() {
+    const pane = document.getElementById('outputs');
+    if (!pane) return;
+    pane.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (getComputedStyle(pane).overflowY !== 'auto') return;
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= parseFloat(getComputedStyle(pane).lineHeight) || 16;
+      else if (e.deltaMode === 2) dy *= window.innerHeight;
+      if (!dy) return;
+      e.preventDefault();
+      const maxTop = Math.max(0, pane.scrollHeight - pane.clientHeight);
+      if (maxTop <= 0) {
+        window.scrollBy(0, dy);
+        return;
+      }
+      if (dy > 0) {
+        const inPane = Math.min(dy, Math.max(0, maxTop - pane.scrollTop));
+        if (inPane > 0) pane.scrollTop += inPane;
+        if (dy > inPane) window.scrollBy(0, dy - inPane);
+      } else {
+        const inPane = Math.min(-dy, Math.max(0, pane.scrollTop));
+        if (inPane > 0) pane.scrollTop -= inPane;
+        if (-dy > inPane) window.scrollBy(0, dy + inPane);
+      }
+    }, { passive: false });
+  }
+
   function wireCombinerPreference() {
     if (!combiner) return;
     const reload = () => {
@@ -638,6 +669,7 @@
   renderInputs();
   renderOutputs();
   wireEvents();
+  wireOutputsWheel();
   wireCombinerPreference();
   update();
   announceResult();

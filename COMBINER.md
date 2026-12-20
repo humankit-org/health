@@ -488,3 +488,29 @@ Steps:
 - `index.html` and the privacy-copy hunk in `sources.html` were pre-existing
   uncommitted user edits and were preserved (not included in the Task 6
   commit).
+
+## Task 7 — follow-up fixes (one at a time)
+
+Steps:
+- [x] Replace native nested wheel scrolling on `#outputs` with explicit
+      tracking: scroll the pane first, then route any leftover delta to the page
+      in the same wheel event, in both directions (no scroll latching/bounce).
+      Verify with a rapid trackpad-like stream at 1440px and mobile.
+- [ ] Do not show per-input chips whose effect is zero (`±0%`/`±0.0`); remove
+      the gray neutral-chip concept and its CSS.
+- [ ] Confirm/answer whether chips and outputs still follow the exact same
+      engine model as before.
+
+### Task 7 results / decisions
+
+- **Wheel chaining (item 1):** added `wireOutputsWheel()` in `js/app.js`. On
+  desktop (when `#outputs` has `overflow-y: auto` and actual overflow), a
+  non-passive `wheel` listener normalizes `deltaY` (pixel/line/page modes),
+  scrolls the pane up to its edge, and immediately applies the leftover delta
+  to `window` in the same event; ignores pinch-zoom (`ctrlKey`) and horizontal
+  gestures. Mobile layout (`overflow-y: visible`) is untouched. Verified with a
+  rapid 10px-per-event trackpad-like stream: pane 177→217 in 40px, remainder
+  starts moving the page on the very next event (10px per event immediately,
+  no stall); upward from pane top scrolls the page on the first event;
+  mid-pane scrolling leaves page untouched; wheel outside pane and mobile
+  scroll natively.
