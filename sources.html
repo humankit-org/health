@@ -21,22 +21,25 @@
 
   <section class="page-section" id="methodology">
     <h1>About & Sources</h1>
-    <!-- <div class="disclaimer" role="note">
-      <strong>These numbers are rough estimates, and should be taken with a large grain of salt. </strong>
-      This is a tool that gives stats based on published scientific research, describing averages across thousands of people, and cannot predict your future. Please read the <a href="sources.html">about page</a>. Talk to a doctor as your source of truth, <strong>not</strong> a website.
-    </div> -->
 
-    <h3>Your health inputs stay in this browser tab</h3>
-    <p>This is a static site: nothing is sent or logged. Slider values are kept in this tab's <code>sessionStorage</code> (key <code>health.state</code>) only so moving between the calculator and this page preserves them; they clear when the tab closes and never leave your device. The model-function choices below (upper/lower tail function and the domain-grouping toggle) are saved separately in <code>localStorage</code> as a model preference — they contain no health inputs.</p>
+    <h2>Your health inputs stay in this browser tab</h2>
+    <p>This is a static site: nothing is sent or logged.</p>
+    <h2>This math is <strong>NOT</strong> a doctor!</h2>
+    <p>A lot of mistakes are likely being made in the calculation, so don't take the final result as accurate. There's NO scientific basis for the math we do in this site. Take nothing on this site as truth uncritically, and please read the attached sources.</p>
+    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so the study cannot always separate the benefit from exercise from sleep, diet, or daily movement. </p>
+    <p>Furthermore, some of these studies have a lot more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that applies to <em>you</em> specifically is very hard to find. Even more so when some studies account for confounding variables, like one of the sun exposure studies accounting for the fact that exercisers spend more time in the sun. </p>
+    <p>Similarly, cognition and happiness are deliberately very fuzzy, as there's no real measure of “brain score”.</p>
+    <p>If you'd like to help, reach out on the <a href="https://github.com/humankit-org/health">GitHub</a>. The goal of the website is really to give an overview of what things affect your health and by how much, having each "slider" be its own little summary of some research articles, and letting you know that your granddad's excuse for not exercising being that he takes omega-3 pills does not hold up.</p>
 
-    <h2>How the totals combine</h2>
-    <p>The headline starts from Li 2018's joint model for the five core factors: BMI, smoking, activity, diet quality, and alcohol. Those inputs feed the joint model and are not counted again. Every other slider with a sourced effect for an output (sleep, stress, social, steps, sitting, coffee, supplements, pollution, sun, and so on) multiplies its own relative hazard onto that output. Sliders with no sourced mortality, cancer, or CVD effect do not move those totals. Expected age is derived from the combined all-cause hazard and its bounds.</p>
+    <h2>How it works</h2>
+    <p>The most naive method of making a calculator like this is, for each input (slider), find some research papers that give some output metrics. Multiply them all together to get your final result on the right, but as explained, this certainly double-counts benefits. Most studies produce a Hazard Ratio (HR) which specifically say how much more likely a certain group was to die by the end of a study.</p>
+    <p>Instead, we base heavily on a single study, [Li 2018], which is a study that produced Hazard Ratios across combinations of five scores: BMI, smoking, movement, diet quality and alcohol. Instead of multiplying numbers from a BMI study with the numbers from a smoking study and so on, we use this joint study as a basis.</p>
+    <p>The tricky part now comes with the "extra" inputs. E.g. sauna's may have a health benefit, and we want to show that on the page, but it may likely also just be that Finnish people are generally healthy (maybe by being more active, having a healthy BMI, etc.), and go to the sauna frequently. Then sauna-goers are generally more healthy, but it is not <i>entirely</i> the sauna's fault.</p>
+    <p>In general, we apply some techniques to try to mitigate this, but again, they are not grounded in heavily researched science.</p>
 
-    <p><strong>Possible overcounting.</strong> Several non-core inputs measure overlapping things — movement (steps, sitting, strength, occupational activity, grip, resting heart rate), diet (coffee, magnesium, omega-3, vitamin D), mind and sleep, tobacco, and environment — and some overlap the Li core factors themselves. Multiplying every association can compound the same underlying risk, especially when many sliders are pushed to extremes at once. Treat extreme totals as rough, upper-bound-style illustrations rather than precise predictions.</p>
+    <p><strong>Diminishing returns.</strong> You don't get the full benefit/downside of a slider if you are already at an extreme case. Like tax brackets, you get the full effect for the first couple benefits, and then you get less for the next couple, and then even less for the next next couple. This is done in to mitigate cases where you're maxed out in multiple sliders like physically active at work, do lots of cardio, do lots of strength training and have a low resting heart rate. All of these have significant researched benefit on your health, but the end result is probably not that you will gain 5 years of life expectancy for <i>each</i> of these. Each is probably already just generally measuring "overall movement health", so a single slider might contain all the benfit already, however it is probably not the case that you will <i>only</i> get 5 years in life expectancy in total. So we give the full benefit up to a limit, and then give you less and less. The limit upto which you get the full benefit is about a HR≈0.688, as that is where the Li 2018 study showed the healthiest people were at. Most likely, the people who maxed out Li 2018's study (good BMI, daily movement, no smoking/alcohol, anad good diet) were generally healthy people, and near the limit of what you can expect. The other bound starts at around HR≈4.42. How exactly we should be giving you less and less you can configure in the dropdown menu below.</p>
 
-    <p><strong>Diminishing returns.</strong> To keep overlapping inputs from stacking without limit, the combined hazard ratio passes through a soft rail per output. Inside the realistic envelope — all-cause 0.688×–4.42×, cancer 0.51×–1.47×, CVD 0.33×–1.85× — the rail does nothing. Beyond an edge, the extra log-distance is compressed by the selected tail function: the upper function on the harm side (above the upper edge), the lower function on the benefit side (below the lower edge). This is a configurable presentation policy, not a published coefficient; the edges and function parameters live in <code>js/factors.js</code>. The same rail is applied to the confidence bounds, and expected age uses the railed all-cause hazard.</p>
-
-    <p><strong>Group overlapping inputs by domain (optional).</strong> When enabled, extras that measure the same domain are averaged in log space within the domain (geometric mean), then the domain averages are multiplied across domains. The domains are activity (strength, steps, sitting, occupational activity, grip, resting heart rate), diet (coffee, magnesium, omega-3, vitamin D), tobacco, sleep, mind, environment, and other. A member at its default contributes a neutral 1, and every slider still moves its domain's average. This reduces compounding among overlapping proxies; core factors remain in the Li model, so some overlap with the core (for example steps versus leisure cardio) remains either way.</p>
+    <p><strong>Group overlapping inputs by domain.</strong> When enabled, instead of multiplying the HR/output metrics of each slider and then applying the dimininshing returns function, we group the sliders into groups that are of similar domain, then apply the diminishing returns in that group, and then multiplying all group HR's together. The domains are activity (strength, steps, sitting, occupational activity, grip, resting heart rate), diet (coffee, magnesium, omega-3, vitamin D), tobacco, sleep, mind, environment, and other. </p>
 
     <div class="combiner-workbench">
       <div class="combiner-box">
@@ -82,7 +85,7 @@
           <input type="checkbox" id="combiner-domains">
           <span>
             <strong>Group overlapping inputs by domain</strong>
-            <span class="combiner-hint">Average log-effects within each domain instead of multiplying every extra (off = plain multiplication).</span>
+            <span class="combiner-hint">Average effects within each domain.</span>
           </span>
         </label>
       </div>
@@ -92,113 +95,16 @@
       </button>
       <aside class="peek-panel" id="peek-outputs-panel" hidden aria-live="polite"></aside>
     </div>
-    <p class="combiner-note">Your choices are saved in this browser only (<code>localStorage</code>, key <code>health.combiner</code>) and are not health data. They are never sent anywhere. Nothing selected here changes the study coefficients; it only changes how values beyond the rail edges are compressed and whether overlapping extras are grouped by domain.</p>
-    <div class="combiner-params" id="combiner-params"></div>
-
-    <!-- <h3>What the evidence badges mean</h3>
+    <h2>More info</h2>
     <ul>
-      <li><span class="ev" data-ev="high">high</span> Large, consistent meta-analyses. Still mostly correlation, not causation.</li>
-      <li><span class="ev" data-ev="moderate">moderate</span> Meta-analytic but heterogeneous, small trials, or numbers converted/approximated from the published form.</li>
-      <li><span class="ev" data-ev="low">low</span> Single cohorts, cross-sectional snapshots, or indirect citations.</li>
-    </ul> -->
-
-    <!-- <h3>How it works</h3>
-    <p><strong>Per-input numbers are isolated associations, not additions.</strong>
-    Each input maps to a hazard ratio (HR) from a published study, e.g. meeting
-    exercise guidelines corresponds to HR 0.69, a 31% lower mortality hazard.
-    The chip on the slider shows that single-input association. These effects
-    overlap (exercise, steps, sitting, diet, weight), so they are
-    <strong>not</strong> multiplied into the headline.</p>
-
-    <p><strong>Headline all-cause and life expectancy use a joint model.</strong>
-    The total comes from Li 2018's two-axis table: smoking status (never / past /
-    current) × 0–4 non-smoking low-risk factors (BMI, activity, diet, alcohol).
-    The resulting relative hazard is applied to the selected country's UN WPP
-    2024 age-specific life table. This replaces the old “multiply every HR and
-    clamp” total. There is no 0.45–4.0 cap on the headline.</p>
-
-    <p><strong>Cancer and CVD use published joint count tables.</strong>
-    Li 2018 Table 2 gives cause-specific HRs by the number of low-risk factors
-    (0–5 vs zero). These are joint estimates, not products of the per-input
-    cancer/CVD chips. The count model includes smoking as one of the five
-    factors, so it does not separate smoking as strongly as the all-cause
-    two-axis model; the smoking chip is still shown for attribution.</p>
-
-    <p><strong>Life expectancy is age- and country-specific.</strong> The big
-    number is expected age at death from the selected population's WPP 2024
-    <code>ex(age)</code> curve, not life expectancy at birth. The old US-at-birth
-    baseline is retired.</p>
-
-    <p><strong>Core factors are graded continuously between Li 2018's band anchors.</strong>
-    BMI, activity, diet quality, and alcohol are scored 1–5 by piecewise-linear
-    interpolation between the published band values; the low-risk thresholds are
-    unchanged (BMI under 25, at least 210 min/week, at most 14 drinks/week,
-    never-smoking). Small slider moves therefore move all-cause hazard and
-    expected age instead of sitting on a step. Cancer and CVD still use Li's
-    0–5 factor-count table, so they move at the published thresholds.</p>
-
-    <p><strong>Measured inputs replace the estimates they supersede.</strong>
-    When measured VO₂ max is enabled, it maps to equivalent activity minutes
-    using Kodama 2009 and Arem 2015 (anchored at VO₂ max 33 = 60 min/week) and
-    replaces the cardio slider. When measured body fat is enabled, Deurenberg
-    1991 converts it to a BMI-equivalent and replaces height/weight. These are
-    approximations, not published conversions, and they never stack.</p>
-
-    <p><strong>What the page does not model.</strong> Extras (sleep, stress,
-    social, purpose, sauna, coffee, supplements, pollution, sun, steps, sitting,
-    grip, resting heart rate…) are shown as isolated chips only; they do not
-    enter the headline. The PA×adiposity interaction is not modelled yet: the
-    candidate Sanchez-Lastra table has the same coarse BMI bands and an
-    overweight-paradox artifact (see <code>AUDIT.md</code> §7).</p>
-
-    <p><strong>Reference points.</strong> The hazard gauge compares to the
-    model's starting profile (the input defaults). That profile is healthier
-    than the population average, so it is labelled “starting profile”, not
-    “average”. The life-expectancy baseline is the selected population's
-    average from the UN WPP life table. The two references are deliberately
-    different: one answers “how does this profile compare with the site's
-    starting point?”, the other answers “how many years does this population
-    expect at this age?”.</p>
-
-    <ul>
-      <li>Studies also give confidence intervals; the isolated chips combine
-        them in log quadrature, widened where evidence is thin.</li>
-      <li>Measured values (VO₂ max, body fat %) replace other inputs to avoid
+      <li>Studies also give confidence intervals, which we use to calculate the combined confidence intervals.</li>
+      <li>Some values like measured (VO₂ max, body fat %) may replace other inputs (cardio, BMI) to avoid
         double-counting.</li>
-      <li>The old marginal total and clamp still exist inside the legacy engine
-        for attribution and testing, but they are not the headline.</li>
-    </ul> -->
-
-    <h3>This math is <strong>NOT</strong> a doctor!</h3>
-    <p>A lot of mistakes are likely being made in the calculation, so don't take the final result as accurate. There's NO scientific basis for the math we do in this site. Take nothing on this site as truth uncritically, and please read the attached sources.</p>
-    <p>Correlation does not equal causation. Some of these sources just check for a variable and output a number. Exercisers generally sleep better, eat better and move more daily, so the study cannot always separate the benefit from exercise from sleep, diet, or daily movement. </p>
-    <p>Furthermore, some of these studies have a lot more caveats than we can fit into a slider. For example, creatine's cognitive effects are most prevalent in vegetarians and older adults. The real number that applies to <em>you</em> specifically is very hard to find. Even more so when some studies account for confounding variables, like one of the sun exposure studies accounting for the fact that exercisers spend more time in the sun. If you'd like to help, reach out on the <a href="https://github.com/humankit-org/health">GitHub</a>.</p>
-    <p>Similarly, cognition and happiness are deliberately very fuzzy, as there's no real measure of “brain score”.</p>
-    <!-- <h3>Caveats</h3>
-    <p>All-cause hazard and expected age grade continuously between Li 2018's band anchors, but cancer and CVD use Li's count table, so a within-band move can change all-cause/expected age without moving cancer/CVD until a threshold is crossed. The joint model does not yet include a PA×adiposity interaction.</p>
-    <p>The headline is not the product of the per-input chips. Multiplying those overlapping associations was what produced the old extreme totals and forced the clamp. The joint model uses published count tables instead, which is why a few large slider moves no longer compound into an implausible result.</p>
-    <p>The theoretical best-vs-worst all-cause contrast is about <strong>0.14×</strong> (86% lower mortality hazard), versus Li 2018's 0.26× (74%) count-table contrast. The extra spread comes from separating smoking onto its own axis and applying the published heavy-smoking dose. Treat the extremes as upper bounds, not precise individual estimates; the card range shows the uncertainty.</p>
-    <p>The cancer/CVD count table includes smoking as one of five factors, not a separate axis. It can understate smoking's cause-specific effect. The all-cause/LE model does separate smoking.</p>
-    <p>Country diets are regional proxies, not national food surveys. The two-axis table is an approximate read from Li 2018 eFigure 4.</p>
-    <p>The goal of the website is to give a collected overview of what lifestyle factors are associated with, and by how much, while sharing some new information. A daily multivitamin is not “healthy” enough to offset never exercising.</p> -->
+      <li>The "default 1.00x starting profile" is really not a target. You should not think that you are doing good/poor by comparing to the default profile, or the "default" slider values with -/+ 0% outputs. But it is intended to be close to the median person.</li>
+      <li>What affects health significantly more than any of these things is wealth. You will live significantly longer if you have access to high-quality healthcare, food, etc. This correlation is very strong, and is hence why inhabitants of rich countries will likely live longer than inhabitants of poorer countries, up to a siginifcant difference in lifestyle.</li>
+    </ul>
 
   </section>
-
-  <!-- <section class="page-section" id="input-notes">
-    <h2>Input notes</h2>
-    <div id="input-notes-list"></div>
-  </section>
-
-  <section class="page-section" id="defaults">
-    <h2>Input defaults</h2>
-    <p>These are the starting values used to anchor “1.0× = the starting profile”. The effect sizes are sourced separately. Where a published population value exists it is cited in the Source column; the remaining defaults are marked illustrative or reference. Country baselines use WHO data for BMI, alcohol, and physical activity where available.</p>
-    <div class="defaults-wrap">
-      <table class="defaults-table">
-        <thead><tr><th>Input</th><th>Default</th><th>Status</th><th>Note</th><th>Source</th></tr></thead>
-        <tbody id="defaults-list"></tbody>
-      </table>
-    </div>
-  </section> -->
 
   <section class="page-section" id="references">
     <h2>Sources</h2>

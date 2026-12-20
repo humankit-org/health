@@ -117,15 +117,15 @@
       const p = functions[name] || {};
       if (name === 'none') {
         return {
-          formula: 'tail(d) = d',
+          formula: 'f(d) = d',
           params: '',
-          text: 'No compression: the full log-distance beyond the rail edge passes through unchanged.',
+          text: 'No diminishing returns.',
         };
       }
       if (name === 'smooth') {
         const L = Number(p.tailLog);
         return {
-          formula: 'tail(d) = L · (1 − e<sup>−d / L</sup>)',
+          formula: 'f(d) = L · (1 − e<sup>−d / L</sup>)',
           params: `L = ${fmt(L)} log units`,
           text: `Exponential tail with slope 1 at the edge: compression grows quickly, then flattens toward an asymptote of ${fmt(L)} log units (≈ ${(Math.exp(L)).toFixed(2)}× the edge gap).`,
         };
@@ -134,7 +134,7 @@
         const L = Number(p.tailLog);
         const k = p.k !== undefined ? Number(p.k) : L / 2;
         return {
-          formula: 'tail(d) = L · (2 / (1 + e<sup>−d / k</sup>) − 1)',
+          formula: 'f(d) = L · (2 / (1 + e<sup>−d / k</sup>) − 1)',
           params: `L = ${fmt(L)}, k = ${fmt(k)} log units`,
           text: `S-shaped tail with slope 1 at the edge: it bends over smoothly and flattens toward the same asymptote of ${fmt(L)} log units (≈ ${(Math.exp(L)).toFixed(2)}×).`,
         };
@@ -154,7 +154,7 @@
           };
         });
         return {
-          formula: 'tail(d) = Σ keepᵢ · overlapᵢ(d)',
+          formula: 'f(d) = Σ keepᵢ · overlapᵢ(d)',
           params: parts.map((part) => part.param).join(' · '),
           text: `Piecewise-linear concave tail: integrates the bracket keep rates — ${parts.map((part) => part.text).join('; ')}.`,
         };
@@ -211,7 +211,7 @@
         <path d="${diagonal}" class="graph-ideal"/>
         ${extras}
         <path d="${curve}" class="graph-curve"/>
-        <text x="${ml + pw}" y="${H - 5}" text-anchor="end" class="graph-label">raw distance d →</text>
+        <text x="${ml + pw}" y="${H - 5}" text-anchor="end" class="graph-label">distance d</text>
         <text x="${ml - 4}" y="${mt + 2}" text-anchor="end" class="graph-label">counted</text>
       </svg>`;
     }
@@ -219,14 +219,12 @@
     function renderInfo(host, name, side) {
       if (!host) return;
       const info = tailInfo(name);
-      const sideText = side === 'lower' ? 'lower (benefit) rail' : 'upper (harm) rail';
       host.innerHTML = `
-        <div class="info-head"><strong>${LABELS[name] || name}</strong><span>${sideText}</span></div>
+        <div class="info-head"><strong>${LABELS[name] || name}</strong></div>
         ${info.formula ? `<div class="info-formula">${info.formula}</div>` : ''}
         ${info.params ? `<div class="info-params">${info.params}</div>` : ''}
-        <p class="info-text">${info.text}</p>
         ${graphSvg(name)}
-        <p class="info-caption">Solid: counted tail(d) · dashed: no compression.</p>`;
+        <p class="info-caption">Solid: counted f(d) · dashed: no compression.</p>`;
       host.hidden = false;
     }
 
