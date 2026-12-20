@@ -38,25 +38,34 @@
 
     <p><strong>Group overlapping inputs by domain (optional).</strong> When enabled, extras that measure the same domain are averaged in log space within the domain (geometric mean), then the domain averages are multiplied across domains. The domains are activity (strength, steps, sitting, occupational activity, grip, resting heart rate), diet (coffee, magnesium, omega-3, vitamin D), tobacco, sleep, mind, environment, and other. A member at its default contributes a neutral 1, and every slider still moves its domain's average. This reduces compounding among overlapping proxies; core factors remain in the Li model, so some overlap with the core (for example steps versus leisure cardio) remains either way.</p>
 
-    <div class="combiner-controls">
-      <div class="combiner-control">
-        <label for="combiner-upper">Upper diminishing-returns function</label>
-        <span class="combiner-hint">Harm side, above the upper edge.</span>
-        <select id="combiner-upper"></select>
+    <div class="combiner-workbench">
+      <div class="combiner-box">
+        <div class="combiner-controls">
+          <div class="combiner-control">
+            <label for="combiner-upper">Upper diminishing-returns function</label>
+            <span class="combiner-hint">Harm side, above the upper edge.</span>
+            <select id="combiner-upper"></select>
+          </div>
+          <div class="combiner-control">
+            <label for="combiner-lower">Lower diminishing-returns function</label>
+            <span class="combiner-hint">Benefit side, below the lower edge.</span>
+            <select id="combiner-lower"></select>
+          </div>
+        </div>
+        <label class="combiner-toggle" for="combiner-domains">
+          <input type="checkbox" id="combiner-domains">
+          <span>
+            <strong>Group overlapping inputs by domain</strong>
+            <span class="combiner-hint">Average log-effects within each domain instead of multiplying every extra (off = plain multiplication).</span>
+          </span>
+        </label>
       </div>
-      <div class="combiner-control">
-        <label for="combiner-lower">Lower diminishing-returns function</label>
-        <span class="combiner-hint">Benefit side, below the lower edge.</span>
-        <select id="combiner-lower"></select>
-      </div>
+      <button id="peek-outputs" class="peek-button" type="button" aria-expanded="false" aria-controls="peek-outputs-panel" title="Show current calculator outputs">
+        <span class="peek-text">Peek outputs</span>
+        <span class="peek-arrow" aria-hidden="true">→</span>
+      </button>
+      <aside class="peek-panel" id="peek-outputs-panel" hidden aria-live="polite"></aside>
     </div>
-    <label class="combiner-toggle" for="combiner-domains">
-      <input type="checkbox" id="combiner-domains">
-      <span>
-        <strong>Group overlapping inputs by domain</strong>
-        <span class="combiner-hint">Average log-effects within each domain instead of multiplying every extra (off = plain multiplication).</span>
-      </span>
-    </label>
     <p class="combiner-note">Your choices are saved in this browser only (<code>localStorage</code>, key <code>health.combiner</code>) and are not health data. They are never sent anywhere. Nothing selected here changes the study coefficients; it only changes how values beyond the rail edges are compressed and whether overlapping extras are grouped by domain.</p>
     <div class="combiner-params" id="combiner-params"></div>
 
@@ -176,8 +185,14 @@
 
   <noscript>The reference list needs JavaScript to render.</noscript>
   <script src="js/factors.js"></script>
-  <script src="js/engine.js"></script>
+  <script src="js/life-tables.js"></script>
+  <script src="js/baselines.js"></script>
+  <script src="js/life.js"></script>
+  <script src="js/score.js"></script>
   <script src="js/combiner.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/joint.js"></script>
   <script src="js/sources.js"></script>
 </body>
 </html>

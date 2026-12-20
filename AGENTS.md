@@ -13,9 +13,12 @@ honest.
 
 ## The hard rules (non-negotiable)
 
-1. **Privacy by design: all inputs stay in the browser.** Never store,
-   transmit, or log health inputs — not even "anonymously." Say this on the
-   page; it's a selling point.
+1. **Privacy by design: all inputs stay in the browser.** Never transmit or
+   log health inputs — not even "anonymously." Calculator inputs may live only
+   in tab-scoped `sessionStorage` (`health.state`) so navigation between the
+   calculator and About/Sources preserves them; they clear when the tab closes.
+   Model preferences may live in `localStorage` (`health.combiner`) and must
+   contain no health inputs. Say this on the page; it's a selling point.
 2. **Every estimate cites its source** — published epidemiological studies,
    actuarial life tables, WHO/World Bank statistics. No invented coefficients.
 3. **Mandatory disclaimer:** these are rough population-level associations for
@@ -56,7 +59,9 @@ through configurable diminishing-returns rails outside the realistic envelope:
   `0.33×–1.85×`); beyond the edges the configured tail function compresses the
   excess. Function choice (`none`/`smooth`/`logistic`/`bracket`) and an
   optional domain-grouping mode are preferences selectable on `sources.html`
-  (only those preferences are stored in `localStorage` — no health inputs).
+  (only those preferences are stored in `localStorage`). Calculator inputs are
+  kept only in the current tab's `sessionStorage` (`health.state`) so navigation
+  to About/Sources and back preserves them; they clear when the tab closes.
   Parameters live in `js/factors.js` (`combiner`).
 - **Measured inputs:** when enabled, VO₂ max maps to activity-equivalent
   minutes (Kodama 2009 × Arem 2015, anchored at 33 = 60 min/week) and body fat
@@ -71,7 +76,9 @@ through configurable diminishing-returns rails outside the realistic envelope:
   age), cancer, CVD with one quantitative “What affects this” dropdown each on
   the right (now including active non-core extras); small cognition/happiness
   cards; findings. No percentile card, no band lines, no notes on the
-  calculator page. All method/limitations live on `sources.html`.
+  calculator page. All method/limitations live on `sources.html`. The combiner
+  controls sit in a rounded box with a "Peek outputs" arrow that reveals the
+  current profile's outputs beside them on `sources.html`.
 
 See `MODEL.md` for the full history, the rejected approaches, and the
 implementation plan.
@@ -92,6 +99,7 @@ js/score.js         joint score/percentile/two-axis LE math, continuous anchors,
                     measured-input conversions. No DOM.
 js/combiner.js      non-core marginal aggregation (multiply or domain-mean),
                     diminishing-returns rails, model preference storage. No DOM.
+js/state.js         tab-scoped sessionStorage persistence for calculator inputs. No DOM.
 js/life.js          Gompertz relative shape + real ex(age) helpers. No DOM.
 js/life-tables.js   UN WPP 2024 age-specific ex tables (data).
 js/baselines.js     selectable populations + WPP attachment (data).
@@ -102,6 +110,7 @@ tests/engine.test.js  marginal/data-integrity tests
 tests/score.test.js   score/baseline/life tests
 tests/joint.test.js   joint cause-specific/LE tests
 tests/combiner.test.js combiner rails/domain/settings tests
+tests/state.test.js     session state sanitize/persistence tests
 ```
 
 Cloudflare Pages deployment planned, not confirmed. Site is fully static; serve
@@ -212,8 +221,9 @@ monotonicity, and profile ranges).
   http://localhost:8000. Opening `index.html` directly also works (no modules,
   no fetch).
 - Test: `node tests/engine.test.js`, `node tests/score.test.js`,
-  `node tests/joint.test.js`, and `node tests/combiner.test.js` — run all four
-  after any change to the model or data files.
+  `node tests/joint.test.js`, `node tests/combiner.test.js`, and
+  `node tests/state.test.js` — run all five after any change to the model,
+  data, or state files.
 - Quick syntax check: `node --check js/app.js` etc.
 
 ## Related

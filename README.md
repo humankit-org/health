@@ -2,7 +2,8 @@
 
 An interactive, fully client-side explorer of how lifestyle factors are
 associated with mortality, life expectancy, and wellbeing. Every estimate cites
-published research; nothing you enter is stored, sent, or logged.
+published research; inputs stay in this browser tab only and are never sent or
+logged.
 
 **Current model:** Li 2018 joint tables for the five core factors (graded
 continuously between published band anchors; measured VO₂ max and body fat
@@ -12,8 +13,10 @@ through configurable diminishing-returns rails outside the realistic envelope.
 Expected age comes from the combined all-cause hazard. The function choice
 (`none`/`smooth`/`logistic`/`bracket`) and optional domain grouping live on
 `sources.html`; all parameters live in `js/factors.js`. The old "multiply
-every HR and hard clamp" total stays retired; the only stored browser data is
-the model-function preference (never health inputs).
+every HR and hard clamp" total stays retired. Calculator inputs are kept in
+this tab's `sessionStorage` (cleared when the tab closes) so navigating to
+About/Sources and back preserves them; the model-function preference lives in
+`localStorage` (no health inputs). Nothing is sent or logged.
 
 **Page frame:** inputs with `%` research chips on the left; all-cause,
 expected age, cancer, CVD with one quantitative “What affects this” dropdown
@@ -36,6 +39,7 @@ node tests/engine.test.js
 node tests/score.test.js
 node tests/joint.test.js
 node tests/combiner.test.js
+node tests/state.test.js
 ```
 
 ## Docs
@@ -47,7 +51,8 @@ node tests/combiner.test.js
 - `IMPLEMENTATION.md` — the approved step-by-step handoff for the continuous
   model + single-frame UI (implemented on `joint-continuous`).
 - `COMBINER.md` — v1.1.0 handoff/results: Li core × marginal extras,
-  diminishing-returns rails, and optional domain grouping.
+  diminishing-returns rails, optional domain grouping, session input
+  persistence, and the sources preview.
 - `AGENTS.md` — project rules and architecture for contributors/agents.
 - `sources.html` — method, limitations, and the full reference list.
 

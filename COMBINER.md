@@ -1,7 +1,7 @@
 # Combiner — Li core + marginal extras, diminishing returns, optional domains
 
 Branch: `joint-combiner` (off `main`).
-Status: **Tasks 1–3 done** — see checkboxes and results below.
+Status: **Tasks 1–4 done** — see checkboxes and results below.
 
 This file is the handoff checklist. Each task is finished, tested, and committed
 before the next one starts. If someone else takes over, start at the first
@@ -32,8 +32,10 @@ unchecked box.
 ## Hard constraints
 
 - No backend, no database, no dependencies, static files only.
-- Health inputs are never stored, sent, or logged. The only persisted values are
-  the model-function preferences (`upper`, `lower`, `mode`) in `localStorage`,
+- Health inputs are never sent or logged. Calculator inputs may be kept only in
+  tab-scoped `sessionStorage` (`health.state`) so navigating between the
+  calculator and About/Sources preserves them (cleared on tab close). Model
+  preferences (`upper`, `lower`, `mode`) live in `localStorage` (`health.combiner`),
   clearly documented on `sources.html` as a model preference, not health data.
 - Every coefficient lives in `js/factors.js` next to its source. Do not put
   health coefficients in `combiner.js`, `joint.js`, `score.js`, `app.js`.
@@ -342,21 +344,39 @@ Steps:
 - [x] Update privacy wording on `sources.html` and docs: health inputs stay in
       this browser tab's session storage only, never sent or logged; they clear
       when the tab closes.
-- [ ] Place the diminishing-returns dropdowns + domain toggle in a rounded
+- [x] Place the diminishing-returns dropdowns + domain toggle in a rounded
       controls box on `sources.html`, with a "Peek outputs" arrow/button to its
       right. Clicking reveals current outputs to the right (expected age,
       all-cause, cancer, CVD, plus cognition/happiness bands), computed from
       the saved calculator state and the active combiner settings.
-- [ ] Wire the preview in `js/sources.js` (update live on control changes,
+- [x] Wire the preview in `js/sources.js` (update live on control changes,
       `pageshow`, and storage changes; toggle `hidden`/`aria-expanded`).
 - [x] Add `tests/state.test.js` for sanitize/round-trip/malformed/broken
       storage and default fallback. Run all suites.
-- [ ] Browser-verify: change sliders → sources → change model settings →
+- [x] Browser-verify: change sliders → sources → change model settings →
       back to calculator preserves values and updates outputs; preview opens to
       the right and reflects current settings; mobile 390px layout has no
       horizontal overflow. Screenshots.
-- [ ] Commit Task 4; update status/docs.
+- [x] Commit Task 4; update status/docs.
 
 ### Task 4 results / decisions
 
-(pending)
+- Added `js/state.js` (`sessionStorage`, key `health.state`): sanitizes flat or
+  nested saved state against `model.inputs`, clamps sliders, validates
+  segmented/toggle/baseline values, drops unknown keys, and falls back to
+  defaults on malformed JSON or blocked storage. `js/app.js` loads it before
+  rendering controls and saves on every update (including reset/baseline).
+- Sources page privacy text now says inputs stay in this tab's session storage
+  and clear on tab close; model preferences remain in `localStorage`.
+- Sources combiner controls now sit in a rounded `.combiner-box`; a
+  `Peek outputs →` button sits to the right and toggles an inline output panel
+  further right on desktop (stacks on mobile), showing expected age, all-cause,
+  cancer, CVD, ranges, cognition and happiness bands for the saved calculator
+  profile with the active combiner settings. The preview updates live when
+  settings change and on `pageshow`/preference storage events.
+- Verified in headless Chromium: age/smoking/cigarettes/baseline survive
+  index → sources → index; preview matches calculator outputs, updates when
+  switching upper tail/domain mode, and calculator reflects those preferences
+  on return; no horizontal overflow at 390px; `tests/state.test.js` passes and
+  all other suites retain their status (6 pre-existing `engine.test.js`
+  failures only).

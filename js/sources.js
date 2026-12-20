@@ -68,8 +68,15 @@
   const lowerSelect = document.getElementById('combiner-lower');
   const domainsToggle = document.getElementById('combiner-domains');
   const paramsHost = document.getElementById('combiner-params');
+  const peekButton = document.getElementById('peek-outputs');
+  const peekPanel = document.getElementById('peek-outputs-panel');
 
   if (combiner && (upperSelect || lowerSelect || domainsToggle)) {
+    const engine = globalThis.HEALTH_ENGINE;
+    const joint = globalThis.HEALTH_JOINT;
+    const calcState = globalThis.HEALTH_STATE;
+    const baselines = globalThis.HEALTH_BASELINES;
+    const baselineIds = baselines ? baselines.populations.map((p) => p.id) : ['us'];
     const cfg = model.combiner || {};
     const functions = cfg.functions || {};
     const LABELS = {
@@ -129,9 +136,94 @@
       if (domainsToggle) domainsToggle.checked = settings.mode === 'domains';
     }
 
+    function pctFromHr(hr) {
+      const pct = Math.round((1 - hr) * 100);
+      if (pct > 0) return '−' + pct + '%';
+      if (pct < 0) return '+' + Math.abs(pct) + '%';
+      return '±0%';
+    }
+
+    function peekState() {
+      const values = engine.defaults(model);
+      values.baselineId = 'us';
+      if (calcState) {
+        Object.assign(values, calcState.loadState(model, null, {
+          baselineIds,
+          defaultBaseline: 'us',
+        }));
+      }
+      return values;
+    }
+
+    function renderPeek(settings) {
+      if (!peekPanel || !engine || !joint) return;
+      const values = peekState();
+      const population = baselines
+        ? (baselines.populations.find((p) => p.id === values.baselineId) || baselines.populations[0])
+        : null;
+      let headline;
+      let marginal;
+      try {
+        headline = joint.evaluate(model, values, {
+          baseline: population || undefined,
+          combiner: settings,
+        });
+        marginal = engine.evaluate(model, values);
+      } catch (e) {
+        peekPanel.innerHTML = '<p class="peek-foot">Could not compute outputs for the saved profile.</p>';
+        return;
+      }
+      const le = headline.lifeExpectancy;
+      const baselineLabel = population ? population.label : 'default baseline';
+      const stat = (label, value, unit, sub) => `
+        <div class="peek-stat">
+          <span class="peek-stat-label">${label}</span>
+          <span class="peek-stat-value">${value}<span class="peek-stat-unit"> ${unit}</span></span>
+          <span class="peek-stat-sub">${sub}</span>
+        </div>`;
+      peekPanel.innerHTML = `
+        <div class="peek-head">
+          <h3>Current outputs</h3>
+          <span>${baselineLabel}</span>
+        </div>
+        <div class="peek-grid">
+          ${stat('Expected age at death', le.estimate.toFixed(1), 'years',
+            `range ${le.low.toFixed(1)}–${le.high.toFixed(1)}`)}
+          ${stat('All-cause mortality', headline.allCause.hr.toFixed(2), '×',
+            `${pctFromHr(headline.allCause.hr)} vs starting · ${headline.allCause.hrLow.toFixed(2)}–${headline.allCause.hrHigh.toFixed(2)}`)}
+          ${stat('Cancer mortality', headline.cancer.hr.toFixed(2), '×',
+            `${pctFromHr(headline.cancer.hr)} · ${headline.cancer.hrLow.toFixed(2)}–${headline.cancer.hrHigh.toFixed(2)}`)}
+          ${stat('CVD mortality', headline.cvd.hr.toFixed(2), '×',
+            `${pctFromHr(headline.cvd.hr)} · ${headline.cvd.hrLow.toFixed(2)}–${headline.cvd.hrHigh.toFixed(2)}`)}
+        </div>
+        <div class="peek-mind">
+          <span>Cognition: <strong>${marginal.scores.cognition.label}</strong></span>
+          <span>Happiness: <strong>${marginal.scores.happiness.label}</strong></span>
+        </div>
+        <p class="peek-foot">Using this tab's current calculator inputs and the settings above.
+          <a href="index.html">Open calculator →</a></p>`;
+    }
+
     let current = combiner.loadSettings(model);
+    let peekOpen = false;
     syncControls(current);
     renderParams(current);
+    renderPeek(current);
+
+    const syncPeek = () => {
+      if (!peekButton || !peekPanel) return;
+      peekPanel.hidden = !peekOpen;
+      peekButton.setAttribute('aria-expanded', peekOpen ? 'true' : 'false');
+      peekButton.title = peekOpen ? 'Hide current calculator outputs' : 'Show current calculator outputs';
+      if (peekOpen) renderPeek(current);
+    };
+    if (peekButton && peekPanel) {
+      peekButton.addEventListener('click', () => {
+        peekOpen = !peekOpen;
+        syncPeek();
+      });
+      syncPeek();
+    }
 
     const onSelect = () => {
       current = combiner.saveSettings(model, {
@@ -142,6 +234,7 @@
       });
       syncControls(current);
       renderParams(current);
+      renderPeek(current);
     };
     if (upperSelect) upperSelect.addEventListener('change', onSelect);
     if (lowerSelect) lowerSelect.addEventListener('change', onSelect);
@@ -151,6 +244,7 @@
       current = combiner.loadSettings(model);
       syncControls(current);
       renderParams(current);
+      renderPeek(current);
     };
     window.addEventListener('storage', (e) => {
       if (!e.key || e.key === combiner.STORAGE_KEY) reload();
