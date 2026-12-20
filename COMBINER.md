@@ -1,0 +1,263 @@
+# Combiner — Li core + marginal extras, diminishing returns, optional domains
+
+Branch: `joint-combiner` (off `main`).
+Status: **in progress** — see checkboxes below.
+
+This file is the handoff checklist. Each task is finished, tested, and committed
+before the next one starts. If someone else takes over, start at the first
+unchecked box.
+
+## Goal
+
+1. Make every slider that has a sourced effect for an output move that output
+   (not just its chip), while only inputs with a mortality/cancer/CVD effect
+   touch mortality/cancer/CVD.
+2. Keep Li 2018's joint model for the five core factors it covers, and multiply
+   the remaining inputs' sourced marginal effects on top ("Li core + marginal
+   extras"). Derive expected age from that combined all-cause hazard, not from
+   the Li-only hazard.
+3. Replace hard clamping / unbounded stacking at the extremes with configurable
+   diminishing returns that:
+   - are identity inside the current realistic envelope (all-cause
+     `0.688×`–`4.42×`),
+   - compress only beyond it,
+   - let the user choose the upper (harm) and lower (benefit) tail function
+     from `sources.html`,
+   - keep all parameters in `js/factors.js`.
+4. Optional (toggle on `sources.html`): domain grouping — average the
+   log-effects of overlapping extras within a domain (activity, diet, tobacco,
+   sleep, mind, environment) instead of multiplying them, so six activity
+   proxies cannot compound. Toggle off returns to plain multiplication.
+
+## Hard constraints
+
+- No backend, no database, no dependencies, static files only.
+- Health inputs are never stored, sent, or logged. The only persisted values are
+  the model-function preferences (`upper`, `lower`, `mode`) in `localStorage`,
+  clearly documented on `sources.html` as a model preference, not health data.
+- Every coefficient lives in `js/factors.js` next to its source. Do not put
+  health coefficients in `combiner.js`, `joint.js`, `score.js`, `app.js`.
+- Do not add new health coefficients. The extras' existing sourced marginals
+  are reused.
+- Keep the calculator frame: sliders + chips left; stats with one dropdown each
+  right. Do not add explanatory text to `index.html`.
+- `joint.evaluate` remains the only headline source.
+
+## Architecture
+
+- `js/factors.js`: new `combiner` config block (core input IDs, mode, tail
+  function parameters, rail edges, domains). All numbers here.
+- `js/combiner.js` (new, pure UMD): `extraModifiers` (multiply or domain-mean),
+  `applyRail`, `settings`/`loadSettings`/`saveSettings` (localStorage only for
+  the three preferences), `STORAGE_KEY`.
+- `js/score.js`: expose `expectedFromHr(model, values, hr, hrLow, hrHigh,
+  options)` so `joint.js` can derive LE from the combined (and railed) HR.
+  `evaluateFactors` calls the same helper.
+- `js/engine.js`: no math changes; `evaluateRaw` already returns per-output
+  `contributions` with `hrDelta` (current vs default), `hr`/CI, evidence, and
+  source. Supersession and gating are already handled there.
+- `js/joint.js`: combine Li core HR with extras, apply rails, derive LE from the
+  combined HR. Requires `engine`, `life`, `combiner` (update `index.html` script
+  order so engine/combiner/life load before joint).
+- `js/app.js`: pass combiner settings into every `joint.evaluate` /
+  `joint.counterfactual` call; extend "What affects this" candidates to include
+  active extras (target = starting-profile default), linking each row to the
+  input's source.
+- `js/sources.js` + `sources.html`: new "How the totals combine" section with
+  the overcounting explanation, upper/lower function selects, and domain
+  toggle.
+- `tests/joint.test.js`: extra multiplication, core exclusion, supersession,
+  expected age; rails; domains.
+
+## Task 1 — Option A: multiply non-core extras into the headline
+
+Description: Keep Li 2018 for the 5 core factors. For every other input with a
+sourced effect for an output, multiply its `hrDelta` (current value vs default)
+into the Li HR for that output. Exclude every input already consumed by Li:
+height/weight/body fat (BMI), cardio/VO₂ max (activity), the six diet
+components, alcohol, smoking/cigarettes, and the derived `bmi` record. Inputs
+without an effect for an output do not touch it. Starting profile stays 1.00×
+because every extra's `hrDelta` is 1 at its default. Derive `lifeExpectancy`
+from the combined all-cause HR (and combined bounds), not from the Li-only HR.
+
+Steps:
+- [ ] Write this checklist and commit it.
+- [ ] Add `combiner.coreInputs` to `factors.js`.
+- [ ] Create `js/combiner.js` with `extraModifiers(model, contributions, opts)`
+      returning `{ mortality, cancer, cvd }` with `{ hr, logSe, rows }`;
+      multiply mode uses `hrDelta`, log-SE from the effect CI widened by
+      `constants.uncertaintyWiden`.
+- [ ] Refactor `score.js`: extract `expectedFromHr` from `evaluateFactors`, keep
+      existing outputs identical, export it.
+- [ ] Update `joint.js`: require `engine`, `life`, `combiner`; compute
+      `extraCurrent` / `extraRef`; multiply per output; combine CIs in
+      quadrature; derive LE via `score.expectedFromHr` from the combined HRs.
+      Add `extrasHr` / `extrasHrLow` / `extrasHrHigh` to the result for
+      inspection/tests. Update labels to "Li 2018 core × marginal extras".
+- [ ] Update `index.html` script order (`life`, `score`, `combiner`, `engine`,
+      `joint`, `app`).
+- [ ] Extend `app.js` "What affects this" candidates to include active extras
+      (currently worse than default, moving back to default), carrying the
+      input's source key into the row and filtering to improving moves.
+- [ ] Tests in `tests/joint.test.js`:
+  - default profile still 1.00× and ~85.3 expected years;
+  - sleep 5 h raises all-cause and CVD and lowers expected age, but leaves
+    cancer unchanged (no cancer effect for sleep);
+  - coffee 0 moves all-cause, cancer, CVD;
+  - core-only changes leave `extrasHr` = 1 (no double count);
+  - VO₂ max/body fat supersession is not re-multiplied as an extra;
+  - expected age equals `score.expectedFromHr` on the combined HR and differs
+    from the Li-only `score.evaluate` expected age when extras move.
+- [ ] Run all three suites; verify desktop screenshot; commit.
+- [ ] Mark Task 1 boxes done and record any decisions.
+
+## Task 2 — Configurable diminishing-returns rails + sources dropdowns
+
+Description: Add a soft rail around the realistic envelope per output. In log
+HR space, the result is identity between `lowHr` and `highHr`. Above `highHr`
+(harm side, "upper") and below `lowHr` (benefit side, "lower"), the selected
+tail function adds a diminishing amount. Default edges: all-cause
+`0.688`–`4.42`, cancer `0.51`–`1.47`, CVD `0.33`–`1.85`. Apply rails to the
+central combined HR and both CI bounds (monotone, so ordering is preserved).
+Expected age uses the railed all-cause HR/bounds.
+
+Config in `factors.js` (all parameters here, easy to edit):
+```js
+combiner: {
+  coreInputs: [...],
+  mode: 'multiply',
+  upperFunction: 'smooth',
+  lowerFunction: 'smooth',
+  rails: {
+    allCause: { lowHr: 0.688, highHr: 4.42 },
+    cancer:   { lowHr: 0.51,  highHr: 1.47 },
+    cvd:      { lowHr: 0.33,  highHr: 1.85 },
+  },
+  functions: {
+    none: {},
+    smooth:   { tailLog: 0.35 },
+    logistic: { tailLog: 0.35 },
+    bracket:  { brackets: [{ width: 0.35, keep: 0.5 },
+                           { width: 0.35, keep: 0.25 },
+                           { width: Infinity, keep: 0.125 }] },
+  },
+}
+```
+Tail math (d = distance in log units beyond the edge):
+- `none`: 0.
+- `smooth`: `L * (1 - exp(-d/L))`, L = `tailLog`; slope 1 at edge, asymptote L.
+- `logistic`: `L * (2/(1 + exp(-d/k)) - 1)` with `k = L/2` (slope 1 at edge,
+  asymptote L).
+- `bracket`: integrate the stepwise marginal keep rates; first `width` log
+  units at `keep`, then next, etc.; final bracket extends indefinitely.
+- Upper: `y = edge + tail(d)`; lower: `y = edge - tail(d)`.
+
+Steps:
+- [ ] Extend `factors.js` combiner config with rails/functions/defaults.
+- [ ] Extend `js/combiner.js` with `settings`, `applyRail`, and
+      `loadSettings`/`saveSettings`/`sanitize` (localStorage key
+      `health.combiner`; Node/tests fall back to defaults). Only store
+      `{upper, lower, mode}`; validate against configured function names and
+      modes.
+- [ ] Apply rails in `joint.js` to all-cause, cancer, CVD central and bounds
+      before computing LE; keep `clamped: false`.
+- [ ] Add the visible "How the totals combine" section on `sources.html`:
+  - explain core + extras multiplication;
+  - explain the overcounting clusters and that diminishing returns only kick
+    in outside the realistic envelope;
+  - "Upper diminishing-returns function" select (harm side) and "Lower
+    diminishing-returns function" select (benefit side) with options
+    none/smooth/logistic/bracket;
+  - note that the choice is saved in this browser only and is not health data;
+  - show current parameter values read-only (from `factors.js`).
+- [ ] Wire `sources.js` selects to `combiner.loadSettings/saveSettings`.
+- [ ] Wire `app.js` to pass `combiner: combiner.loadSettings(model)` into every
+      `joint.evaluate` / `joint.counterfactual` call; re-read on storage events
+      if easy.
+- [ ] Tests (joint/score or a new `tests/combiner.test.js`):
+  - identity inside `[lowHr, highHr]` for every function;
+  - upper/lower rail monotone, continuous at edge for smooth/logistic;
+  - smooth/logistic approach their asymptote; bracket matches hand-computed
+    piecewise linear values; `none` is identity;
+  - changing selected function changes the result beyond the edge and not
+    inside it;
+  - LE uses railed HR (including bounds ordering);
+  - settings validation rejects invalid names and round-trips via
+    `sanitize`/`settings`.
+- [ ] Run suites; screenshots of sources section and calculator extremes;
+  commit.
+- [ ] Mark Task 2 boxes done; update checklist with new extreme numbers.
+
+## Task 3 — Option B: domain grouping toggle
+
+Description: Add a second way to combine extras, selectable by a checkbox on
+`sources.html`. When on, extras that measure the same domain are combined by
+averaging their log-effects within the domain (geometric mean), then domains
+are multiplied across. This stops activity proxies (strength, steps, sitting,
+occupational PA, grip, RHR), diet extras (coffee, magnesium, omega-3, vitamin
+D), tobacco extras (snus, cannabis), sleep inputs, mind inputs, and environment
+inputs from compounding. Within a domain, the arithmetic mean of log `hrDelta`
+is used; log-SE of a domain is `sqrt(sum(se²))/n` (approximation). Inputs not
+listed in a domain fall back to their own single-input domain. Core inputs stay
+excluded. Every slider still moves its domain's average.
+
+Suggested domains (add to `combiner.domains`):
+- activity: strength, occupationalPA, steps, sitting, grip, rhr
+- diet: coffee, magnesium, omega3, vitaminD
+- tobacco: snus, cannabis
+- sleep: sleep, sleepRegularity
+- mind: purpose, stress, social (plus mind-only screenTime, meditation,
+  cognitiveTraining for completeness)
+- environment: pm25, sunExposure
+- other: sauna (plus diet-only creatine/ironDeficiency if listed)
+
+Steps:
+- [ ] Add `combiner.domains` and `mode` handling to `js/combiner.js`.
+- [ ] Implement domain-mean branch in `extraModifiers`; return `byDomain` for
+      tests/debug.
+- [ ] Joint automatically consumes it via `extraModifiers`.
+- [ ] Add the "Group overlapping inputs by domain" checkbox to the sources
+      section, wired through `loadSettings/saveSettings` (`mode: 'domains'` vs
+      `'multiply'`).
+- [ ] Add explanation to the sources text (what it does, why, that all sliders
+      still move).
+- [ ] Tests:
+  - with two activity extras worsened, multiply mode compounds, domains mode
+    equals their geometric mean (strictly less extreme);
+  - every extra still moves the domain result;
+  - core inputs excluded in both modes;
+  - toggle setting round-trips and defaults to multiply;
+  - default profiles' numbers update in docs.
+- [ ] Run suites; screenshots; commit.
+- [ ] Mark Task 3 boxes done; update README/AGENTS/PLAN/AUDIT status and
+      `meta.version` (suggest 1.1.0); update `MODEL.md`/`IMPLEMENTATION.md` notes
+      if needed.
+
+## Verification commands
+
+```bash
+node --check js/combiner.js js/score.js js/joint.js js/engine.js js/app.js js/sources.js
+node tests/engine.test.js
+node tests/score.test.js
+node tests/joint.test.js
+# optional new suite if added:
+node tests/combiner.test.js
+```
+
+Note: `tests/engine.test.js` has 6 pre-existing failures on `main` caused by
+earlier edits in `e06521b` (commented-out vitamin D finding, changed omega-3
+and steps/sun/fiber finding conditions). Do not silently rewrite those tests;
+record the status in the final report. New work must not add failures.
+
+## Open decisions / notes
+
+- Rails are a combination/display policy, not published values. Document that
+  on `sources.html`.
+- The `0.688`/`4.42` edges are the current all-cause core-only realistic
+  extremes; cancer/CVD edges use the current core envelopes. Extras can push
+  beyond them, which is what the rails compress.
+- Residual overlap remains even in domain mode (activity/diet/tobacco extras
+  overlap the Li core factor for that domain). Domain mode only reduces overlap
+  among extras. Document it.
+- `localStorage` stores only `{upper, lower, mode}` under `health.combiner`; no
+  health inputs. Clear it by resetting the dropdowns.
