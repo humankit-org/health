@@ -74,15 +74,17 @@ through configurable diminishing-returns rails outside the realistic envelope:
   shows no chips (e.g. BMI 29.8 shows just `BMI 29.8`; BMI 24 → `−17%`). They
   are for attribution, not for producing the total.
 - **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
-  age), cancer, CVD with one quantitative “What affects this” dropdown each on
-  the right (now including active non-core extras); small cognition/happiness
-  cards; findings. No percentile card, no band lines, no notes on the
-  calculator page. All method/limitations live on `sources.html`. The combiner
-  controls sit in a rounded box on `sources.html`; their custom dropdowns show
-  a formula + small graph infobox when an option is hovered or focused, and
-  the current profile's outputs preview is always visible beside them (no
-  toggle button). The population baseline dropdown is sorted alphabetically and
-  defaults to the European Union.
+  age), cancer, CVD with one “What affects this” dropdown each on the right —
+  the mortality dropdowns list the sliders currently affecting that metric,
+  largest effect first, with source links and no numeric effect size;
+  cognition/happiness keep the numeric contribution list. Small
+  cognition/happiness cards; findings. No percentile card, no band lines, no
+  notes on the calculator page. All method/limitations live on `sources.html`.
+  The combiner controls sit in a rounded box on `sources.html`; their custom
+  dropdowns show a formula + small graph infobox when an option is hovered or
+  focused, and the current profile's outputs preview is always visible beside
+  them (no toggle button). The population baseline dropdown is sorted
+  alphabetically and defaults to the European Union.
 
 See `MODEL.md` for the full history, the rejected approaches, and the
 implementation plan.

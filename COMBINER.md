@@ -532,3 +532,35 @@ Steps:
   in state/UI.
 - Suites: `state`, `score`, `joint`, `combiner` pass; `engine.test.js` retains
   only the 6 pre-existing stale finding failures. Syntax checks pass.
+
+## Task 8 — "What affects this" for mortality metrics
+
+Steps:
+- [x] Replace the all-cause, cancer, and CVD "What affects this" lists with
+      the sliders currently affecting that metric, sorted largest to smallest
+      effect, each with its source link and no numeric effect size.
+- [x] Keep the cognition and happiness/wellbeing "What affects this" lists
+      unchanged.
+- [x] Update docs/CSS dead code, browser-verify all five lists, run suites, and
+      commit.
+
+### Task 8 results / decisions
+
+- **Mortality "What affects this" lists:** replaced the counterfactual
+  suggestion renderer (`updateStatContrib` / `renderStat` / `joint.counterfactual`
+  usage in `app.js`) with `updateMetricContrib()`. It reads the same
+  `marginal.contributions` arrays as the per-input chips, keeps rows whose
+  displayed effect is non-zero, sorts by `|log(hrDelta)|` largest first, and
+  renders label + source `[n]` link only (no percent, years, arrows, evidence
+  badge, or candidate move text). Empty state: "Nothing pushing this yet — move
+  some sliders." Removed unused `fmtPctValue`, `fmtInputValue`, `renderStat`,
+  and `.stat-effect` CSS.
+- **Cognition/happiness unchanged:** still rendered by `updateContrib()` with
+  signed effect values, labels, source links, and evidence badges.
+- **Verified:** 7/7 headless Chromium checks — default shows empty states (no
+  suggestions); a moved profile's all-cause/cancer/CVD lists exactly match the
+  engine's active contributions ranked descending with matching source links
+  and no effect numbers; cognition/happiness keep numeric contributions;
+  mortality lists live-update and dropdowns open. Syntax checks pass; `state`,
+  `score`, `joint`, `combiner` suites pass; `engine.test.js` retains only the 6
+  pre-existing stale finding failures.

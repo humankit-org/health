@@ -255,13 +255,6 @@
     return '±0%';
   }
 
-  function fmtPctValue(pct) {
-    const r = Math.round(pct);
-    if (r > 0) return '+' + r + '%';
-    if (r < 0) return '−' + Math.abs(r) + '%';
-    return '±0%';
-  }
-
   function refLink(sourceKeys) {
     const keys = Array.isArray(sourceKeys) ? sourceKeys : [sourceKeys];
     return keys.map((key) => {
@@ -292,7 +285,7 @@
     updateMortality(headline);
     updateCancer(headline);
     updateCvd(headline);
-    updateStatContrib(marginal);
+    updateMetricContrib(marginal);
     updateBand('cognition', marginal.scores.cognition);
     updateBand('happiness', marginal.scores.happiness);
     updateContrib('cognition', marginal.contributions.cognition, 'points');
@@ -391,110 +384,28 @@
       `≈ ${le.remaining.toFixed(1)} more years from age ${result.age} · range ${le.low.toFixed(1)}–${le.high.toFixed(1)}`;
   }
 
-  function fmtInputValue(input, value) {
-    if (input.kind === 'segmented') {
-      const o = (input.options || []).find((x) => x.value === value);
-      return o ? o.label : String(value);
+  // Ranked sliders currently affecting each mortality output, matching the
+  // per-input chips' default-relative effects. No effect sizes are shown;
+  // order carries the magnitude (largest first). Cognition/happiness keep
+  // updateContrib's numeric list.
+  function updateMetricContrib(marginal) {
+    const specs = [
+      ['contrib-allcause', marginal.contributions.mortality],
+      ['contrib-cancer', marginal.contributions.cancer],
+      ['contrib-cvd', marginal.contributions.cvd],
+    ];
+    for (const [id, contribs] of specs) {
+      const host = document.getElementById(id);
+      if (!host) continue;
+      const rows = contribs
+        .filter((c) => fmtPctFromHr(c.hrDelta) !== '±0%')
+        .sort((a, b) => Math.abs(Math.log(b.hrDelta)) - Math.abs(Math.log(a.hrDelta)));
+      host.innerHTML = rows.length
+        ? rows.map((c) =>
+          `<li><span class="stat-label">${c.label}</span>${refLink(c.source)}</li>`
+        ).join('')
+        : '<li class="contrib-empty">Nothing pushing this yet — move some sliders.</li>';
     }
-    if (input.kind === 'toggle') return value ? 'on' : 'off';
-    return `${value}${input.unit ? ' ' + input.unit : ''}`;
-  }
-
-  // One-at-a-time what-ifs rendered under each stat. Core moves target the
-  // published core targets; active non-core inputs (currently worse than their
-  // default) target the starting-profile value. Not additive.
-  function updateStatContrib(marginal) {
-    const bmi = engine.computeBmi(state);
-    const candidates = [];
-    const add = (label, changes, source) => {
-      const cf = joint.counterfactual(model, state, changes, jointOptions());
-      candidates.push({ label, source: source || ['li2018'], ...cf });
-    };
-
-    if (state.smoking === 'current' || state.smoking === 'former') add('Smoking → never', { smoking: 'never' });
-
-    if (state.vo2maxOn) {
-      const target = score.vo2maxForMinutes(model, 360);
-      if (target && state.vo2max < target - 0.5) {
-        add(`VO₂ max ${state.vo2max} → ${Math.round(target)}`, { vo2max: Math.round(target) });
-      }
-    } else if (state.cardio < 360) {
-      add(`Cardio ${state.cardio} → 360`, { cardio: 360 });
-    }
-
-    if (state.bodyFatOn) {
-      const targetBf = Math.round(score.bmiEquivalentToBodyFat(state, 22));
-      const clamped = Math.max(5, Math.min(55, targetBf));
-      if (state.bodyFat > clamped + 0.5) add(`Body fat ${state.bodyFat}% → ${clamped}%`, { bodyFat: clamped });
-    } else if (bmi && bmi > 22) {
-      const target = Math.round(22 * Math.pow(state.heightCm / 100, 2));
-      if (target < state.weightKg) add(`BMI ${bmi.toFixed(1)} → 22`, { weightKg: target });
-    }
-
-    if (state.alcohol > 7) add(`Alcohol ${state.alcohol} → 7`, { alcohol: 7 });
-
-    const dietChanges = {};
-    if (state.fiber < 30) dietChanges.fiber = 30;
-    if (state.fruitVeg < 5) dietChanges.fruitVeg = 5;
-    if (state.nuts < 35) dietChanges.nuts = 35;
-    if (state.fish !== 'lots') dietChanges.fish = 'lots';
-    if (state.processedMeat > 0) dietChanges.processedMeat = 0;
-    if (state.ssb > 0) dietChanges.ssb = 0;
-    if (Object.keys(dietChanges).length) add('Diet → core targets', dietChanges);
-
-    // Active extras: keep the same slider/control, move it back to its
-    // starting-profile default when the current value is worse for any
-    // mortality-related output. The per-stat renderer drops moves that do not
-    // improve that stat.
-    if (marginal && marginal.contributions) {
-      const core = new Set((model.combiner && model.combiner.coreInputs) || []);
-      const recs = [
-        ...(marginal.contributions.mortality || []),
-        ...(marginal.contributions.cancer || []),
-        ...(marginal.contributions.cvd || []),
-      ];
-      const byInput = new Map();
-      for (const r of recs) {
-        if (core.has(r.inputId)) continue;
-        if (!(r.hrDelta > 1.005)) continue;
-        if (!byInput.has(r.inputId)) byInput.set(r.inputId, r);
-      }
-      for (const [id, rec] of byInput) {
-        const input = model.inputs.find((i) => i.id === id);
-        if (!input) continue;
-        const target = input.default;
-        if (state[id] === target) continue;
-        const label = `${input.label} ${fmtInputValue(input, state[id])} → ${fmtInputValue(input, target)}`;
-        add(label, { [id]: target }, rec.source);
-      }
-    }
-
-    renderStat('contrib-allcause', candidates,
-      (c) => c.deltaHrPct,
-      (c) => `${fmtPctValue(c.deltaHrPct)} all-cause · ${fmtSigned(c.deltaYears)} y`);
-    renderStat('contrib-cancer', candidates,
-      (c) => c.deltaCancerHrPct,
-      (c) => `${fmtPctValue(c.deltaCancerHrPct)} cancer`);
-    renderStat('contrib-cvd', candidates,
-      (c) => c.deltaCvdHrPct,
-      (c) => `${fmtPctValue(c.deltaCvdHrPct)} CVD`);
-  }
-
-  function renderStat(id, candidates, metric, text) {
-    const host = document.getElementById(id);
-    if (!host) return;
-    const rows = candidates
-      .map((c) => ({ ...c, statPct: metric(c) }))
-      .filter((c) => c.statPct < -0.05)
-      .sort((a, b) => Math.abs(b.statPct) - Math.abs(a.statPct))
-      .slice(0, 3);
-    if (!rows.length) {
-      host.innerHTML = '<li class="contrib-empty">Already at the core targets.</li>';
-      return;
-    }
-    host.innerHTML = rows.map((c) =>
-      `<li><span class="stat-label">${c.label}</span><span class="stat-effect ${c.statPct < 0 ? 'good' : 'bad'}">${text(c)}</span>${refLink(c.source || ['li2018'])}</li>`
-    ).join('');
   }
 
   // Log-scale gauge updater shared by the mortality and cancer cards.

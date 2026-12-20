@@ -882,11 +882,4 @@ footer {
   border-top: 1px solid var(--line);
 }
 .stat-contrib .stat-label { flex: 1 1 auto; min-width: 0; }
-.stat-contrib .stat-effect {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.stat-contrib .stat-effect.good { color: var(--good); }
-.stat-contrib .stat-effect.bad { color: var(--bad); }
 .stat-contrib .chip-ref { white-space: nowrap; }
