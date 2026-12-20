@@ -380,3 +380,33 @@ Steps:
   on return; no horizontal overflow at 390px; `tests/state.test.js` passes and
   all other suites retain their status (6 pre-existing `engine.test.js`
   failures only).
+
+## Task 5 — hover/focus infobox with formula + graph for each tail function
+
+Description: Replace the native upper/lower `<select>` controls on
+`sources.html` with accessible custom listboxes so hovering or keyboard-focusing
+an option shows a small related infobox. Each info box explains how that
+diminishing-returns function works (formula/parameters or simple explanation)
+and shows a small graph generated from the configured function in
+`js/factors.js` (`tail(d)` vs raw distance beyond the rail edge).
+
+Steps:
+- [ ] Add custom dropdown markup for upper/lower controls (button + listbox +
+      popup containing option list and infobox), keeping hidden inputs with the
+      existing IDs for preference sync.
+- [ ] Implement accessible dropdown behavior in `js/sources.js`: click/Enter/
+      Space/Arrow keys open/select; hover/focus updates infobox; Escape/Tab/
+      outside click closes; only one open at a time; selection still saves to
+      `localStorage` and updates the peek preview/params.
+- [ ] Build per-function infobox content: formula (or clear explanation for
+      none/bracket), current parameter values, short description, and inline
+      SVG graph computed from `combiner.tail` + configured parameters.
+- [ ] Add CSS for the popup, options, hover/selected states, infobox, formula,
+      graph and responsive stacking; no horizontal overflow at 390px.
+- [ ] Browser-verify hover/focus info updates, keyboard selection, persistence,
+      peek preview sync, and screenshots at desktop/mobile. Run all suites.
+- [ ] Update checklist/results and commit.
+
+### Task 5 results / decisions
+
+(pending)
