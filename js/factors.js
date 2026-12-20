@@ -24,8 +24,8 @@
 const HEALTH_MODEL = {
   meta: {
     name: "HumanKit Health",
-    version: "1.0.0",
-    updated: "2026-12-15",
+    version: "1.1.0",
+    updated: "2026-12-20",
   },
 
   constants: {
@@ -93,13 +93,32 @@ const HEALTH_MODEL = {
       "bmi",
     ],
     mode: "multiply",
-    modes: ["multiply"],
+    modes: ["multiply", "domains"],
     // Default model-function choices (also the fallback if localStorage is
     // unavailable or contains an unknown function name).
     defaults: {
       upper: "smooth",
       lower: "smooth",
       mode: "multiply",
+    },
+    /*
+     * Domain grouping (mode "domains"). Extras that measure overlapping things
+     * are averaged in log space within each domain (geometric mean), then the
+     * domain averages are multiplied across domains. Only configured members
+     * that actually have a sourced effect for an output enter that output's
+     * average; a member at its default (or a gated-off measured input) counts
+     * as a neutral 1, so every slider still moves its domain continuously.
+     * Core inputs are excluded before domains are applied. Mind-only entries
+     * are listed for completeness; they do not touch the mortality outputs.
+     */
+    domains: {
+      activity: ["strength", "occupationalPA", "steps", "sitting", "grip", "rhr"],
+      diet: ["coffee", "magnesium", "omega3", "vitaminD"],
+      tobacco: ["snus", "cannabis"],
+      sleep: ["sleep", "sleepRegularity"],
+      mind: ["purpose", "stress", "social", "screenTime", "meditation", "cognitiveTraining"],
+      environment: ["pm25", "sunExposure"],
+      other: ["sauna", "creatine", "ironDeficiency"],
     },
     /*
      * Diminishing-returns rails. Inside each [lowHr, highHr] interval the

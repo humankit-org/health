@@ -425,3 +425,16 @@ changed slightly from the guide and are documented so the next agent does not
 - **The old marginal contribution lists are gone** from the three stats; the
   mind cards keep their dropdowns, now showing absolute point contributions
   (not deltas from the starting profile).
+
+## 11. Follow-up — v1.1.0 combiner (2026-12-20)
+
+Implemented on `joint-combiner`; details and results in `COMBINER.md`.
+Highlights: `js/combiner.js` aggregates non-core marginal effects (multiply or
+domain-mean) and applies configurable diminishing-returns rails from
+`model.combiner`; `joint.js` applies rails to central HRs and bounds and derives
+expected age from the railed combined all-cause HR; `sources.html`/`sources.js`
+expose upper/lower tail function selects and a domain-grouping toggle, storing
+only `{upper, lower, mode}` under `health.combiner`; `tests/combiner.test.js`
+covers rails, settings validation, and domain mode. Starting values remain
+`1.000×` / `85.34 y`; default smooth-rail extremes are healthy `0.498×`/92.23 y,
+worst-with-extras `6.245×`/68.01 y.

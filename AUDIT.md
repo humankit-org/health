@@ -564,3 +564,14 @@ Resolved on `joint-continuous`:
 
 
 
+## 8. Soft-rail / combiner resolution (2026-12-20)
+
+The soft-clamp proposal in §3 was implemented as configurable diminishing-returns
+rails (branch `joint-combiner`, `COMBINER.md`): identity inside the current
+realistic core envelope per output, with selectable `none`/`smooth`/`logistic`/
+`bracket` tails beyond the edges. Non-core sourced extras multiply into the
+headline per matching output; an optional domain-grouping mode averages log
+effects within overlapping domains (activity, diet, tobacco, sleep, mind,
+environment, other) before multiplying across domains. Core inputs remain
+excluded from the extras product. These are combination/display policies, not
+published coefficients; parameters live in `js/factors.js`.

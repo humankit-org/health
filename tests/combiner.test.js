@@ -281,6 +281,121 @@ console.log('\n[5] Settings validation and persistence');
   const safeSave = combiner.saveSettings(model, valid, brokenStorage);
   ok(safeLoad.upper === d.upper && safeSave.upper === 'logistic',
     'storage exceptions are swallowed (privacy mode / file:// still works)');
+
+  const modes = combiner.sanitize(model, { upper: 'bracket', lower: 'smooth', mode: 'domains' });
+  ok(modes.mode === 'domains', 'domain mode is a valid persisted preference');
+  combiner.saveSettings(model, modes, mockStorage);
+  const loadedDomains = combiner.loadSettings(model, mockStorage);
+  ok(loadedDomains.mode === 'domains', 'domain mode round-trips through storage');
+  ok(loadedDomains.upper === 'bracket' && loadedDomains.lower === 'smooth',
+    'function choices round-trip alongside domain mode');
+}
+
+console.log('\n[6] Domain grouping (mode = domains)');
+{
+  const baseRaw = engine.evaluateRaw(model, defaults);
+  const baseMul = joint.evaluate(model, defaults, { baseline: us, combiner: { upper: 'smooth', lower: 'smooth', mode: 'multiply' } });
+  const baseDom = joint.evaluate(model, defaults, { baseline: us, combiner: { upper: 'smooth', lower: 'smooth', mode: 'domains' } });
+  for (const key of ['allCause', 'cancer', 'cvd']) {
+    approx(baseDom[key].hr, 1, 1e-9, 'domain mode starting profile is 1.0× ' + key);
+    approx(baseDom[key].hr, baseMul[key].hr, 1e-12, 'both modes agree at the starting profile for ' + key);
+  }
+  const defExtra = combiner.extraModifiers(model, baseRaw.contributions, baseRaw.contributions, { mode: 'domains' });
+  for (const out of ['mortality', 'cancer', 'cvd']) {
+    approx(defExtra[out].hr, 1, 1e-12, 'default domain extra is 1 for ' + out);
+    approx(defExtra[out].logSe, 0, 1e-12, 'default domain uncertainty is 0 for ' + out);
+    ok(defExtra[out].byDomain && Object.keys(defExtra[out].byDomain).length > 0,
+      'domain output exposes byDomain for ' + out);
+  }
+
+  // Two overlapping activity extras worsened: multiply compounds, domains
+  // takes the geometric mean across all effectful activity members (6 for
+  // all-cause; gated-off grip/rhr count as neutral 1).
+  const vals = withValues({ steps: 0, occupationalPA: 10 });
+  const curRaw = engine.evaluateRaw(model, vals);
+  const modsMul = combiner.extraModifiers(model, curRaw.contributions, baseRaw.contributions, { mode: 'multiply' });
+  const modsDom = combiner.extraModifiers(model, curRaw.contributions, baseRaw.contributions, { mode: 'domains' });
+  const activity = modsDom.mortality.byDomain.activity;
+  ok(activity && activity.count === 6, 'activity domain all-cause denominator is 6 configured effectful members');
+  const dSteps = modsDom.mortality.rows.find((r) => r.inputId === 'steps').hrDelta;
+  const dOcc = modsDom.mortality.rows.find((r) => r.inputId === 'occupationalPA').hrDelta;
+  ok(dSteps > 1 && dOcc > 1, 'both activity extras worsen all-cause in this scenario');
+  approx(modsMul.mortality.hr, dSteps * dOcc, 1e-12,
+    'multiply mode compounds the two activity extras');
+  approx(activity.hr, Math.pow(dSteps * dOcc, 1 / 6), 1e-12,
+    'domain mode equals the geometric mean across all six activity members');
+  approx(modsDom.mortality.hr, activity.hr, 1e-12,
+    'only the activity domain moves all-cause in this scenario');
+  ok(modsDom.mortality.hr < modsMul.mortality.hr,
+    'domain mode is strictly less extreme than multiply mode for two worsened activity extras');
+  const jDom = joint.evaluate(model, vals, { baseline: us, combiner: { mode: 'domains' } });
+  const jMul = joint.evaluate(model, vals, { baseline: us, combiner: { mode: 'multiply' } });
+  ok(jDom.allCause.hr > 1 && jDom.allCause.hr < jMul.allCause.hr,
+    'joint all-cause uses the domain average (less extreme than multiply)');
+  ok(jDom.lifeExpectancy.estimate < baseDom.lifeExpectancy.estimate &&
+     jDom.lifeExpectancy.estimate > jMul.lifeExpectancy.estimate,
+    'expected age reflects the domain-averaged all-cause hazard');
+  // SE of a domain = sqrt(sum(se^2))/n.
+  const actRows = activity.rows;
+  const expectedSe = Math.sqrt(actRows.reduce((s, r) => s + r.logSe * r.logSe, 0)) / activity.count;
+  approx(activity.logSe, expectedSe, 1e-12, 'domain log-SE is sqrt(sum(se^2))/n');
+
+  // Core inputs stay excluded in domains mode.
+  for (const over of [
+    { cardio: 300 },
+    { heightCm: 175, weightKg: 95 },
+    { smoking: 'current', cigarettesPerDay: 20 },
+    { fiber: 35, alcohol: 0, ssb: 0, processedMeat: 0 },
+  ]) {
+    const r = joint.evaluate(model, withValues(over), { baseline: us, combiner: { mode: 'domains' } });
+    for (const key of ['allCause', 'cancer', 'cvd']) {
+      approx(r[key].extrasHr, 1, 1e-9, 'core-only change leaves domain extras at 1 (' + key + ')');
+    }
+  }
+
+  // Gated-off measured inputs count as neutral and gate toggles alone must not
+  // change the denominator/output.
+  const gateA = joint.evaluate(model, defaults, { baseline: us, combiner: { mode: 'domains' } });
+  const gateB = joint.evaluate(model, withValues({ gripOn: true, rhrOn: true }), { baseline: us, combiner: { mode: 'domains' } });
+  approx(gateB.allCause.hr, gateA.allCause.hr, 1e-12,
+    'enabling grip/RHR gates at their defaults does not move all-cause in domains mode');
+  approx(gateB.cvd.hr, gateA.cvd.hr, 1e-12,
+    'enabling grip/RHR gates at their defaults does not move CVD in domains mode');
+
+  // Every non-core effectful input still moves its matching headline output
+  // in domains mode, and does not move outputs it has no effect on.
+  for (const input of model.inputs) {
+    if (model.combiner.coreInputs.includes(input.id)) continue;
+    const outputs = [...new Set(input.effects.map((e) => e.output)
+      .filter((o) => ['mortality', 'cancer', 'cvd'].includes(o)))];
+    if (!outputs.length) continue;
+    const candidates = input.kind === 'slider'
+      ? [input.min, input.max]
+      : input.kind === 'segmented'
+        ? input.options.map((o) => o.value)
+        : [!input.default];
+    for (const out of ['mortality', 'cancer', 'cvd']) {
+      const key = out === 'mortality' ? 'allCause' : out;
+      if (!outputs.includes(out)) {
+        const alt = candidates.find((v) => v !== input.default);
+        const testVals = { ...defaults, [input.id]: alt };
+        if (input.gatedBy) testVals[input.gatedBy] = true;
+        const r = joint.evaluate(model, testVals, { baseline: us, combiner: { mode: 'domains' } });
+        approx(r[key].hr, baseDom[key].hr, 1e-12,
+          input.id + ' leaves ' + key + ' unchanged in domains mode (no sourced effect)');
+        continue;
+      }
+      let moved = false;
+      for (const alt of candidates) {
+        if (alt === input.default) continue;
+        const testVals = { ...defaults, [input.id]: alt };
+        if (input.gatedBy) testVals[input.gatedBy] = true;
+        const r = joint.evaluate(model, testVals, { baseline: us, combiner: { mode: 'domains' } });
+        if (Math.abs(r[key].hr / baseDom[key].hr - 1) > 1e-6) { moved = true; break; }
+      }
+      ok(moved, input.id + ' still moves combined ' + key + ' in domains mode');
+    }
+  }
 }
 
 if (failures) {

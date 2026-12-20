@@ -66,9 +66,10 @@
 
   const upperSelect = document.getElementById('combiner-upper');
   const lowerSelect = document.getElementById('combiner-lower');
+  const domainsToggle = document.getElementById('combiner-domains');
   const paramsHost = document.getElementById('combiner-params');
 
-  if (combiner && (upperSelect || lowerSelect)) {
+  if (combiner && (upperSelect || lowerSelect || domainsToggle)) {
     const cfg = model.combiner || {};
     const functions = cfg.functions || {};
     const LABELS = {
@@ -111,15 +112,21 @@
       const railText = Object.entries(rails).map(([key, r]) =>
         `${key === 'allCause' ? 'all-cause' : key} ${fmt(r.lowHr)}×–${fmt(r.highHr)}×`
       ).join(' · ');
+      const modeText = settings.mode === 'domains'
+        ? 'grouped by domain (geometric mean within domain, then multiplied across)'
+        : 'plain multiplication';
+      const domainText = Object.keys(cfg.domains || {}).join(', ');
       paramsHost.innerHTML = `
         <p><strong>Current settings (from <code>js/factors.js</code>):</strong>
         rails ${railText}. Upper: <strong>${settings.upper}</strong> — ${describe(settings.upper)}.
-        Lower: <strong>${settings.lower}</strong> — ${describe(settings.lower)}.</p>`;
+        Lower: <strong>${settings.lower}</strong> — ${describe(settings.lower)}.
+        Mode: <strong>${modeText}</strong>${settings.mode === 'domains' ? ` (${domainText})` : ''}.</p>`;
     }
 
     function syncControls(settings) {
       if (upperSelect) upperSelect.value = settings.upper;
       if (lowerSelect) lowerSelect.value = settings.lower;
+      if (domainsToggle) domainsToggle.checked = settings.mode === 'domains';
     }
 
     let current = combiner.loadSettings(model);
@@ -131,12 +138,14 @@
         ...current,
         upper: upperSelect ? upperSelect.value : current.upper,
         lower: lowerSelect ? lowerSelect.value : current.lower,
+        mode: domainsToggle ? (domainsToggle.checked ? 'domains' : 'multiply') : current.mode,
       });
       syncControls(current);
       renderParams(current);
     };
     if (upperSelect) upperSelect.addEventListener('change', onSelect);
     if (lowerSelect) lowerSelect.addEventListener('change', onSelect);
+    if (domainsToggle) domainsToggle.addEventListener('change', onSelect);
 
     const reload = () => {
       current = combiner.loadSettings(model);

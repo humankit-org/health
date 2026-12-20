@@ -461,3 +461,20 @@ replacement for the vague score-lever list.
 - World Bank WDI 2024: life expectancy at birth, male/female.
 - UN WPP 2024: abridged life tables, medium variant, 2024.
 - CDC/NCHS 2024: US life expectancy at birth.
+
+---
+
+## 11. v1.1.0 — Li core × marginal extras, diminishing returns, domains
+
+Branch `joint-combiner` (`COMBINER.md`). The v1.0 joint model remains the core
+for the five factors Li 2018 covers. Non-core inputs with a sourced effect for
+an output multiply their current/reference HR ratio into that output; inputs
+without a sourced effect stay out of it. Expected age is derived from the
+combined all-cause hazard and bounds. To control double counting among
+overlapping extras, the combined HR passes through rails that are identity
+inside the realistic envelope and compress tails with a configurable function
+(`none`, `smooth`, `logistic`, `bracket`); an optional domain mode averages log
+effects within activity/diet/tobacco/sleep/mind/environment/other domains before
+multiplying across. Starting profile stays `1.000×` / ~85.3 years. Function
+and mode preferences are stored in `localStorage` (`health.combiner`) and never
+include health inputs.

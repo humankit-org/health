@@ -27,7 +27,7 @@
     </div> -->
 
     <h3>Your health inputs are never stored</h3>
-    <p>This is a static site. Slider values stay in memory on the calculator page and are never sent, logged, or saved. The only setting saved in your browser is the model-function choice below (upper/lower tail function), stored as a model preference — it contains no health inputs and never leaves your device.</p>
+    <p>This is a static site. Slider values stay in memory on the calculator page and are never sent, logged, or saved. The only setting saved in your browser is the model-function choice below (upper/lower tail function and the domain-grouping toggle), stored as a model preference — it contains no health inputs and never leaves your device.</p>
 
     <h2>How the totals combine</h2>
     <p>The headline starts from Li 2018's joint model for the five core factors: BMI, smoking, activity, diet quality, and alcohol. Those inputs feed the joint model and are not counted again. Every other slider with a sourced effect for an output (sleep, stress, social, steps, sitting, coffee, supplements, pollution, sun, and so on) multiplies its own relative hazard onto that output. Sliders with no sourced mortality, cancer, or CVD effect do not move those totals. Expected age is derived from the combined all-cause hazard and its bounds.</p>
@@ -35,6 +35,8 @@
     <p><strong>Possible overcounting.</strong> Several non-core inputs measure overlapping things — movement (steps, sitting, strength, occupational activity, grip, resting heart rate), diet (coffee, magnesium, omega-3, vitamin D), mind and sleep, tobacco, and environment — and some overlap the Li core factors themselves. Multiplying every association can compound the same underlying risk, especially when many sliders are pushed to extremes at once. Treat extreme totals as rough, upper-bound-style illustrations rather than precise predictions.</p>
 
     <p><strong>Diminishing returns.</strong> To keep overlapping inputs from stacking without limit, the combined hazard ratio passes through a soft rail per output. Inside the realistic envelope — all-cause 0.688×–4.42×, cancer 0.51×–1.47×, CVD 0.33×–1.85× — the rail does nothing. Beyond an edge, the extra log-distance is compressed by the selected tail function: the upper function on the harm side (above the upper edge), the lower function on the benefit side (below the lower edge). This is a configurable presentation policy, not a published coefficient; the edges and function parameters live in <code>js/factors.js</code>. The same rail is applied to the confidence bounds, and expected age uses the railed all-cause hazard.</p>
+
+    <p><strong>Group overlapping inputs by domain (optional).</strong> When enabled, extras that measure the same domain are averaged in log space within the domain (geometric mean), then the domain averages are multiplied across domains. The domains are activity (strength, steps, sitting, occupational activity, grip, resting heart rate), diet (coffee, magnesium, omega-3, vitamin D), tobacco, sleep, mind, environment, and other. A member at its default contributes a neutral 1, and every slider still moves its domain's average. This reduces compounding among overlapping proxies; core factors remain in the Li model, so some overlap with the core (for example steps versus leisure cardio) remains either way.</p>
 
     <div class="combiner-controls">
       <div class="combiner-control">
@@ -48,7 +50,14 @@
         <select id="combiner-lower"></select>
       </div>
     </div>
-    <p class="combiner-note">Your choice is saved in this browser only (<code>localStorage</code>, key <code>health.combiner</code>) and is not health data. It is never sent anywhere. Nothing selected here changes the study coefficients; it only changes how values beyond the rail edges are compressed.</p>
+    <label class="combiner-toggle" for="combiner-domains">
+      <input type="checkbox" id="combiner-domains">
+      <span>
+        <strong>Group overlapping inputs by domain</strong>
+        <span class="combiner-hint">Average log-effects within each domain instead of multiplying every extra (off = plain multiplication).</span>
+      </span>
+    </label>
+    <p class="combiner-note">Your choices are saved in this browser only (<code>localStorage</code>, key <code>health.combiner</code>) and are not health data. They are never sent anywhere. Nothing selected here changes the study coefficients; it only changes how values beyond the rail edges are compressed and whether overlapping extras are grouped by domain.</p>
     <div class="combiner-params" id="combiner-params"></div>
 
     <!-- <h3>What the evidence badges mean</h3>

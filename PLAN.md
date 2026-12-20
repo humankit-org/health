@@ -251,3 +251,16 @@ Branch `migration`, created from `main` at `3e8cd6c`.
 Still blocked, as above: population-median reference (2.1b), adiposity axis
 (2.2), country diets (2.5), default sourcing (2.6), and absolute risk (Stage 3).
 
+
+## 10. v1.1.0 addendum — combined headline, rails, domains (2026-12-20)
+
+Branch `joint-combiner` (see `COMBINER.md`) extends the v1.0 headline: Li 2018
+remains the model for the five core factors, and every other input with a
+sourced mortality/cancer/CVD effect now multiplies its current/reference HR
+onto the matching output. Expected age is derived from the combined all-cause
+hazard and bounds. Configurable diminishing-returns rails are identity inside
+the realistic envelope (all-cause `0.688×–4.42×`, cancer `0.51×–1.47×`, CVD
+`0.33×–1.85×`) and compress beyond it; tail function (`none`/`smooth`/
+`logistic`/`bracket`) and optional domain grouping are selectable on
+`sources.html` and persisted as model preferences only (`health.combiner`,
+never health inputs). The remaining data blockers in §8 are unchanged.

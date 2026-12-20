@@ -62,10 +62,36 @@
    * combined ratio vs the reference, logSe its log-space standard error, and
    * rows the non-core effects that entered the product. At the reference
    * profile every ratio is 1 and logSe is 0.
+   *
+   * In `domains` mode each output also has `byDomain`: domain members are
+   * averaged in log space (geometric mean) within a domain, then domains are
+   * multiplied. The denominator is the number of configured domain members
+   * with a sourced effect for that output, so defaults and gated-off members
+   * contribute a neutral 1 and gate toggles cannot change the denominator.
    */
   function extraModifiers(model, contributions, referenceContributions, opts) {
     const cfg = (model && model.combiner) || {};
     const core = new Set(cfg.coreInputs || []);
+    const settings = sanitize(model, opts || {});
+    const domainsCfg = cfg.domains || {};
+
+    // Which configured domain (if any) owns each input, and which outputs
+    // each input can affect at all.
+    const domainByInput = new Map();
+    for (const [domainKey, ids] of Object.entries(domainsCfg)) {
+      for (const id of (ids || [])) {
+        if (!domainByInput.has(id)) domainByInput.set(id, domainKey);
+      }
+    }
+    const inputOutputs = new Map();
+    for (const input of ((model && model.inputs) || [])) {
+      const set = new Set();
+      for (const effect of (input.effects || [])) {
+        if (OUTPUTS.includes(effect.output)) set.add(effect.output);
+      }
+      inputOutputs.set(input.id, set);
+    }
+
     const out = {};
     for (const output of OUTPUTS) {
       const currentRows = ((contributions && contributions[output]) || [])
@@ -74,17 +100,13 @@
         .filter((r) => r.hrDelta !== undefined && !core.has(r.inputId));
       const refById = new Map(refRows.map((r) => [r.inputId, r]));
 
-      const rows = [];
-      let logHr = 0;
-      let variance = 0;
+      const rowInfos = [];
       for (const r of currentRows) {
         const ref = refById.get(r.inputId);
         const delta = ref ? r.hr / ref.hr : r.hrDelta;
         if (!(delta > 0)) continue;
         const se = deltaLogSe(model, r, ref);
-        logHr += Math.log(delta);
-        variance += se * se;
-        rows.push({
+        rowInfos.push({
           inputId: r.inputId,
           label: r.label,
           value: r.value,
@@ -96,7 +118,86 @@
           logSe: se,
         });
       }
-      out[output] = { hr: Math.exp(logHr), logSe: Math.sqrt(variance), rows };
+
+      if (settings.mode !== 'domains') {
+        let logHr = 0;
+        let variance = 0;
+        for (const info of rowInfos) {
+          logHr += info.logDelta;
+          variance += info.logSe * info.logSe;
+        }
+        out[output] = {
+          hr: Math.exp(logHr),
+          logSe: Math.sqrt(variance),
+          rows: rowInfos,
+          mode: 'multiply',
+        };
+        continue;
+      }
+
+      const byId = new Map(rowInfos.map((info) => [info.inputId, info]));
+      const byDomain = {};
+      const assigned = new Set();
+      let logHr = 0;
+      let variance = 0;
+
+      for (const [domainKey, ids] of Object.entries(domainsCfg)) {
+        const members = (ids || []).filter((id) =>
+          !core.has(id) && inputOutputs.get(id) && inputOutputs.get(id).has(output)
+        );
+        if (!members.length) continue;
+        const n = members.length;
+        const domainRows = [];
+        let sumLog = 0;
+        let sumVar = 0;
+        for (const id of members) {
+          assigned.add(id);
+          const info = byId.get(id);
+          if (!info) continue; // gated off / absent: neutral 1
+          domainRows.push({ ...info, domain: domainKey });
+          sumLog += info.logDelta;
+          sumVar += info.logSe * info.logSe;
+        }
+        const avgLog = sumLog / n;
+        const avgSe = Math.sqrt(sumVar) / n;
+        byDomain[domainKey] = {
+          key: domainKey,
+          hr: Math.exp(avgLog),
+          logHr: avgLog,
+          logSe: avgSe,
+          count: n,
+          rows: domainRows,
+        };
+        logHr += avgLog;
+        variance += avgSe * avgSe;
+      }
+
+      // Any active extra not listed in a configured domain keeps its own
+      // single-input domain (geometric mean of one = its own effect).
+      for (const info of rowInfos) {
+        if (assigned.has(info.inputId)) continue;
+        const key = domainByInput.get(info.inputId) || info.inputId;
+        const avgSe = info.logSe;
+        byDomain[key] = {
+          key,
+          hr: info.hrDelta,
+          logHr: info.logDelta,
+          logSe: avgSe,
+          count: 1,
+          rows: [{ ...info, domain: key }],
+          fallback: !domainByInput.has(info.inputId),
+        };
+        logHr += info.logDelta;
+        variance += avgSe * avgSe;
+      }
+
+      out[output] = {
+        hr: Math.exp(logHr),
+        logSe: Math.sqrt(variance),
+        rows: rowInfos,
+        byDomain,
+        mode: 'domains',
+      };
     }
     return out;
   }

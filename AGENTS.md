@@ -34,31 +34,44 @@ GENERALLY: Remember, crucial pillars of the site:
 
 ## Current status
 
-**v1.0.0 (continuous joint model + simplified frame).** Plain HTML/CSS/JS,
-zero build step, zero runtime dependencies.
+**v1.1.0 (continuous joint model + combiner rails — branch `joint-combiner`).**
+Plain HTML/CSS/JS, zero build step, zero runtime dependencies.
 
-The headline model is published joint models:
+The headline model is Li 2018's joint model for the five core factors, multiplied
+by the sourced marginal effects of every other applicable input, then passed
+through configurable diminishing-returns rails outside the realistic envelope:
 
 - **All-cause / life expectancy:** Li 2018 two-axis table (smoking status ×
   0–4 non-smoking factors), applied to UN WPP 2024 `ex(age)` curves for the
-  selected country/sex. No clamp. BMI, activity, diet, and alcohol are graded
+  selected country/sex. BMI, activity, diet, and alcohol are graded
   continuously between Li's published band anchors (low-risk thresholds
-  unchanged); smoking stays discrete.
+  unchanged); smoking stays discrete. Non-core extras multiply their own
+  relative hazard on top; expected age is derived from the combined all-cause
+  hazard and bounds.
 - **Cancer / CVD:** Li 2018 Table 2 joint count-specific HRs (0–5 low-risk
-  factors). No clamp. The count model stays discrete.
+  factors), multiplied by matching non-core extras. The count model stays
+  discrete.
+- **Diminishing returns:** in log space, identity inside the realistic
+  envelope (all-cause `0.688×–4.42×`, cancer `0.51×–1.47×`, CVD
+  `0.33×–1.85×`); beyond the edges the configured tail function compresses the
+  excess. Function choice (`none`/`smooth`/`logistic`/`bracket`) and an
+  optional domain-grouping mode are preferences selectable on `sources.html`
+  (only those preferences are stored in `localStorage` — no health inputs).
+  Parameters live in `js/factors.js` (`combiner`).
 - **Measured inputs:** when enabled, VO₂ max maps to activity-equivalent
   minutes (Kodama 2009 × Arem 2015, anchored at 33 = 60 min/week) and body fat
   maps to a BMI-equivalent (Deurenberg 1991). They supersede cardio and
-  height/weight respectively — never stack.
+  height/weight respectively — never stack; they are part of the core, not
+  re-multiplied as extras.
 - **Per-input chips:** the old marginal `engine.evaluate` contributions,
   labelled "isolated association — not additive." They show the current study
   association (not a delta from the default) and are for attribution, not for
   producing the total.
 - **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
   age), cancer, CVD with one quantitative “What affects this” dropdown each on
-  the right; small cognition/happiness cards; findings. No percentile card, no
-  band lines, no notes on the calculator page. All method/limitations live on
-  `sources.html`.
+  the right (now including active non-core extras); small cognition/happiness
+  cards; findings. No percentile card, no band lines, no notes on the
+  calculator page. All method/limitations live on `sources.html`.
 
 See `MODEL.md` for the full history, the rejected approaches, and the
 implementation plan.
@@ -77,6 +90,8 @@ js/engine.js        marginal math: values -> isolated effects, contributions,
                     findings, mind bands. No DOM. Also runs in node.
 js/score.js         joint score/percentile/two-axis LE math, continuous anchors,
                     measured-input conversions. No DOM.
+js/combiner.js      non-core marginal aggregation (multiply or domain-mean),
+                    diminishing-returns rails, model preference storage. No DOM.
 js/life.js          Gompertz relative shape + real ex(age) helpers. No DOM.
 js/life-tables.js   UN WPP 2024 age-specific ex tables (data).
 js/baselines.js     selectable populations + WPP attachment (data).
@@ -86,6 +101,7 @@ js/sources.js       renders the reference list on sources.html
 tests/engine.test.js  marginal/data-integrity tests
 tests/score.test.js   score/baseline/life tests
 tests/joint.test.js   joint cause-specific/LE tests
+tests/combiner.test.js combiner rails/domain/settings tests
 ```
 
 Cloudflare Pages deployment planned, not confirmed. Site is fully static; serve
@@ -111,19 +127,21 @@ monotonicity, and profile ranges).
 
 ## Model rules (read before changing the math)
 
-1. **Never multiply the marginals into the headline total.** The old product
-   overclaims, double counts, and then saturates against the clamp. The total
-   must come from a published joint model.
-2. **No clamp in the headline.** The joint tables are already calibrated. The
-   old `[0.45, 4.0]` clamp may remain only inside the legacy marginal engine
-   and any explicitly labelled naive-stack toy.
+1. **Li 2018's joint model is the core; non-core extras multiply on top.**
+   Never multiply everything naively as the old clamp total did. Core factors
+   (BMI, smoking, activity, diet, alcohol, measured supersession inputs) come
+   only from Li; other inputs with sourced effects multiply their current/reference
+   HR ratio per matching output, with diminishing-returns rails outside the
+   realistic envelope. No hard clamp.
+2. **No hard clamp in the headline.** The `[0.45, 4.0]` clamp may remain only
+   inside the legacy marginal engine and any explicitly labelled naive-stack
+   toy. Diminishing returns are configurable rails in `factors.js`.
 3. **Smoking is a separate axis for all-cause/LE.** Do not let the other four
    factors cancel smoking.
-4. **Extras stay out of the joint total.** Sleep, stress, social, purpose,
-   sauna, coffee, supplements, pollution, sun, strength, steps, sitting, VO2
-   max, body fat, grip, and RHR can be shown as isolated chips, but they do not
-   enter the headline. This prevents sauna/purpose from cancelling obesity or
-   smoking.
+4. **Only sourced effects move an output.** Extras with a mortality/cancer/CVD
+   effect multiply that output (or average within a domain when domain mode is
+   on); mind-only or other non-applicable inputs never touch mortality totals.
+   Core inputs are excluded from the extras product so nothing is counted twice.
 5. **Every total says what `1.0×` means.** The current default is the model's
    starting profile; it is healthier than the population average. Do not call
    it "average" without fixing the profile.
@@ -193,9 +211,9 @@ monotonicity, and profile ranges).
 - Serve: `python3 -m http.server 8000` (or any static server) →
   http://localhost:8000. Opening `index.html` directly also works (no modules,
   no fetch).
-- Test: `node tests/engine.test.js`, `node tests/score.test.js`, and
-  `node tests/joint.test.js` — run all three after any change to the model or
-  data files.
+- Test: `node tests/engine.test.js`, `node tests/score.test.js`,
+  `node tests/joint.test.js`, and `node tests/combiner.test.js` — run all four
+  after any change to the model or data files.
 - Quick syntax check: `node --check js/app.js` etc.
 
 ## Related

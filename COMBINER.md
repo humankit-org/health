@@ -1,7 +1,7 @@
 # Combiner — Li core + marginal extras, diminishing returns, optional domains
 
 Branch: `joint-combiner` (off `main`).
-Status: **Tasks 1–2 done; Task 3 next** — see checkboxes below.
+Status: **Tasks 1–3 done** — see checkboxes and results below.
 
 This file is the handoff checklist. Each task is finished, tested, and committed
 before the next one starts. If someone else takes over, start at the first
@@ -249,26 +249,51 @@ Suggested domains (add to `combiner.domains`):
 - other: sauna (plus diet-only creatine/ironDeficiency if listed)
 
 Steps:
-- [ ] Add `combiner.domains` and `mode` handling to `js/combiner.js`.
-- [ ] Implement domain-mean branch in `extraModifiers`; return `byDomain` for
+- [x] Add `combiner.domains` and `mode` handling to `js/combiner.js`.
+- [x] Implement domain-mean branch in `extraModifiers`; return `byDomain` for
       tests/debug.
-- [ ] Joint automatically consumes it via `extraModifiers`.
-- [ ] Add the "Group overlapping inputs by domain" checkbox to the sources
+- [x] Joint automatically consumes it via `extraModifiers`.
+- [x] Add the "Group overlapping inputs by domain" checkbox to the sources
       section, wired through `loadSettings/saveSettings` (`mode: 'domains'` vs
       `'multiply'`).
-- [ ] Add explanation to the sources text (what it does, why, that all sliders
+- [x] Add explanation to the sources text (what it does, why, that all sliders
       still move).
-- [ ] Tests:
+- [x] Tests:
   - with two activity extras worsened, multiply mode compounds, domains mode
     equals their geometric mean (strictly less extreme);
   - every extra still moves the domain result;
   - core inputs excluded in both modes;
   - toggle setting round-trips and defaults to multiply;
   - default profiles' numbers update in docs.
-- [ ] Run suites; screenshots; commit.
-- [ ] Mark Task 3 boxes done; update README/AGENTS/PLAN/AUDIT status and
+- [x] Run suites; screenshots; commit.
+- [x] Mark Task 3 boxes done; update README/AGENTS/PLAN/AUDIT status and
       `meta.version` (suggest 1.1.0); update `MODEL.md`/`IMPLEMENTATION.md` notes
       if needed.
+
+### Task 3 results / decisions
+
+- `combiner.domains` in `factors.js`: activity (`strength`, `occupationalPA`,
+  `steps`, `sitting`, `grip`, `rhr`), diet (`coffee`, `magnesium`, `omega3`,
+  `vitaminD`), tobacco (`snus`, `cannabis`), sleep (`sleep`,
+  `sleepRegularity`), mind (`purpose`, `stress`, `social`, `screenTime`,
+  `meditation`, `cognitiveTraining`), environment (`pm25`, `sunExposure`),
+  other (`sauna`, `creatine`, `ironDeficiency`).
+- Domain mode averages log-effects with denominator = configured members that
+  have a sourced effect for that output (defaults and gated-off inputs count as
+  neutral 1). Domain log-SE = `sqrt(sum(se²))/n`; unlisted active extras fall
+  back to a single-input domain. Core inputs remain excluded in both modes.
+- Added `tests/combiner.test.js` §6 covering domain defaults, geometric-mean
+  math, SE formula, core exclusion, gating, and every non-core effectful input
+  moving its matching output in domains mode. All four suites pass except the
+  6 pre-existing stale `engine.test.js` assertions.
+- Default-profile values under smooth rails (`multiply` → `domains`):
+  start `1.000× / 85.34 y` both; healthy `0.498× → 0.582×` all-cause,
+  expected age `92.23 → 90.67`; runner `0.488× → 0.541×`, `92.42 → 91.40`;
+  desk `1.623× → 1.190×`, `80.62 → 83.64`; worst-with-extras
+  `6.245× → 5.709×`, `68.01 → 68.81`.
+- UI: sources toggle persists `mode` alongside `upper`/`lower` under
+  `health.combiner`; verified round-trip, calculator response, and no mobile
+  horizontal overflow at 390px.
 
 ## Verification commands
 
