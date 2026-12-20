@@ -1,7 +1,7 @@
 # Combiner — Li core + marginal extras, diminishing returns, optional domains
 
 Branch: `joint-combiner` (off `main`).
-Status: **Tasks 1–4 done** — see checkboxes and results below.
+Status: **Tasks 1–5 done** — see checkboxes and results below.
 
 This file is the handoff checklist. Each task is finished, tested, and committed
 before the next one starts. If someone else takes over, start at the first
@@ -391,22 +391,48 @@ and shows a small graph generated from the configured function in
 `js/factors.js` (`tail(d)` vs raw distance beyond the rail edge).
 
 Steps:
-- [ ] Add custom dropdown markup for upper/lower controls (button + listbox +
+- [x] Add custom dropdown markup for upper/lower controls (button + listbox +
       popup containing option list and infobox), keeping hidden inputs with the
       existing IDs for preference sync.
-- [ ] Implement accessible dropdown behavior in `js/sources.js`: click/Enter/
+- [x] Implement accessible dropdown behavior in `js/sources.js`: click/Enter/
       Space/Arrow keys open/select; hover/focus updates infobox; Escape/Tab/
       outside click closes; only one open at a time; selection still saves to
       `localStorage` and updates the peek preview/params.
-- [ ] Build per-function infobox content: formula (or clear explanation for
+- [x] Build per-function infobox content: formula (or clear explanation for
       none/bracket), current parameter values, short description, and inline
       SVG graph computed from `combiner.tail` + configured parameters.
-- [ ] Add CSS for the popup, options, hover/selected states, infobox, formula,
+- [x] Add CSS for the popup, options, hover/selected states, infobox, formula,
       graph and responsive stacking; no horizontal overflow at 390px.
-- [ ] Browser-verify hover/focus info updates, keyboard selection, persistence,
+- [x] Browser-verify hover/focus info updates, keyboard selection, persistence,
       peek preview sync, and screenshots at desktop/mobile. Run all suites.
-- [ ] Update checklist/results and commit.
+- [x] Update checklist/results and commit.
 
 ### Task 5 results / decisions
 
-(pending)
+- Replaced the native `<select>` elements on `sources.html` with custom
+  button + `role="listbox"` popups (hidden inputs `combiner-upper` /
+  `combiner-lower` keep the existing IDs for preference sync). Each option is
+  `role="option"` with `aria-selected`; the button exposes `aria-haspopup`,
+  `aria-expanded`, and `aria-controls`.
+- Hovering or focusing an option shows an infobox tied to that function:
+  formula (`tail(d) = d`; `L · (1 − e^−d/L)`; `L · (2/(1 + e^−d/k) − 1)`;
+  `Σ keepᵢ · overlapᵢ(d)`), current configured parameters, plain-language
+  description, and an inline SVG graph plotted from `combiner.tail(model, …)`
+  (counted tail vs raw log-distance, dashed no-compression diagonal, asymptote
+  line for smooth/logistic, bracket boundaries for piecewise).
+- Keyboard: native button click semantics open with Enter/Space, arrow keys
+  open the menu and rove through options, Home/End jump, Enter/Space selects,
+  Escape closes and returns focus, Tab/outside click/focus leaving closes; only
+  one menu is open at a time. Selection saves to `health.combiner` and refreshes
+  the params summary and Peek outputs preview. Bracket percentages now render
+  with one decimal (12.5% rather than rounded 13%).
+- Verified with headless Chromium: 26/26 checks passed — real mouse hover over
+  all four options updates formula/params/graph (distinct curves; asymptote or
+  bracket markers as appropriate) without changing selection; keyboard
+  navigation/selection; persistence across reload; calculator preserves inputs
+  and reflects the selected functions; Peek preview changes for the upper rail
+  and for the lower rail on a healthy profile; no horizontal overflow with the
+  popup open at 1440px, 390px, and 320px. Screenshots captured for desktop and
+  mobile.
+- Suites: `state`, `score`, `joint`, `combiner` pass; `engine.test.js` retains
+  only the 6 pre-existing stale finding failures.

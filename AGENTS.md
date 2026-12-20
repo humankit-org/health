@@ -77,8 +77,9 @@ through configurable diminishing-returns rails outside the realistic envelope:
   the right (now including active non-core extras); small cognition/happiness
   cards; findings. No percentile card, no band lines, no notes on the
   calculator page. All method/limitations live on `sources.html`. The combiner
-  controls sit in a rounded box with a "Peek outputs" arrow that reveals the
-  current profile's outputs beside them on `sources.html`.
+  controls sit in a rounded box on `sources.html`; their custom dropdowns show
+  a formula + small graph infobox when an option is hovered or focused, and a
+  "Peek outputs" arrow reveals the current profile's outputs beside them.
 
 See `MODEL.md` for the full history, the rejected approaches, and the
 implementation plan.

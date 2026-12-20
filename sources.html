@@ -41,15 +41,41 @@
     <div class="combiner-workbench">
       <div class="combiner-box">
         <div class="combiner-controls">
-          <div class="combiner-control">
-            <label for="combiner-upper">Upper diminishing-returns function</label>
+          <div class="combiner-control" data-combiner-side="upper">
+            <label id="combiner-upper-label" for="combiner-upper-button">Upper diminishing-returns function</label>
             <span class="combiner-hint">Harm side, above the upper edge.</span>
-            <select id="combiner-upper"></select>
+            <div class="combiner-select">
+              <input type="hidden" id="combiner-upper" value="">
+              <button type="button" class="combiner-select-button" id="combiner-upper-button"
+                      aria-haspopup="listbox" aria-expanded="false" aria-controls="combiner-upper-list"
+                      aria-labelledby="combiner-upper-label combiner-upper-value">
+                <span class="combiner-select-value" id="combiner-upper-value"></span>
+                <span class="combiner-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="combiner-popup" id="combiner-upper-popup" hidden>
+                <ul class="combiner-options" id="combiner-upper-list" role="listbox"
+                    aria-labelledby="combiner-upper-label"></ul>
+                <div class="combiner-infobox" id="combiner-upper-info" hidden></div>
+              </div>
+            </div>
           </div>
-          <div class="combiner-control">
-            <label for="combiner-lower">Lower diminishing-returns function</label>
+          <div class="combiner-control" data-combiner-side="lower">
+            <label id="combiner-lower-label" for="combiner-lower-button">Lower diminishing-returns function</label>
             <span class="combiner-hint">Benefit side, below the lower edge.</span>
-            <select id="combiner-lower"></select>
+            <div class="combiner-select">
+              <input type="hidden" id="combiner-lower" value="">
+              <button type="button" class="combiner-select-button" id="combiner-lower-button"
+                      aria-haspopup="listbox" aria-expanded="false" aria-controls="combiner-lower-list"
+                      aria-labelledby="combiner-lower-label combiner-lower-value">
+                <span class="combiner-select-value" id="combiner-lower-value"></span>
+                <span class="combiner-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="combiner-popup" id="combiner-lower-popup" hidden>
+                <ul class="combiner-options" id="combiner-lower-list" role="listbox"
+                    aria-labelledby="combiner-lower-label"></ul>
+                <div class="combiner-infobox" id="combiner-lower-info" hidden></div>
+              </div>
+            </div>
           </div>
         </div>
         <label class="combiner-toggle" for="combiner-domains">
