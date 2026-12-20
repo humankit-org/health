@@ -332,14 +332,14 @@ controls in a small rounded box with a "Peek outputs" arrow to the right that
 reveals the current outputs beside the controls on `sources.html`.
 
 Steps:
-- [ ] Add session-scoped calculator state persistence (`js/state.js`, dual
+- [x] Add session-scoped calculator state persistence (`js/state.js`, dual
       export; `sessionStorage` key `health.state`). Store only values for known
       model inputs plus `baselineId`; clamp/validate on load; fall back to
       defaults when storage is unavailable or malformed. Never send/log it.
-- [ ] Load saved state in `js/app.js` before rendering, render controls from
+- [x] Load saved state in `js/app.js` before rendering, render controls from
       `state`, and save on every input/baseline change and reset. Keep model
       preferences in `localStorage` as before.
-- [ ] Update privacy wording on `sources.html` and docs: health inputs stay in
+- [x] Update privacy wording on `sources.html` and docs: health inputs stay in
       this browser tab's session storage only, never sent or logged; they clear
       when the tab closes.
 - [ ] Place the diminishing-returns dropdowns + domain toggle in a rounded
@@ -349,7 +349,7 @@ Steps:
       the saved calculator state and the active combiner settings.
 - [ ] Wire the preview in `js/sources.js` (update live on control changes,
       `pageshow`, and storage changes; toggle `hidden`/`aria-expanded`).
-- [ ] Add `tests/state.test.js` for sanitize/round-trip/malformed/broken
+- [x] Add `tests/state.test.js` for sanitize/round-trip/malformed/broken
       storage and default fallback. Run all suites.
 - [ ] Browser-verify: change sliders → sources → change model settings →
       back to calculator preserves values and updates outputs; preview opens to

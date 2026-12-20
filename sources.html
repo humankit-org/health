@@ -26,8 +26,8 @@
       This is a tool that gives stats based on published scientific research, describing averages across thousands of people, and cannot predict your future. Please read the <a href="sources.html">about page</a>. Talk to a doctor as your source of truth, <strong>not</strong> a website.
     </div> -->
 
-    <h3>Your health inputs are never stored</h3>
-    <p>This is a static site. Slider values stay in memory on the calculator page and are never sent, logged, or saved. The only setting saved in your browser is the model-function choice below (upper/lower tail function and the domain-grouping toggle), stored as a model preference — it contains no health inputs and never leaves your device.</p>
+    <h3>Your health inputs stay in this browser tab</h3>
+    <p>This is a static site: nothing is sent or logged. Slider values are kept in this tab's <code>sessionStorage</code> (key <code>health.state</code>) only so moving between the calculator and this page preserves them; they clear when the tab closes and never leave your device. The model-function choices below (upper/lower tail function and the domain-grouping toggle) are saved separately in <code>localStorage</code> as a model preference — they contain no health inputs.</p>
 
     <h2>How the totals combine</h2>
     <p>The headline starts from Li 2018's joint model for the five core factors: BMI, smoking, activity, diet quality, and alcohol. Those inputs feed the joint model and are not counted again. Every other slider with a sourced effect for an output (sleep, stress, social, steps, sitting, coffee, supplements, pollution, sun, and so on) multiplies its own relative hazard onto that output. Sliders with no sourced mortality, cancer, or CVD effect do not move those totals. Expected age is derived from the combined all-cause hazard and its bounds.</p>

@@ -2,11 +2,12 @@
  * app.js — DOM rendering and wiring. All computation lives in engine.js;
  * all numbers live in factors.js. This file only draws them.
  *
- * Privacy: health input state is held in a plain in-memory object and is never
- * persisted, logged, or transmitted. The only value saved in this browser is
- * the model-function preference (upper/lower tail function, grouping mode)
- * under localStorage key "health.combiner"; it contains no health inputs.
- * There is no analytics in this project.
+ * Privacy: health input state is kept in memory and in this tab's
+ * sessionStorage (key "health.state") so navigating to About/Sources and back
+ * preserves it; it is never sent, logged, or transmitted and clears when the
+ * tab closes. The model-function preference (upper/lower tail function,
+ * grouping mode) is kept in localStorage under "health.combiner"; it contains
+ * no health inputs. There is no analytics in this project.
  */
 
 (function () {
@@ -18,11 +19,24 @@
   const score = globalThis.HEALTH_SCORE;
   const combiner = globalThis.HEALTH_COMBINER;
   const baselines = globalThis.HEALTH_BASELINES;
+  const calcState = globalThis.HEALTH_STATE;
+  const baselineIds = baselines ? baselines.populations.map((p) => p.id) : ['us'];
   const state = engine.defaults(model);
   state.baselineId = 'us';
+  if (calcState) {
+    Object.assign(state, calcState.loadState(model, null, {
+      baselineIds,
+      defaultBaseline: 'us',
+    }));
+  }
   const refs = engine.sourceIndex(model); // shared citation numbering (sources.html uses the same)
   let lastHeadline = null;
   let combinerSettings = combiner ? combiner.loadSettings(model) : null;
+
+  function persistState() {
+    if (!calcState) return;
+    calcState.saveState(model, state, null, { baselineIds, defaultBaseline: 'us' });
+  }
 
   function jointOptions() {
     return { baseline: currentBaseline(), combiner: combinerSettings || undefined };
@@ -97,13 +111,13 @@
           <output class="input-value" id="val-${input.id}"></output>
         </div>
         <input type="range" id="in-${input.id}" data-id="${input.id}"
-               min="${input.min}" max="${input.max}" step="${input.step}" value="${input.default}"
+               min="${input.min}" max="${input.max}" step="${input.step}" value="${state[input.id]}"
                aria-describedby="hint-${input.id}">`;
     } else if (input.kind === 'segmented') {
       const opts = input.options.map((o) => `
         <label class="seg-option">
           <input type="radio" name="in-${input.id}" data-id="${input.id}" value="${o.value}"
-                 ${o.value === input.default ? 'checked' : ''}>
+                 ${o.value === state[input.id] ? 'checked' : ''}>
           <span>${o.label}</span>
         </label>`).join('');
       control = `
@@ -114,7 +128,7 @@
         <div class="input-head toggle-head">
           <label for="in-${input.id}">${input.label}</label>
           <label class="switch">
-            <input type="checkbox" id="in-${input.id}" data-id="${input.id}" ${input.default ? 'checked' : ''}>
+            <input type="checkbox" id="in-${input.id}" data-id="${input.id}" ${state[input.id] ? 'checked' : ''}>
             <span class="switch-track" aria-hidden="true"></span>
           </label>
         </div>`;
@@ -283,6 +297,7 @@
     updateContrib('happiness', marginal.contributions.happiness, 'points');
     updateFindings(marginal.findings);
     updateGates();
+    persistState();
   }
 
   // Dim advanced inputs whose enabling toggle is off; hide conditional inputs
