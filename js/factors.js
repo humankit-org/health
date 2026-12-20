@@ -93,6 +93,52 @@ const HEALTH_MODEL = {
       "bmi",
     ],
     mode: "multiply",
+    modes: ["multiply"],
+    // Default model-function choices (also the fallback if localStorage is
+    // unavailable or contains an unknown function name).
+    defaults: {
+      upper: "smooth",
+      lower: "smooth",
+      mode: "multiply",
+    },
+    /*
+     * Diminishing-returns rails. Inside each [lowHr, highHr] interval the
+     * combined hazard ratio is left untouched. Outside it, the distance in log
+     * space is passed through the selected upper/lower tail function.
+     *
+     * Edges are the realistic envelope of the Li-core model relative to the
+     * starting profile (all-cause 0.688×–4.42×; cause-specific current
+     * envelopes). They are a presentation/combination policy, not published
+     * coefficients. Edit the edges or function parameters here.
+     */
+    rails: {
+      allCause: { lowHr: 0.688, highHr: 4.42 },
+      cancer: { lowHr: 0.51, highHr: 1.47 },
+      cvd: { lowHr: 0.33, highHr: 1.85 },
+    },
+    /*
+     * Tail functions. For a log-distance d beyond a rail edge:
+     *   none     tail(d) = d (identity: no compression)
+     *   smooth   L * (1 - exp(-d/L)), L = tailLog; slope 1 at edge, asymptote L
+     *   logistic L * (2/(1 + exp(-d/k)) - 1), k = tailLog/2; slope 1 at edge,
+     *            asymptote L
+     *   bracket  integrate stepwise marginal keep rates: each bracket keeps
+     *            `keep` of the log-distance for its `width` (`Infinity` for the
+     *            last bracket). This is a piecewise-linear concave tail.
+     * Upper rail adds tail(d) above highHr; lower rail subtracts it below lowHr.
+     */
+    functions: {
+      none: {},
+      smooth: { tailLog: 0.35 },
+      logistic: { tailLog: 0.35 },
+      bracket: {
+        brackets: [
+          { width: 0.35, keep: 0.5 },
+          { width: 0.35, keep: 0.25 },
+          { width: Infinity, keep: 0.125 },
+        ],
+      },
+    },
   },
 
   baseline: {

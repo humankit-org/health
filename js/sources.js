@@ -57,6 +57,95 @@
       .join('');
   }
 
+  const combiner = globalThis.HEALTH_COMBINER;
+
   const versionEl = document.getElementById('model-version');
   if (versionEl) versionEl.textContent = model.meta.version;
+
+  // ------------------------------------------- combiner / diminishing-returns
+
+  const upperSelect = document.getElementById('combiner-upper');
+  const lowerSelect = document.getElementById('combiner-lower');
+  const paramsHost = document.getElementById('combiner-params');
+
+  if (combiner && (upperSelect || lowerSelect)) {
+    const cfg = model.combiner || {};
+    const functions = cfg.functions || {};
+    const LABELS = {
+      none: 'None — no compression',
+      smooth: 'Smooth exponential tail',
+      logistic: 'Logistic tail',
+      bracket: 'Piecewise brackets',
+    };
+    const optionsHtml = Object.keys(functions).map((name) =>
+      `<option value="${name}">${LABELS[name] || name}</option>`
+    ).join('');
+    if (upperSelect) upperSelect.innerHTML = optionsHtml;
+    if (lowerSelect) lowerSelect.innerHTML = optionsHtml;
+
+    function fmt(x) {
+      if (x === Infinity) return '∞';
+      return Number.isInteger(x) ? String(x) : String(Number(x.toFixed(4)));
+    }
+
+    function describe(name) {
+      const p = functions[name] || {};
+      if (name === 'none') return 'raw product beyond the edge (identity)';
+      if (name === 'smooth') return `L = ${fmt(p.tailLog)} log units; asymptote ${fmt(Math.exp(p.tailLog))}× of the edge gap`;
+      if (name === 'logistic') {
+        const k = p.k !== undefined ? p.k : p.tailLog / 2;
+        return `L = ${fmt(p.tailLog)} log units, k = ${fmt(k)}; slope 1 at the edge`;
+      }
+      if (name === 'bracket') {
+        const parts = (p.brackets || []).map((b) =>
+          `${b.width === Infinity ? 'beyond' : fmt(b.width) + ' log'} at ${Math.round(b.keep * 100)}%`
+        );
+        return `keeps ${parts.join(' · ')}`;
+      }
+      return '';
+    }
+
+    function renderParams(settings) {
+      if (!paramsHost) return;
+      const rails = cfg.rails || {};
+      const railText = Object.entries(rails).map(([key, r]) =>
+        `${key === 'allCause' ? 'all-cause' : key} ${fmt(r.lowHr)}×–${fmt(r.highHr)}×`
+      ).join(' · ');
+      paramsHost.innerHTML = `
+        <p><strong>Current settings (from <code>js/factors.js</code>):</strong>
+        rails ${railText}. Upper: <strong>${settings.upper}</strong> — ${describe(settings.upper)}.
+        Lower: <strong>${settings.lower}</strong> — ${describe(settings.lower)}.</p>`;
+    }
+
+    function syncControls(settings) {
+      if (upperSelect) upperSelect.value = settings.upper;
+      if (lowerSelect) lowerSelect.value = settings.lower;
+    }
+
+    let current = combiner.loadSettings(model);
+    syncControls(current);
+    renderParams(current);
+
+    const onSelect = () => {
+      current = combiner.saveSettings(model, {
+        ...current,
+        upper: upperSelect ? upperSelect.value : current.upper,
+        lower: lowerSelect ? lowerSelect.value : current.lower,
+      });
+      syncControls(current);
+      renderParams(current);
+    };
+    if (upperSelect) upperSelect.addEventListener('change', onSelect);
+    if (lowerSelect) lowerSelect.addEventListener('change', onSelect);
+
+    const reload = () => {
+      current = combiner.loadSettings(model);
+      syncControls(current);
+      renderParams(current);
+    };
+    window.addEventListener('storage', (e) => {
+      if (!e.key || e.key === combiner.STORAGE_KEY) reload();
+    });
+    window.addEventListener('pageshow', reload);
+  }
 })();

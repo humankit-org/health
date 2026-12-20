@@ -1,7 +1,7 @@
 # Combiner — Li core + marginal extras, diminishing returns, optional domains
 
 Branch: `joint-combiner` (off `main`).
-Status: **Task 1 done; Task 2 next** — see checkboxes below.
+Status: **Tasks 1–2 done; Task 3 next** — see checkboxes below.
 
 This file is the handoff checklist. Each task is finished, tested, and committed
 before the next one starts. If someone else takes over, start at the first
@@ -173,15 +173,15 @@ Tail math (d = distance in log units beyond the edge):
 - Upper: `y = edge + tail(d)`; lower: `y = edge - tail(d)`.
 
 Steps:
-- [ ] Extend `factors.js` combiner config with rails/functions/defaults.
-- [ ] Extend `js/combiner.js` with `settings`, `applyRail`, and
+- [x] Extend `factors.js` combiner config with rails/functions/defaults.
+- [x] Extend `js/combiner.js` with `settings`, `applyRail`, and
       `loadSettings`/`saveSettings`/`sanitize` (localStorage key
       `health.combiner`; Node/tests fall back to defaults). Only store
       `{upper, lower, mode}`; validate against configured function names and
       modes.
-- [ ] Apply rails in `joint.js` to all-cause, cancer, CVD central and bounds
+- [x] Apply rails in `joint.js` to all-cause, cancer, CVD central and bounds
       before computing LE; keep `clamped: false`.
-- [ ] Add the visible "How the totals combine" section on `sources.html`:
+- [x] Add the visible "How the totals combine" section on `sources.html`:
   - explain core + extras multiplication;
   - explain the overcounting clusters and that diminishing returns only kick
     in outside the realistic envelope;
@@ -190,23 +190,40 @@ Steps:
     none/smooth/logistic/bracket;
   - note that the choice is saved in this browser only and is not health data;
   - show current parameter values read-only (from `factors.js`).
-- [ ] Wire `sources.js` selects to `combiner.loadSettings/saveSettings`.
-- [ ] Wire `app.js` to pass `combiner: combiner.loadSettings(model)` into every
-      `joint.evaluate` / `joint.counterfactual` call; re-read on storage events
-      if easy.
-- [ ] Tests (joint/score or a new `tests/combiner.test.js`):
+- [x] Wire `sources.js` selects to `combiner.loadSettings/saveSettings`.
+- [x] Wire `app.js` to pass `combiner: combiner.loadSettings(model)` into every
+      `joint.evaluate` / `joint.counterfactual` call; re-read on storage/pageshow
+      events.
+- [x] Tests in new `tests/combiner.test.js`:
   - identity inside `[lowHr, highHr]` for every function;
   - upper/lower rail monotone, continuous at edge for smooth/logistic;
   - smooth/logistic approach their asymptote; bracket matches hand-computed
-    piecewise linear values; `none` is identity;
+    piecewise linear values; `none` is identity (uncompressed) everywhere;
   - changing selected function changes the result beyond the edge and not
     inside it;
   - LE uses railed HR (including bounds ordering);
   - settings validation rejects invalid names and round-trips via
-    `sanitize`/`settings`.
-- [ ] Run suites; screenshots of sources section and calculator extremes;
-  commit.
-- [ ] Mark Task 2 boxes done; update checklist with new extreme numbers.
+    `sanitize`/settings; storage exceptions fall back safely.
+- [x] Run suites; screenshots of sources section; commit.
+- [x] Mark Task 2 boxes done; update checklist with new extreme numbers.
+
+### Task 2 results / decisions
+
+- `none` means **no diminishing returns** (identity/unbounded) rather than a
+  hard clamp; the three compressive tails are `smooth`, `logistic`, and
+  `bracket`, all identity inside `[lowHr, highHr]`.
+- Rails are applied in log space to the normalized combined HR and both CI
+  bounds (nondecreasing tails preserve ordering); expected age is computed
+  from the railed all-cause HR and bounds, scaled back to the absolute Li scale.
+- Default smooth tail (`tailLog 0.35`) gives all-cause asymptotes
+  `0.688·e^-0.35 = 0.485×` and `4.42·e^0.35 = 6.27×`.
+- Resulting default extreme values (smooth rails): healthy 0.498× all-cause /
+  0.380× cancer / 0.238× CVD, expected age 92.2; runner 0.488× / 0.370× /
+  0.235×, age 92.4; worst (core + all extras at extremes) 6.245× all-cause /
+  1.927× cancer / 2.610× CVD, age 68.0. With `none`: healthy 0.279×, worst
+  20.49×. Interior profiles are unchanged from Task 1 (e.g. starting 1.000× /
+  85.34; desk 1.623× / 80.62; sleep 5 h 1.120× / 84.23).
+- Added `tests/combiner.test.js`; now four suites (`node tests/combiner.test.js`).
 
 ## Task 3 — Option B: domain grouping toggle
 

@@ -500,6 +500,48 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
 .page-section p, .page-section li { font-size: 0.92rem; color: var(--ink); }
 .page-section ul { padding-left: 1.2rem; }
 
+/* about-page combiner controls */
+.combiner-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin: 1rem 0 0.6rem;
+}
+.combiner-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 240px;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.combiner-control label { font-weight: 600; font-size: 0.92rem; }
+.combiner-hint, .combiner-note {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  margin: 0;
+}
+.combiner-control select {
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  max-width: 100%;
+}
+.combiner-params {
+  margin-top: 0.7rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+.combiner-params p { margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+
 #ref-list { font-size: 0.85rem; color: var(--ink-soft); }
 #ref-list li { margin-bottom: 0.45rem; padding: 0.15rem 0.4rem; scroll-margin-top: 1.5rem; }
 #ref-list li:target {

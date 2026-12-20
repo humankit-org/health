@@ -2,8 +2,11 @@
  * app.js — DOM rendering and wiring. All computation lives in engine.js;
  * all numbers live in factors.js. This file only draws them.
  *
- * Privacy: state is held in a plain in-memory object. Nothing is persisted,
- * logged, or transmitted. There is no analytics in this project.
+ * Privacy: health input state is held in a plain in-memory object and is never
+ * persisted, logged, or transmitted. The only value saved in this browser is
+ * the model-function preference (upper/lower tail function, grouping mode)
+ * under localStorage key "health.combiner"; it contains no health inputs.
+ * There is no analytics in this project.
  */
 
 (function () {
@@ -13,11 +16,17 @@
   const engine = globalThis.HEALTH_ENGINE;
   const joint = globalThis.HEALTH_JOINT;
   const score = globalThis.HEALTH_SCORE;
+  const combiner = globalThis.HEALTH_COMBINER;
   const baselines = globalThis.HEALTH_BASELINES;
   const state = engine.defaults(model);
   state.baselineId = 'us';
   const refs = engine.sourceIndex(model); // shared citation numbering (sources.html uses the same)
   let lastHeadline = null;
+  let combinerSettings = combiner ? combiner.loadSettings(model) : null;
+
+  function jointOptions() {
+    return { baseline: currentBaseline(), combiner: combinerSettings || undefined };
+  }
 
   function currentBaseline() {
     if (!baselines) return { le: model.baseline.lifeExpectancy };
@@ -258,7 +267,7 @@
 
   function update() {
     const marginal = engine.evaluate(model, state);
-    const headline = joint.evaluate(model, state, { baseline: currentBaseline() });
+    const headline = joint.evaluate(model, state, jointOptions());
     lastHeadline = headline;
 
     updateInputReadouts(marginal);
@@ -376,7 +385,7 @@
     const bmi = engine.computeBmi(state);
     const candidates = [];
     const add = (label, changes, source) => {
-      const cf = joint.counterfactual(model, state, changes, { baseline: currentBaseline() });
+      const cf = joint.counterfactual(model, state, changes, jointOptions());
       candidates.push({ label, source: source || ['li2018'], ...cf });
     };
 
@@ -583,11 +592,30 @@
     }
   }
 
+  function wireCombinerPreference() {
+    if (!combiner) return;
+    const reload = () => {
+      const next = combiner.loadSettings(model);
+      if (!combinerSettings ||
+          next.upper !== combinerSettings.upper ||
+          next.lower !== combinerSettings.lower ||
+          next.mode !== combinerSettings.mode) {
+        combinerSettings = next;
+        update();
+      }
+    };
+    window.addEventListener('storage', (e) => {
+      if (!e.key || e.key === combiner.STORAGE_KEY) reload();
+    });
+    window.addEventListener('pageshow', reload);
+  }
+
   // ------------------------------------------------------------- init
 
   renderInputs();
   renderOutputs();
   wireEvents();
+  wireCombinerPreference();
   update();
   announceResult();
 

@@ -81,13 +81,16 @@
     };
   }
 
-  // Combine one cause-specific Li HR with the matching non-core extras.
-  // `extra` is a combiner.extraModifiers result (normalised to the starting
-  // profile).
-  function combineCause(cause, extra, output) {
+  // Combine one cause-specific Li HR with the matching non-core extras, then
+  // apply that output's diminishing-returns rail. `extra` is a
+  // combiner.extraModifiers result (normalised to the starting profile).
+  function combineCause(model, cause, extra, output, settings) {
     const ex = extra[output];
     const ratioLow = ex.hr * Math.exp(-1.96 * ex.logSe);
     const ratioHigh = ex.hr * Math.exp(1.96 * ex.logSe);
+    const unrailedHr = cause.hr * ex.hr;
+    const unrailedHrLow = cause.hrLow * ratioLow;
+    const unrailedHrHigh = cause.hrHigh * ratioHigh;
     return {
       ...cause,
       liHr: cause.hr,
@@ -96,9 +99,12 @@
       extrasHr: ex.hr,
       extrasHrLow: ratioLow,
       extrasHrHigh: ratioHigh,
-      hr: cause.hr * ex.hr,
-      hrLow: cause.hrLow * ratioLow,
-      hrHigh: cause.hrHigh * ratioHigh,
+      unrailedHr,
+      unrailedHrLow,
+      unrailedHrHigh,
+      hr: combiner.applyRail(model, output, unrailedHr, settings),
+      hrLow: combiner.applyRail(model, output, unrailedHrLow, settings),
+      hrHigh: combiner.applyRail(model, output, unrailedHrHigh, settings),
     };
   }
 
@@ -117,6 +123,7 @@
   function evaluate(model, values, options) {
     const opts = options || {};
     const baseline = opts.baseline || { le: model.baseline.lifeExpectancy };
+    const settings = combiner.sanitize(model, opts.combiner || {});
     const referenceValues = {
       ...defaults(model),
       ...(opts.referenceValues || {}),
@@ -131,7 +138,7 @@
     const rawCurrent = engine.evaluateRaw(model, values);
     const rawRef = engine.evaluateRaw(model, referenceValues);
     const extra = combiner.extraModifiers(
-      model, rawCurrent.contributions, rawRef.contributions, opts.combiner
+      model, rawCurrent.contributions, rawRef.contributions, settings
     );
 
     const extraRatio = (output) => extra[output].hr;
@@ -143,21 +150,29 @@
     const liHr = all.hr / ref.hr;
     const liLow = all.hrLow / ref.hr;
     const liHigh = all.hrHigh / ref.hr;
-    const hr = liHr * extraRatio('mortality');
-    const hrLow = liLow * extraLow('mortality');
-    const hrHigh = liHigh * extraHigh('mortality');
+    const unrailedHr = liHr * extraRatio('mortality');
+    const unrailedHrLow = liLow * extraLow('mortality');
+    const unrailedHrHigh = liHigh * extraHigh('mortality');
+    const hr = combiner.applyRail(model, 'allCause', unrailedHr, settings);
+    const hrLow = combiner.applyRail(model, 'allCause', unrailedHrLow, settings);
+    const hrHigh = combiner.applyRail(model, 'allCause', unrailedHrHigh, settings);
 
-    // Expected age uses the combined (Li core + extras) all-cause hazard on
-    // the absolute Li scale, not the starting-profile-normalised gauge scale.
-    // Multiplying the normalised HR back by ref.hr preserves the existing
-    // 85.3-year starting age and leaves the population baseline untouched.
+    // Expected age uses the combined (Li core + extras, railed) all-cause
+    // hazard on the absolute Li scale, not the starting-profile-normalised
+    // gauge scale. Multiplying the normalised HR back by ref.hr preserves the
+    // existing 85.3-year starting age and leaves the population baseline
+    // untouched.
     const leHr = hr * ref.hr;
     const leHrLow = hrLow * ref.hr;
     const leHrHigh = hrHigh * ref.hr;
     const le = score.expectedFromHr(model, values, leHr, leHrLow, leHrHigh, { baseline });
 
-    const cancer = combineCause(causeEval(model, values, 'cancer', referenceValues), extra, 'cancer');
-    const cvd = combineCause(causeEval(model, values, 'cvd', referenceValues), extra, 'cvd');
+    const cancer = combineCause(
+      model, causeEval(model, values, 'cancer', referenceValues), extra, 'cancer', settings
+    );
+    const cvd = combineCause(
+      model, causeEval(model, values, 'cvd', referenceValues), extra, 'cvd', settings
+    );
 
     const extraAll = extraRatio('mortality');
     const extraAllLow = extraLow('mortality');
@@ -173,9 +188,11 @@
       age: all.age,
       sex: all.sex,
       baseline,
+      combiner: settings,
       allCause: {
         hr, hrLow, hrHigh,
         hrAvg: hr, hrAvgLow: hrLow, hrAvgHigh: hrHigh,
+        unrailedHr, unrailedHrLow, unrailedHrHigh,
         liHr, liHrLow: liLow, liHrHigh: liHigh,
         extrasHr: extraAll, extrasHrLow: extraAllLow, extrasHrHigh: extraAllHigh,
         clamped: false,
@@ -184,6 +201,7 @@
       mortality: {
         hr, hrLow, hrHigh,
         hrAvg: hr, hrAvgLow: hrLow, hrAvgHigh: hrHigh,
+        unrailedHr, unrailedHrLow, unrailedHrHigh,
         liHr, liHrLow: liLow, liHrHigh: liHigh,
         extrasHr: extraAll, extrasHrLow: extraAllLow, extrasHrHigh: extraAllHigh,
         clamped: false,
