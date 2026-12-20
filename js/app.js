@@ -20,13 +20,13 @@
   const combiner = globalThis.HEALTH_COMBINER;
   const baselines = globalThis.HEALTH_BASELINES;
   const calcState = globalThis.HEALTH_STATE;
-  const baselineIds = baselines ? baselines.populations.map((p) => p.id) : ['us'];
+  const baselineIds = baselines ? baselines.populations.map((p) => p.id) : ['eu'];
   const state = engine.defaults(model);
-  state.baselineId = 'us';
+  state.baselineId = 'eu';
   if (calcState) {
     Object.assign(state, calcState.loadState(model, null, {
       baselineIds,
-      defaultBaseline: 'us',
+      defaultBaseline: 'eu',
     }));
   }
   const refs = engine.sourceIndex(model); // shared citation numbering (sources.html uses the same)
@@ -35,7 +35,7 @@
 
   function persistState() {
     if (!calcState) return;
-    calcState.saveState(model, state, null, { baselineIds, defaultBaseline: 'us' });
+    calcState.saveState(model, state, null, { baselineIds, defaultBaseline: 'eu' });
   }
 
   function jointOptions() {
@@ -140,10 +140,12 @@
   }
 
   function baselineOptions() {
-    if (!baselines) return '<option value="us">United States</option>';
-    return baselines.populations.map((p) =>
-      `<option value="${p.id}" ${p.id === state.baselineId ? 'selected' : ''}>${p.label}</option>`
-    ).join('');
+    if (!baselines) return '<option value="eu">European Union</option>';
+    return [...baselines.populations]
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
+      .map((p) =>
+        `<option value="${p.id}" ${p.id === state.baselineId ? 'selected' : ''}>${p.label}</option>`
+      ).join('');
   }
 
   function renderOutputs() {
@@ -345,7 +347,9 @@
       if (state.bodyFatOn) {
         bmi.innerHTML = `Body fat ${state.bodyFat}% used instead of BMI`;
       } else if (contrib) {
-        bmi.innerHTML = `BMI ${result.bmi.toFixed(1)} <span class="chip ${contrib.hr < 1 ? 'good' : 'bad'}">all-cause ${fmtPctFromHr(contrib.hr)} ${refLink(contrib.source)}</span>`;
+        const neutral = Math.abs(contrib.hrDelta - 1) <= 0.005;
+        const cls = neutral ? 'neutral' : contrib.hrDelta < 1 ? 'good' : 'bad';
+        bmi.innerHTML = `BMI ${result.bmi.toFixed(1)} <span class="chip ${cls}">all-cause ${fmtPctFromHr(contrib.hrDelta)} ${refLink(contrib.source)}</span>`;
       } else {
         bmi.textContent = `BMI ${result.bmi.toFixed(1)}`;
       }
@@ -361,13 +365,17 @@
         .filter((c) => c.inputId === input.id);
       const chips = [];
       for (const c of mine) {
-        if (c.hr !== undefined && Math.abs(c.hr - 1) > 0.005) {
+        if (c.hrDelta !== undefined) {
           const which = result.contributions.cancer.includes(c) ? 'cancer' : result.contributions.cvd.includes(c) ? 'CVD' : 'all-cause';
-          chips.push(`<span class="chip ${c.hr < 1 ? 'good' : 'bad'}" title="${c.note}">${which} ${fmtPctFromHr(c.hr)} ${refLink(c.source)}</span>`);
+          const neutral = Math.abs(c.hrDelta - 1) <= 0.005;
+          const cls = neutral ? 'neutral' : c.hrDelta < 1 ? 'good' : 'bad';
+          chips.push(`<span class="chip ${cls}" title="${c.note}">${which} ${fmtPctFromHr(c.hrDelta)} ${refLink(c.source)}</span>`);
         }
-        if (c.points !== undefined && Math.abs(c.points) > 0.001) {
+        if (c.pointsDelta !== undefined) {
           const out = result.contributions.cognition.includes(c) ? 'cognition' : 'happiness';
-          chips.push(`<span class="chip ${c.points > 0 ? 'good' : 'bad'}" title="${c.note}">${out} ${fmtSigned(c.points)} ${refLink(c.source)}</span>`);
+          const neutral = Math.abs(c.pointsDelta) < 0.05;
+          const cls = neutral ? 'neutral' : c.pointsDelta > 0 ? 'good' : 'bad';
+          chips.push(`<span class="chip ${cls}" title="${c.note}">${out} ${fmtSigned(c.pointsDelta)} ${refLink(c.source)}</span>`);
         }
       }
       host.innerHTML = chips.join('');
@@ -549,16 +557,16 @@
   function updateContrib(outputId, contribs, field, label) {
     const host = document.getElementById('contrib-' + outputId);
     const nonzero = contribs
-      .filter((c) => field === 'hr' ? Math.abs(c.hrDelta - 1) > 0.005 : Math.abs(c.points) > 0.001)
+      .filter((c) => field === 'hr' ? Math.abs(c.hrDelta - 1) > 0.005 : Math.abs(c.pointsDelta) > 0.001)
       .sort((a, b) => field === 'hr'
         ? Math.abs(Math.log(b.hrDelta)) - Math.abs(Math.log(a.hrDelta))
-        : Math.abs(b.points) - Math.abs(a.points));
+        : Math.abs(b.pointsDelta) - Math.abs(a.pointsDelta));
     if (!nonzero.length) {
       host.innerHTML = '<li class="contrib-empty">Nothing pushing this yet — move some sliders.</li>';
       return;
     }
     host.innerHTML = nonzero.map((c) => {
-      const value = field === 'hr' ? c.hrDelta : c.points;
+      const value = field === 'hr' ? c.hrDelta : c.pointsDelta;
       const effect = field === 'hr' ? `${label || 'all-cause'} ${fmtPctFromHr(value)}` : fmtSigned(value);
       const dir = value < 1 && field === 'hr' ? 'good' : field === 'hr' ? 'bad' : value > 0 ? 'good' : 'bad';
       return `<li>

@@ -34,7 +34,7 @@
     for (const input of ((model && model.inputs) || [])) {
       out[input.id] = input.default;
     }
-    out.baselineId = o.defaultBaseline || 'us';
+    out.baselineId = o.defaultBaseline || 'eu';
     return out;
   }
 

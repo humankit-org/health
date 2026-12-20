@@ -436,3 +436,55 @@ Steps:
   mobile.
 - Suites: `state`, `score`, `joint`, `combiner` pass; `engine.test.js` retains
   only the 6 pre-existing stale finding failures.
+
+## Task 6 — UI refinements (scrollbars, preview, chips, baseline, scroll chaining)
+
+Steps:
+- [x] Hide the scrollbar on the calculator output metrics pane (`#outputs`) while
+      keeping it scrollable (Firefox + WebKit/Blink).
+- [x] On `sources.html`, remove the "Peek outputs" button and always show the
+      current outputs preview beside the combiner controls; update sync logic
+      and CSS.
+- [x] Rebase every per-input chip to the starting profile/default value so all
+      inputs show `±0%` at default (e.g. BMI 29.8 → ±0%, BMI 24 → −17%) using
+      `hrDelta`/`pointsDelta`; neutral styling for zero; update BMI readout chip.
+- [x] Sort the population baseline dropdown alphabetically by label and make
+      the European Union (`eu`) the default baseline (state, app, sources
+      preview, tests).
+- [x] Let wheel/trackpad scrolling on the calculator outputs pane chain to the
+      page at its top/bottom edges (remove `overscroll-behavior: contain`).
+- [x] Browser-verify all five, run all suites (no new failures), update docs,
+      check off results, and commit.
+
+### Task 6 results / decisions
+
+- **Output scrollbar:** `#outputs` keeps `overflow-y: auto` but hides the
+  scrollbar (`scrollbar-width: none`, `-ms-overflow-style: none`,
+  `::-webkit-scrollbar { display: none }`); pane still scrolls.
+- **Always-visible sources preview:** removed the `Peek outputs` button,
+  `peekOpen` toggle, and `.peek-button`/`.peek-arrow`/hidden-panel CSS. The
+  `#peek-outputs-panel` aside is always rendered beside the combiner box and
+  re-renders whenever settings or baseline change. No `#peek-outputs` markup
+  or JS references remain.
+- **Default-relative chips:** `updateChips()` and the BMI readout now display
+  `hrDelta`/`pointsDelta` (vs the input's default) instead of the raw study
+  `hr`/`points`; all chips render at zero with a new `.chip.neutral` style.
+  `updateContrib()` also filters/sorts/renders `pointsDelta`. At defaults all
+  103 chips show `±0%`/`±0.0` in neutral styling; BMI 24.1 shows
+  `all-cause −17% [73]` in good styling.
+- **Baseline order/default:** population options sort alphabetically by label
+  (`localeCompare(..., { sensitivity: 'base' })`); default baseline is `eu`
+  (European Union) in `app.js`, `state.js`, `sources.js` preview, and
+  `tests/state.test.js`. Full order starts Australia and ends World.
+- **Scroll chaining:** removed `overscroll-behavior: contain` from `#outputs`;
+  wheel down at pane bottom and wheel up at pane top chain to the page.
+- **Verification:** headless Chromium 17/17 checks passed (sort/default,
+  neutral default chips, hidden scrollbar + scrollability, scroll chaining both
+  directions, BMI −17% + good styling, moving steps chips, sources preview
+  always visible/matching/live-updating, infobox regression, input/baseline
+  preservation across navigation, mobile no overflow at 390px). Syntax checks
+  pass. Suites `state`, `score`, `joint`, `combiner` pass; `engine.test.js`
+  retains only the 6 pre-existing stale finding failures.
+- `index.html` and the privacy-copy hunk in `sources.html` were pre-existing
+  uncommitted user edits and were preserved (not included in the Task 6
+  commit).

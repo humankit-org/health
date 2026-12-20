@@ -68,7 +68,6 @@
   const lowerSelect = document.getElementById('combiner-lower');
   const domainsToggle = document.getElementById('combiner-domains');
   const paramsHost = document.getElementById('combiner-params');
-  const peekButton = document.getElementById('peek-outputs');
   const peekPanel = document.getElementById('peek-outputs-panel');
 
   if (combiner && (upperSelect || lowerSelect || domainsToggle)) {
@@ -76,7 +75,7 @@
     const joint = globalThis.HEALTH_JOINT;
     const calcState = globalThis.HEALTH_STATE;
     const baselines = globalThis.HEALTH_BASELINES;
-    const baselineIds = baselines ? baselines.populations.map((p) => p.id) : ['us'];
+    const baselineIds = baselines ? baselines.populations.map((p) => p.id) : ['eu'];
     const cfg = model.combiner || {};
     const functions = cfg.functions || {};
     const LABELS = {
@@ -381,11 +380,11 @@
 
     function peekState() {
       const values = engine.defaults(model);
-      values.baselineId = 'us';
+      values.baselineId = 'eu';
       if (calcState) {
         Object.assign(values, calcState.loadState(model, null, {
           baselineIds,
-          defaultBaseline: 'us',
+          defaultBaseline: 'eu',
         }));
       }
       return values;
@@ -441,7 +440,6 @@
     }
 
     let current = combiner.loadSettings(model);
-    let peekOpen = false;
 
     const onSelect = () => {
       current = combiner.saveSettings(model, {
@@ -460,21 +458,6 @@
     syncControls(current);
     renderParams(current);
     renderPeek(current);
-
-    const syncPeek = () => {
-      if (!peekButton || !peekPanel) return;
-      peekPanel.hidden = !peekOpen;
-      peekButton.setAttribute('aria-expanded', peekOpen ? 'true' : 'false');
-      peekButton.title = peekOpen ? 'Hide current calculator outputs' : 'Show current calculator outputs';
-      if (peekOpen) renderPeek(current);
-    };
-    if (peekButton && peekPanel) {
-      peekButton.addEventListener('click', () => {
-        peekOpen = !peekOpen;
-        syncPeek();
-      });
-      syncPeek();
-    }
 
     if (domainsToggle) domainsToggle.addEventListener('change', onSelect);
 

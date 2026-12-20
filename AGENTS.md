@@ -68,18 +68,20 @@ through configurable diminishing-returns rails outside the realistic envelope:
   maps to a BMI-equivalent (Deurenberg 1991). They supersede cardio and
   height/weight respectively — never stack; they are part of the core, not
   re-multiplied as extras.
-- **Per-input chips:** the old marginal `engine.evaluate` contributions,
-  labelled "isolated association — not additive." They show the current study
-  association (not a delta from the default) and are for attribution, not for
-  producing the total.
+- **Per-input chips:** the old marginal `engine.evaluateRaw` contributions,
+  rebased to each input's default value (`hrDelta`/`pointsDelta`). Every chip
+  shows `±0%` (neutral styling) at the starting profile, e.g. BMI 29.8 → ±0%
+  and BMI 24 → −17%; they are for attribution, not for producing the total.
 - **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
   age), cancer, CVD with one quantitative “What affects this” dropdown each on
   the right (now including active non-core extras); small cognition/happiness
   cards; findings. No percentile card, no band lines, no notes on the
   calculator page. All method/limitations live on `sources.html`. The combiner
   controls sit in a rounded box on `sources.html`; their custom dropdowns show
-  a formula + small graph infobox when an option is hovered or focused, and a
-  "Peek outputs" arrow reveals the current profile's outputs beside them.
+  a formula + small graph infobox when an option is hovered or focused, and
+  the current profile's outputs preview is always visible beside them (no
+  toggle button). The population baseline dropdown is sorted alphabetically and
+  defaults to the European Union.
 
 See `MODEL.md` for the full history, the rejected approaches, and the
 implementation plan.
@@ -167,15 +169,16 @@ monotonicity, and profile ranges).
   outputs are cards with a big number, range, and contribution list. The
   redesign's score-first layout, checklist, myth cards, Explore mode, and
   naive stack are not the product.
-- **Per-input chips stay.** Every input shows `mortality −31% [12]`,
-  `cancer −8% [19]`, etc. These are isolated associations. A short note says
-  they overlap and are not additive.
+- **Per-input chips stay.** Every input shows its `%` association relative to
+  the starting profile (e.g. `all-cause −17% [73]`, `±0%` at default), with
+  neutral styling at zero. Chips overlap and are not additive.
 - **All-cause, cancer, CVD, and LE use joint models.** The old marginal cards
   are for attribution; the headline numbers come from `joint.js`.
 - **Percentile is secondary.** Small "better than ~X% of US adults" card; label
   it US-only, NHANES 2013–2014, five core factors.
 - **Age and country baselines.** Age input (no marginal effect) + WPP `ex(age)`
-  + World Bank LE at birth. The old US-at-birth baseline is retired.
+  + World Bank LE at birth. The old US-at-birth baseline is retired; the
+  population dropdown is alphabetical and defaults to the European Union.
 - **Smoking dose.** Current smokers get a cigarettes/day slider; Li 2018
   1–14/15–24/≥25/day categories scale the smoking axis.
 - **Defaults audit.** Every input has a status/note in `factors.js`; the

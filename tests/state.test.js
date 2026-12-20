@@ -14,8 +14,8 @@ function ok(cond, msg) {
 }
 
 const defaults = engine.defaults(model);
-const baselineIds = ['us', 'dk', 'jp'];
-const opts = { baselineIds, defaultBaseline: 'us' };
+const baselineIds = ['eu', 'us', 'dk', 'jp'];
+const opts = { baselineIds, defaultBaseline: 'eu' };
 
 function mockStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -30,8 +30,9 @@ function mockStorage(initial = {}) {
 console.log('\n[1] Defaults and sanitization');
 {
   ok(stateStore.STORAGE_KEY === 'health.state', 'storage key is health.state');
+  ok(stateStore.defaultState(model).baselineId === 'eu', 'module default baseline is European Union');
   const d = stateStore.loadState(model, mockStorage(), opts);
-  ok(d.age === defaults.age && d.smoking === defaults.smoking && d.baselineId === 'us',
+  ok(d.age === defaults.age && d.smoking === defaults.smoking && d.baselineId === 'eu',
     'empty storage returns model defaults');
 
   const savedFull = {
@@ -70,7 +71,7 @@ console.log('\n[1] Defaults and sanitization');
     'too-low slider is clamped to its min');
   ok(bad.smoking === defaults.smoking, 'invalid segmented option falls back to default');
   ok(bad.creatine === defaults.creatine, 'non-boolean toggle falls back to default');
-  ok(bad.baselineId === 'us', 'unknown baselineId falls back to default');
+  ok(bad.baselineId === 'eu', 'unknown baselineId falls back to default');
 }
 
 console.log('\n[2] Save/load round-trip and nested shape');
@@ -99,7 +100,7 @@ console.log('\n[3] Malformed and unavailable storage');
 {
   const malformed = mockStorage({ [stateStore.STORAGE_KEY]: '{not valid json' });
   const fallback = stateStore.loadState(model, malformed, opts);
-  ok(fallback.age === defaults.age && fallback.baselineId === 'us',
+  ok(fallback.age === defaults.age && fallback.baselineId === 'eu',
     'malformed JSON falls back to defaults');
 
   const broken = {

@@ -18,10 +18,14 @@ this tab's `sessionStorage` (cleared when the tab closes) so navigating to
 About/Sources and back preserves them; the model-function preference lives in
 `localStorage` (no health inputs). Nothing is sent or logged.
 
-**Page frame:** inputs with `%` research chips on the left; all-cause,
-expected age, cancer, CVD with one quantitative “What affects this” dropdown
-each on the right (plus small cognition/happiness cards and findings). Method
-and limitations live on `sources.html`.
+**Page frame:** inputs with `%` research chips on the left (all rebased to the
+starting profile, so `±0%` at default); all-cause, expected age, cancer, CVD
+with one quantitative “What affects this” dropdown each on the right (plus
+small cognition/happiness cards and findings). The output pane scrolls without
+a visible scrollbar and chains wheel scrolling to the page at its edges. Method
+and limitations live on `sources.html`; the combiner controls and the current
+outputs preview are always visible there. Population baseline defaults to the
+European Union and is sorted alphabetically.
 
 ## Run locally
 
@@ -52,7 +56,8 @@ node tests/state.test.js
   model + single-frame UI (implemented on `joint-continuous`).
 - `COMBINER.md` — v1.1.0 handoff/results: Li core × marginal extras,
   diminishing-returns rails, optional domain grouping, session input
-  persistence, and the sources preview.
+  persistence, the always-visible sources outputs preview, and Task 6 UI
+  refinements.
 - `AGENTS.md` — project rules and architecture for contributors/agents.
 - `sources.html` — method, limitations, and the full reference list.
 
