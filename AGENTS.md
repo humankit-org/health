@@ -69,9 +69,10 @@ through configurable diminishing-returns rails outside the realistic envelope:
   height/weight respectively — never stack; they are part of the core, not
   re-multiplied as extras.
 - **Per-input chips:** the old marginal `engine.evaluateRaw` contributions,
-  rebased to each input's default value (`hrDelta`/`pointsDelta`). Every chip
-  shows `±0%` (neutral styling) at the starting profile, e.g. BMI 29.8 → ±0%
-  and BMI 24 → −17%; they are for attribution, not for producing the total.
+  rebased to each input's default value (`hrDelta`/`pointsDelta`). Chips are
+  only rendered when the displayed effect is non-zero, so the starting profile
+  shows no chips (e.g. BMI 29.8 shows just `BMI 29.8`; BMI 24 → `−17%`). They
+  are for attribution, not for producing the total.
 - **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
   age), cancer, CVD with one quantitative “What affects this” dropdown each on
   the right (now including active non-core extras); small cognition/happiness
@@ -170,8 +171,9 @@ monotonicity, and profile ranges).
   redesign's score-first layout, checklist, myth cards, Explore mode, and
   naive stack are not the product.
 - **Per-input chips stay.** Every input shows its `%` association relative to
-  the starting profile (e.g. `all-cause −17% [73]`, `±0%` at default), with
-  neutral styling at zero. Chips overlap and are not additive.
+  the starting profile (e.g. `all-cause −17% [73]`); zero-effect chips
+  (`±0%`/`±0.0`) are hidden, so the default profile has none. Chips overlap
+  and are not additive.
 - **All-cause, cancer, CVD, and LE use joint models.** The old marginal cards
   are for attribution; the headline numbers come from `joint.js`.
 - **Percentile is secondary.** Small "better than ~X% of US adults" card; label

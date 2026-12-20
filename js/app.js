@@ -346,9 +346,8 @@
       const contrib = result.contributions.mortality.find((c) => c.inputId === 'bmi');
       if (state.bodyFatOn) {
         bmi.innerHTML = `Body fat ${state.bodyFat}% used instead of BMI`;
-      } else if (contrib) {
-        const neutral = Math.abs(contrib.hrDelta - 1) <= 0.005;
-        const cls = neutral ? 'neutral' : contrib.hrDelta < 1 ? 'good' : 'bad';
+      } else if (contrib && fmtPctFromHr(contrib.hrDelta) !== '±0%') {
+        const cls = contrib.hrDelta < 1 ? 'good' : 'bad';
         bmi.innerHTML = `BMI ${result.bmi.toFixed(1)} <span class="chip ${cls}">all-cause ${fmtPctFromHr(contrib.hrDelta)} ${refLink(contrib.source)}</span>`;
       } else {
         bmi.textContent = `BMI ${result.bmi.toFixed(1)}`;
@@ -366,15 +365,15 @@
       const chips = [];
       for (const c of mine) {
         if (c.hrDelta !== undefined) {
+          if (fmtPctFromHr(c.hrDelta) === '±0%') continue;
           const which = result.contributions.cancer.includes(c) ? 'cancer' : result.contributions.cvd.includes(c) ? 'CVD' : 'all-cause';
-          const neutral = Math.abs(c.hrDelta - 1) <= 0.005;
-          const cls = neutral ? 'neutral' : c.hrDelta < 1 ? 'good' : 'bad';
+          const cls = c.hrDelta < 1 ? 'good' : 'bad';
           chips.push(`<span class="chip ${cls}" title="${c.note}">${which} ${fmtPctFromHr(c.hrDelta)} ${refLink(c.source)}</span>`);
         }
         if (c.pointsDelta !== undefined) {
+          if (Math.abs(c.pointsDelta).toFixed(1) === '0.0') continue;
           const out = result.contributions.cognition.includes(c) ? 'cognition' : 'happiness';
-          const neutral = Math.abs(c.pointsDelta) < 0.05;
-          const cls = neutral ? 'neutral' : c.pointsDelta > 0 ? 'good' : 'bad';
+          const cls = c.pointsDelta > 0 ? 'good' : 'bad';
           chips.push(`<span class="chip ${cls}" title="${c.note}">${out} ${fmtSigned(c.pointsDelta)} ${refLink(c.source)}</span>`);
         }
       }
@@ -557,7 +556,9 @@
   function updateContrib(outputId, contribs, field, label) {
     const host = document.getElementById('contrib-' + outputId);
     const nonzero = contribs
-      .filter((c) => field === 'hr' ? Math.abs(c.hrDelta - 1) > 0.005 : Math.abs(c.pointsDelta) > 0.001)
+      .filter((c) => field === 'hr'
+        ? fmtPctFromHr(c.hrDelta) !== '±0%'
+        : Math.abs(c.pointsDelta).toFixed(1) !== '0.0')
       .sort((a, b) => field === 'hr'
         ? Math.abs(Math.log(b.hrDelta)) - Math.abs(Math.log(a.hrDelta))
         : Math.abs(b.pointsDelta) - Math.abs(a.pointsDelta));
@@ -615,33 +616,46 @@
     }
   }
 
-  // Wheel over the output pane is routed manually: first the pane scrolls, then
-  // any leftover delta scrolls the page in the same wheel event. Native nested
-  // scrolling latches the gesture to the pane and stalls at its edges.
+  // Native nested scrolling latches a wheel/trackpad gesture to the output
+  // pane and stalls at its edges. Route each wheel event manually instead:
+  // consume delta in the pane, then send any remainder to the page in the
+  // same event, so reaching an edge continues seamlessly into page scrolling.
   function wireOutputsWheel() {
     const pane = document.getElementById('outputs');
     if (!pane) return;
     pane.addEventListener('wheel', (e) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.defaultPrevented || e.ctrlKey) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       if (getComputedStyle(pane).overflowY !== 'auto') return;
+      const maxTop = pane.scrollHeight - pane.clientHeight;
+      if (maxTop <= 0) return;
+
       let dy = e.deltaY;
-      if (e.deltaMode === 1) dy *= parseFloat(getComputedStyle(pane).lineHeight) || 16;
-      else if (e.deltaMode === 2) dy *= window.innerHeight;
-      if (!dy) return;
-      e.preventDefault();
-      const maxTop = Math.max(0, pane.scrollHeight - pane.clientHeight);
-      if (maxTop <= 0) {
-        window.scrollBy(0, dy);
-        return;
+      if (e.deltaMode === 1) {
+        dy *= parseFloat(getComputedStyle(pane).lineHeight) || 16;
+      } else if (e.deltaMode === 2) {
+        dy *= window.innerHeight;
       }
-      if (dy > 0) {
-        const inPane = Math.min(dy, Math.max(0, maxTop - pane.scrollTop));
-        if (inPane > 0) pane.scrollTop += inPane;
-        if (dy > inPane) window.scrollBy(0, dy - inPane);
+      if (!dy) return;
+
+      e.preventDefault();
+      let remaining = dy;
+      if (remaining > 0) {
+        const room = Math.max(0, maxTop - pane.scrollTop);
+        if (room > 0) {
+          const before = pane.scrollTop;
+          pane.scrollTop = before + Math.min(remaining, room);
+          remaining -= pane.scrollTop - before;
+        }
+        if (remaining > 0) window.scrollBy(0, remaining);
       } else {
-        const inPane = Math.min(-dy, Math.max(0, pane.scrollTop));
-        if (inPane > 0) pane.scrollTop -= inPane;
-        if (-dy > inPane) window.scrollBy(0, dy + inPane);
+        const room = Math.max(0, pane.scrollTop);
+        if (room > 0) {
+          const before = pane.scrollTop;
+          pane.scrollTop = before + Math.max(remaining, -room);
+          remaining -= pane.scrollTop - before;
+        }
+        if (remaining < 0) window.scrollBy(0, remaining);
       }
     }, { passive: false });
   }

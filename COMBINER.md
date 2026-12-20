@@ -492,25 +492,43 @@ Steps:
 ## Task 7 — follow-up fixes (one at a time)
 
 Steps:
-- [x] Replace native nested wheel scrolling on `#outputs` with explicit
-      tracking: scroll the pane first, then route any leftover delta to the page
-      in the same wheel event, in both directions (no scroll latching/bounce).
-      Verify with a rapid trackpad-like stream at 1440px and mobile.
-- [ ] Do not show per-input chips whose effect is zero (`±0%`/`±0.0`); remove
-      the gray neutral-chip concept and its CSS.
-- [ ] Confirm/answer whether chips and outputs still follow the exact same
-      engine model as before.
+- [x] Make wheel/trackpad scrolling over `#outputs` flow continuously into
+      page scrolling within the same gesture: pane first, then any leftover
+      delta immediately to the page (both directions), with no edge stall,
+      latching, or bounce.
+- [x] Do not show per-input chips whose displayed effect is zero
+      (`±0%`/`±0.0`); remove the gray neutral-chip styling; BMI readout shows
+      plain `BMI x.x` at zero effect.
+- [x] Confirm and state whether chips/outputs still use the exact same engine
+      model as before.
 
 ### Task 7 results / decisions
 
-- **Wheel chaining (item 1):** added `wireOutputsWheel()` in `js/app.js`. On
-  desktop (when `#outputs` has `overflow-y: auto` and actual overflow), a
-  non-passive `wheel` listener normalizes `deltaY` (pixel/line/page modes),
-  scrolls the pane up to its edge, and immediately applies the leftover delta
-  to `window` in the same event; ignores pinch-zoom (`ctrlKey`) and horizontal
-  gestures. Mobile layout (`overflow-y: visible`) is untouched. Verified with a
-  rapid 10px-per-event trackpad-like stream: pane 177→217 in 40px, remainder
-  starts moving the page on the very next event (10px per event immediately,
-  no stall); upward from pane top scrolls the page on the first event;
-  mid-pane scrolling leaves page untouched; wheel outside pane and mobile
-  scroll natively.
+- **Continuous wheel chaining (item 1):** added `wireOutputsWheel()` in
+  `js/app.js`. On desktop when `#outputs` overflows, a non-passive `wheel`
+  handler ignores pinch/horizontal gestures, normalizes pixel/line/page delta
+  modes, scrolls the pane up to its edge, and applies the exact leftover delta
+  to `window` in the same wheel event, both directions. Mobile (`overflow-y:
+  visible`) and non-overflowing panes keep native scrolling; wheel outside the
+  pane is untouched. Verified with headless Chromium (10/10 checks): a rapid
+  10px-event stream hits pane bottom and immediately continues at 10px/event on
+  the page with zero stalled events; one 600px event splits 217px pane + 383px
+  page in the same event; upward flows pane → page with no stall; line-mode
+  scaling, ignored horizontal/pinch, tall viewport, outside-pane and mobile
+  native scrolling all pass.
+- **Zero-effect chips hidden (item 2):** `updateChips()` skips chips whose
+  displayed effect is `±0%` or `±0.0`; the BMI readout renders plain
+  `BMI 29.8` when its delta rounds to zero and only shows a good/bad chip
+  otherwise. `updateContrib()` uses the same displayed-nonzero filter. Removed
+  `.chip.neutral` CSS. Verified 7/7 headless checks: default profile has zero
+  chips, all empty chip hosts hidden, plain BMI readout; BMI 24.1 shows good
+  `−17% [73]`; moved profile shows only good/bad chips and no zero-effect rows;
+  tiny BMI change rounding to ±0% shows none; reset restores no chips.
+- **Same engine model (item 2b):** yes. Since `028a794`, `js/factors.js`,
+  `js/engine.js`, `js/score.js`, `js/joint.js`, `js/combiner.js`, `js/life.js`,
+  `js/life-tables.js`, and `js/baselines.js` are unchanged. Chips still use
+  `engine.evaluateRaw()`'s existing `hrDelta`/`pointsDelta`; only display
+  filtering and the earlier requested default baseline switch to `eu` changed
+  in state/UI.
+- Suites: `state`, `score`, `joint`, `combiner` pass; `engine.test.js` retains
+  only the 6 pre-existing stale finding failures. Syntax checks pass.

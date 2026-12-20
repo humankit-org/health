@@ -18,12 +18,12 @@ this tab's `sessionStorage` (cleared when the tab closes) so navigating to
 About/Sources and back preserves them; the model-function preference lives in
 `localStorage` (no health inputs). Nothing is sent or logged.
 
-**Page frame:** inputs with `%` research chips on the left (all rebased to the
-starting profile, so `±0%` at default); all-cause, expected age, cancer, CVD
-with one quantitative “What affects this” dropdown each on the right (plus
-small cognition/happiness cards and findings). The output pane scrolls without
-a visible scrollbar; wheel/trackpad scrolling is routed from the pane into the
-page immediately at its edges. Method
+**Page frame:** inputs with `%` research chips on the left (rebased to the
+starting profile; zero-effect chips are hidden, so the default profile has
+none); all-cause, expected age, cancer, CVD with one quantitative “What affects
+this” dropdown each on the right (plus small cognition/happiness cards and
+findings). The output pane scrolls without a visible scrollbar; wheel/trackpad
+scrolling flows continuously from the pane into the page at its edges. Method
 and limitations live on `sources.html`; the combiner controls and the current
 outputs preview are always visible there. Population baseline defaults to the
 European Union and is sorted alphabetically.
