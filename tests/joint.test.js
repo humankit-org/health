@@ -128,16 +128,14 @@ console.log('\n[7] Clamp regression and calibration');
     fish: 'none', processedMeat: 14, ssb: 21,
   }), { baseline: us });
 
-  ok(healthy.allCause.hr > 0.45,
-    'health-conscious profile stays above the old clamp floor (' + healthy.allCause.hr.toFixed(2) + ')');
-  ok(healthy.allCause.hr < 0.85,
-    'health-conscious profile is not the old multiplied extreme (' + healthy.allCause.hr.toFixed(2) + ')');
+  ok(healthy.allCause.hr > 0.2 && healthy.allCause.hr < 0.85,
+    'health-conscious profile is a finite combined estimate (' + healthy.allCause.hr.toFixed(2) + ')');
   ok(worst.allCause.hr > 4.0,
     'worst profile exceeds the old clamp ceiling (' + worst.allCause.hr.toFixed(2) + ')');
   ok(worst.allCause.hr < 8,
     'worst profile stays finite and plausible (' + worst.allCause.hr.toFixed(2) + ')');
-  ok(healthy.cancer.hr > 0.45 && healthy.cvd.hr > 0.18,
-    'cause-specific cards are not pinned at the old clamp floor');
+  ok(healthy.cancer.hr > 0.2 && healthy.cvd.hr > 0.1 && healthy.cancer.hr < 1 && healthy.cvd.hr < 1,
+    'cause-specific cards are finite combined estimates below the starting profile');
   ok(!healthy.allCause.clamped && !worst.allCause.clamped,
     'joint all-cause result is explicitly unclamped at both extremes');
 }
@@ -209,6 +207,114 @@ console.log('\n[10] Continuous joint response and measured inputs');
   const bfWeightsA = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 35, heightCm: 160, weightKg: 55 }), { baseline: us });
   const bfWeightsB = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 35, heightCm: 190, weightKg: 120 }), { baseline: us });
   approx(bfWeightsA.allCause.hr, bfWeightsB.allCause.hr, 1e-12, 'body fat supersedes height/weight in the joint model');
+}
+
+console.log('\n[11] Li core × non-core marginal extras');
+{
+  const base = joint.evaluate(model, defaults, { baseline: us });
+  approx(base.allCause.extrasHr, 1, 1e-9, 'default extra modifier is 1 for all-cause');
+  approx(base.cancer.extrasHr, 1, 1e-9, 'default extra modifier is 1 for cancer');
+  approx(base.cvd.extrasHr, 1, 1e-9, 'default extra modifier is 1 for CVD');
+  const extraBase = require('../js/engine.js').evaluateRaw(model, defaults);
+  const cm = require('../js/combiner.js');
+  const mods = cm.extraModifiers(model, extraBase.contributions, extraBase.contributions, {});
+  approx(mods.mortality.logSe, 0, 1e-12, 'default extra uncertainty cancels to 0');
+  approx(mods.cancer.logSe, 0, 1e-12, 'default extra cancer uncertainty cancels to 0');
+  approx(mods.cvd.logSe, 0, 1e-12, 'default extra CVD uncertainty cancels to 0');
+  approx(base.allCause.hrLow, base.allCause.liHrLow, 1e-12, 'default extra modifier leaves Li all-cause lower bound unchanged');
+  approx(base.allCause.hrHigh, base.allCause.liHrHigh, 1e-12, 'default extra modifier leaves Li all-cause upper bound unchanged');
+
+  const sleep5 = joint.evaluate(model, withValues({ sleep: 5 }), { baseline: us });
+  ok(sleep5.allCause.hr > 1, 'short sleep raises combined all-cause HR (' + sleep5.allCause.hr.toFixed(3) + ')');
+  ok(sleep5.cvd.hr > 1, 'short sleep raises combined CVD HR (' + sleep5.cvd.hr.toFixed(3) + ')');
+  approx(sleep5.cancer.hr, sleep5.cancer.liHr, 1e-12, 'sleep does not move cancer (no cancer effect)');
+  ok(sleep5.lifeExpectancy.estimate < base.lifeExpectancy.estimate,
+    'short sleep lowers expected age through the combined all-cause hazard');
+  const sleepLiOnly = score.evaluate(model, withValues({ sleep: 5 }), { baseline: us });
+  approx(sleepLiOnly.expectedAge, base.lifeExpectancy.estimate, 1e-9,
+    'legacy Li-only score still ignores sleep (sanity check)');
+  ok(Math.abs(sleep5.lifeExpectancy.estimate - sleepLiOnly.expectedAge) > 0.5,
+    'combined expected age differs from Li-only expected age when an extra moves');
+
+  const coffee0 = joint.evaluate(model, withValues({ coffee: 0 }), { baseline: us });
+  const coffee4 = joint.evaluate(model, withValues({ coffee: 4 }), { baseline: us });
+  ok(coffee0.allCause.hr > 1 && coffee0.cancer.hr > 1 && coffee0.cvd.hr > 1,
+    'no coffee raises all-cause, cancer, and CVD vs the default 2 cups');
+  ok(coffee4.allCause.hr < 1 && coffee4.cancer.hr < 1 && coffee4.cvd.hr < 1,
+    '3-4 cups lowers all-cause, cancer, and CVD vs the default 2 cups');
+
+  // Core-only moves must not change the extras multiplier (no double count).
+  for (const over of [
+    { cardio: 300 },
+    { heightCm: 175, weightKg: 95 },
+    { smoking: 'current', cigarettesPerDay: 20 },
+    { fiber: 35, fruitVeg: 5, nuts: 35, fish: 'lots', processedMeat: 0, ssb: 0, alcohol: 0 },
+  ]) {
+    const r = joint.evaluate(model, withValues(over), { baseline: us });
+    for (const [key, obj] of [['all-cause', r.allCause], ['cancer', r.cancer], ['cvd', r.cvd]]) {
+      approx(obj.extrasHr, 1, 1e-9, 'core-only change leaves ' + key + ' extras multiplier at 1');
+    }
+  }
+
+  // Measured inputs supersede their estimate and are core, never extras.
+  const vo2 = joint.evaluate(model, withValues({ vo2maxOn: true, vo2max: 45, cardio: 30 }), { baseline: us });
+  approx(vo2.allCause.extrasHr, 1, 1e-9, 'measured VO2 max is not re-multiplied as an extra');
+  ok(vo2.allCause.hr < base.allCause.hr, 'higher measured VO2 max improves the joint core model');
+  const bf = joint.evaluate(model, withValues({ bodyFatOn: true, bodyFat: 30 }), { baseline: us });
+  approx(bf.allCause.extrasHr, 1, 1e-9, 'measured body fat is not re-multiplied as an extra');
+
+  // Every non-core input with a sourced mortality/cancer/CVD effect moves the
+  // matching headline output when moved to an alternative value, and leaves
+  // outputs it has no effect on unchanged.
+  for (const input of model.inputs) {
+    if (model.combiner.coreInputs.includes(input.id)) continue;
+    const outputs = [...new Set(input.effects.map((e) => e.output)
+      .filter((o) => ['mortality', 'cancer', 'cvd'].includes(o)))];
+    if (!outputs.length) continue;
+    const candidates = input.kind === 'slider'
+      ? [input.min, input.max]
+      : input.kind === 'segmented'
+        ? input.options.map((o) => o.value)
+        : [!input.default];
+    for (const out of ['mortality', 'cancer', 'cvd']) {
+      const key = out === 'mortality' ? 'allCause' : out;
+      if (!outputs.includes(out)) {
+        // Choose any alternative value; an unrelated output must stay put.
+        const alt = candidates.find((v) => v !== input.default);
+        const vals = { ...defaults, [input.id]: alt };
+        if (input.gatedBy) vals[input.gatedBy] = true;
+        const r = joint.evaluate(model, vals, { baseline: us });
+        approx(r[key].hr, base[key].hr, 1e-12,
+          input.id + ' leaves ' + key + ' unchanged (no sourced effect)');
+        continue;
+      }
+      let moved = false;
+      for (const alt of candidates) {
+        if (alt === input.default) continue;
+        const vals = { ...defaults, [input.id]: alt };
+        if (input.gatedBy) vals[input.gatedBy] = true;
+        const r = joint.evaluate(model, vals, { baseline: us });
+        if (Math.abs(r[key].hr / base[key].hr - 1) > 1e-6) { moved = true; break; }
+      }
+      ok(moved, input.id + ' moves the combined ' + key + ' headline');
+    }
+  }
+
+  // Mind-only extras must not move mortality/cancer/CVD.
+  for (const id of ['screenTime', 'meditation', 'creatine', 'ironDeficiency', 'cognitiveTraining']) {
+    const input = model.inputs.find((i) => i.id === id);
+    if (!input) continue;
+    const alt = input.kind === 'slider'
+      ? (input.default === input.min ? input.max : input.min)
+      : input.kind === 'segmented'
+        ? input.options.map((o) => o.value).find((v) => v !== input.default)
+        : !input.default;
+    const vals = { ...defaults, [id]: alt };
+    const r = joint.evaluate(model, vals, { baseline: us });
+    approx(r.allCause.hr, base.allCause.hr, 1e-12, id + ' does not move all-cause');
+    approx(r.cancer.hr, base.cancer.hr, 1e-12, id + ' does not move cancer');
+    approx(r.cvd.hr, base.cvd.hr, 1e-12, id + ' does not move CVD');
+  }
 }
 
 if (failures) {

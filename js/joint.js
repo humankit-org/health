@@ -2,15 +2,21 @@
  * joint.js — the joint headline model.
  *
  * The marginal engine (engine.js) answers "what is this input associated
- * with?" It is deliberately isolated: those HRs overlap and must not be
- * multiplied into a total. This module owns the totals:
+ * with?" It is deliberately isolated: those HRs overlap and must not be used
+ * as the whole headline. This module owns the totals:
  *
  *   - all-cause / life expectancy: Li 2018 two-axis table (smoking status ×
- *     0–4 non-smoking factors), applied to the selected WPP ex(age) curve.
- *   - cancer / CVD: Li 2018 Table 2 joint count-specific HRs (0–5 factors).
+ *     0–4 non-smoking factors) for the five core factors, applied to the
+ *     selected WPP ex(age) curve.
+ *   - cancer / CVD: Li 2018 Table 2 joint count-specific HRs (0–5 factors) for
+ *     the same core factors.
+ *   - Non-core inputs multiply their sourced marginal HR (vs the starting
+ *     profile) on top of the Li core estimate; see combiner.js. Inputs without
+ *     a sourced effect on an output do not move that output.
  *
- * Both are published joint models. No clamp is applied. The per-input
- * marginals remain in engine.js for attribution chips and contribution lists.
+ * Expected age is derived from the combined all-cause hazard, not Li alone.
+ * The per-input marginals remain in engine.js for attribution chips and
+ * contribution lists.
  *
  * 1.0× is the model's starting profile (the input defaults), not the
  * population median. That keeps the old UI's reset-to-1.0 behaviour. The
@@ -18,13 +24,14 @@
  * accordingly.
  */
 (function (root, factory) {
-  const score = typeof module !== 'undefined' && module.exports
-    ? require('./score.js')
-    : root.HEALTH_SCORE;
-  const joint = factory(score);
-  if (typeof module !== 'undefined' && module.exports) module.exports = joint;
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const score = isNode ? require('./score.js') : root.HEALTH_SCORE;
+  const engine = isNode ? require('./engine.js') : root.HEALTH_ENGINE;
+  const combiner = isNode ? require('./combiner.js') : root.HEALTH_COMBINER;
+  const joint = factory(score, engine, combiner);
+  if (isNode) module.exports = joint;
   root.HEALTH_JOINT = joint;
-})(typeof self !== 'undefined' ? self : globalThis, function (score) {
+})(typeof self !== 'undefined' ? self : globalThis, function (score, engine, combiner) {
   'use strict';
 
   const CAUSES = ['cancer', 'cvd'];
@@ -74,6 +81,27 @@
     };
   }
 
+  // Combine one cause-specific Li HR with the matching non-core extras.
+  // `extra` is a combiner.extraModifiers result (normalised to the starting
+  // profile).
+  function combineCause(cause, extra, output) {
+    const ex = extra[output];
+    const ratioLow = ex.hr * Math.exp(-1.96 * ex.logSe);
+    const ratioHigh = ex.hr * Math.exp(1.96 * ex.logSe);
+    return {
+      ...cause,
+      liHr: cause.hr,
+      liHrLow: cause.hrLow,
+      liHrHigh: cause.hrHigh,
+      extrasHr: ex.hr,
+      extrasHrLow: ratioLow,
+      extrasHrHigh: ratioHigh,
+      hr: cause.hr * ex.hr,
+      hrLow: cause.hrLow * ratioLow,
+      hrHigh: cause.hrHigh * ratioHigh,
+    };
+  }
+
   function noData(model, output) {
     const covered = new Set();
     for (const input of model.inputs) {
@@ -98,12 +126,42 @@
 
     const all = score.evaluate(model, values, { baseline });
     const ref = score.evaluate(model, referenceValues, { baseline });
-    const hr = all.hr / ref.hr;
-    const hrLow = all.hrLow / ref.hr;
-    const hrHigh = all.hrHigh / ref.hr;
 
-    const cancer = causeEval(model, values, 'cancer', referenceValues);
-    const cvd = causeEval(model, values, 'cvd', referenceValues);
+    // Non-core marginal effects, normalised to the reference profile.
+    const rawCurrent = engine.evaluateRaw(model, values);
+    const rawRef = engine.evaluateRaw(model, referenceValues);
+    const extra = combiner.extraModifiers(
+      model, rawCurrent.contributions, rawRef.contributions, opts.combiner
+    );
+
+    const extraRatio = (output) => extra[output].hr;
+    const extraLow = (output) =>
+      extra[output].hr * Math.exp(-1.96 * extra[output].logSe);
+    const extraHigh = (output) =>
+      extra[output].hr * Math.exp(1.96 * extra[output].logSe);
+
+    const liHr = all.hr / ref.hr;
+    const liLow = all.hrLow / ref.hr;
+    const liHigh = all.hrHigh / ref.hr;
+    const hr = liHr * extraRatio('mortality');
+    const hrLow = liLow * extraLow('mortality');
+    const hrHigh = liHigh * extraHigh('mortality');
+
+    // Expected age uses the combined (Li core + extras) all-cause hazard on
+    // the absolute Li scale, not the starting-profile-normalised gauge scale.
+    // Multiplying the normalised HR back by ref.hr preserves the existing
+    // 85.3-year starting age and leaves the population baseline untouched.
+    const leHr = hr * ref.hr;
+    const leHrLow = hrLow * ref.hr;
+    const leHrHigh = hrHigh * ref.hr;
+    const le = score.expectedFromHr(model, values, leHr, leHrLow, leHrHigh, { baseline });
+
+    const cancer = combineCause(causeEval(model, values, 'cancer', referenceValues), extra, 'cancer');
+    const cvd = combineCause(causeEval(model, values, 'cvd', referenceValues), extra, 'cvd');
+
+    const extraAll = extraRatio('mortality');
+    const extraAllLow = extraLow('mortality');
+    const extraAllHigh = extraHigh('mortality');
 
     return {
       score: all.score,
@@ -118,37 +176,41 @@
       allCause: {
         hr, hrLow, hrHigh,
         hrAvg: hr, hrAvgLow: hrLow, hrAvgHigh: hrHigh,
+        liHr, liHrLow: liLow, liHrHigh: liHigh,
+        extrasHr: extraAll, extrasHrLow: extraAllLow, extrasHrHigh: extraAllHigh,
         clamped: false,
-        label: 'Li 2018 joint model',
+        label: 'Li 2018 core × marginal extras',
       },
       mortality: {
         hr, hrLow, hrHigh,
         hrAvg: hr, hrAvgLow: hrLow, hrAvgHigh: hrHigh,
+        liHr, liHrLow: liLow, liHrHigh: liHigh,
+        extrasHr: extraAll, extrasHrLow: extraAllLow, extrasHrHigh: extraAllHigh,
         clamped: false,
-        label: 'Li 2018 joint model',
+        label: 'Li 2018 core × marginal extras',
       },
       cancer: {
         ...cancer,
         hrAvg: cancer.hr, hrAvgLow: cancer.hrLow, hrAvgHigh: cancer.hrHigh,
         clamped: false,
         noData: noData(model, 'cancer'),
-        label: 'Li 2018 joint 5-factor model',
+        label: 'Li 2018 joint 5-factor model × marginal extras',
       },
       cvd: {
         ...cvd,
         hrAvg: cvd.hr, hrAvgLow: cvd.hrLow, hrAvgHigh: cvd.hrHigh,
         clamped: false,
         noData: noData(model, 'cvd'),
-        label: 'Li 2018 joint 5-factor model',
+        label: 'Li 2018 joint 5-factor model × marginal extras',
       },
       lifeExpectancy: {
-        baseline: all.baselineExpectedAge,
-        estimate: all.expectedAge,
-        low: all.expectedLow,
-        high: all.expectedHigh,
-        delta: all.delta,
-        remaining: all.remaining,
-        baselineRemaining: all.baselineRemaining,
+        baseline: le.baselineExpectedAge,
+        estimate: le.expectedAge,
+        low: le.expectedLow,
+        high: le.expectedHigh,
+        delta: le.delta,
+        remaining: le.remaining,
+        baselineRemaining: le.baselineRemaining,
         clamped: false,
       },
       smokingStatus: all.smokingStatus,

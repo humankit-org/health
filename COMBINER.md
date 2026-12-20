@@ -1,7 +1,7 @@
 # Combiner — Li core + marginal extras, diminishing returns, optional domains
 
 Branch: `joint-combiner` (off `main`).
-Status: **in progress** — see checkboxes below.
+Status: **Task 1 done; Task 2 next** — see checkboxes below.
 
 This file is the handoff checklist. Each task is finished, tested, and committed
 before the next one starts. If someone else takes over, start at the first
@@ -81,25 +81,28 @@ because every extra's `hrDelta` is 1 at its default. Derive `lifeExpectancy`
 from the combined all-cause HR (and combined bounds), not from the Li-only HR.
 
 Steps:
-- [ ] Write this checklist and commit it.
-- [ ] Add `combiner.coreInputs` to `factors.js`.
-- [ ] Create `js/combiner.js` with `extraModifiers(model, contributions, opts)`
-      returning `{ mortality, cancer, cvd }` with `{ hr, logSe, rows }`;
-      multiply mode uses `hrDelta`, log-SE from the effect CI widened by
-      `constants.uncertaintyWiden`.
-- [ ] Refactor `score.js`: extract `expectedFromHr` from `evaluateFactors`, keep
+- [x] Write this checklist and commit it.
+- [x] Add `combiner.coreInputs` to `factors.js`.
+- [x] Create `js/combiner.js` with `extraModifiers(model, contributions,
+      referenceContributions, opts)` returning `{ mortality, cancer, cvd }`
+      with `{ hr, logSe, rows }`; multiply mode uses the current/reference HR
+      ratio, log-SE from the effect CIs widened by
+      `constants.uncertaintyWiden`. Matching reference rows cancel to 0 SE at
+      the starting profile; otherwise CIs combine in quadrature.
+- [x] Refactor `score.js`: extract `expectedFromHr` from `evaluateFactors`, keep
       existing outputs identical, export it.
-- [ ] Update `joint.js`: require `engine`, `life`, `combiner`; compute
-      `extraCurrent` / `extraRef`; multiply per output; combine CIs in
-      quadrature; derive LE via `score.expectedFromHr` from the combined HRs.
-      Add `extrasHr` / `extrasHrLow` / `extrasHrHigh` to the result for
+- [x] Update `joint.js`: require `engine`, `life`, `combiner`; compute
+      `extra` via combiner; multiply per output; combine CIs in quadrature;
+      derive LE via `score.expectedFromHr` from the combined HRs scaled back to
+      the absolute Li scale (`* ref.hr`, preserving the 85.3-year starting
+      age). Add `extrasHr` / `extrasHrLow` / `extrasHrHigh` to the result for
       inspection/tests. Update labels to "Li 2018 core × marginal extras".
-- [ ] Update `index.html` script order (`life`, `score`, `combiner`, `engine`,
+- [x] Update `index.html` script order (`life`, `score`, `combiner`, `engine`,
       `joint`, `app`).
-- [ ] Extend `app.js` "What affects this" candidates to include active extras
+- [x] Extend `app.js` "What affects this" candidates to include active extras
       (currently worse than default, moving back to default), carrying the
       input's source key into the row and filtering to improving moves.
-- [ ] Tests in `tests/joint.test.js`:
+- [x] Tests in `tests/joint.test.js`:
   - default profile still 1.00× and ~85.3 expected years;
   - sleep 5 h raises all-cause and CVD and lowers expected age, but leaves
     cancer unchanged (no cancer effect for sleep);
@@ -107,9 +110,26 @@ Steps:
   - core-only changes leave `extrasHr` = 1 (no double count);
   - VO₂ max/body fat supersession is not re-multiplied as an extra;
   - expected age equals `score.expectedFromHr` on the combined HR and differs
-    from the Li-only `score.evaluate` expected age when extras move.
-- [ ] Run all three suites; verify desktop screenshot; commit.
-- [ ] Mark Task 1 boxes done and record any decisions.
+    from the Li-only `score.evaluate` expected age when extras move;
+  - every non-core effectful input moves its matching headline output and
+    leaves unrelated outputs unchanged; mind-only extras move none.
+- [x] Run all three suites; verify desktop screenshot; commit.
+- [x] Mark Task 1 boxes done and record any decisions.
+
+### Task 1 results / decisions
+
+- `combiner.extraModifiers` takes current and reference contributions so the
+  extra HR is a true current/reference ratio; default profile has
+  `extrasHr = 1`, `logSe = 0`, and the Li-only bounds unchanged.
+- Combined expected age is mapped through `score.expectedFromHr` using
+  `normalizedHr * ref.hr` (the Li absolute scale), so the starting profile
+  stays 85.3 and population baselines are untouched.
+- Before rails (Task 2), combined values are intentionally more extreme:
+  healthy 0.279× all-cause / 0.268× cancer / 0.132× CVD; runner 0.172×
+  all-cause; worst core-only 4.416×. Sleep 5 h: 1.120× all-cause, 1.000×
+  cancer, 1.070× CVD, expected age 84.2. Coffee 0: 1.111× / 1.087× / 1.136×.
+- `tests/engine.test.js` still has the 6 pre-existing failures from `e06521b`;
+  score and joint suites pass.
 
 ## Task 2 — Configurable diminishing-returns rails + sources dropdowns
 

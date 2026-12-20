@@ -267,7 +267,7 @@
     updateMortality(headline);
     updateCancer(headline);
     updateCvd(headline);
-    updateStatContrib();
+    updateStatContrib(marginal);
     updateBand('cognition', marginal.scores.cognition);
     updateBand('happiness', marginal.scores.happiness);
     updateContrib('cognition', marginal.contributions.cognition, 'points');
@@ -360,15 +360,24 @@
       `≈ ${le.remaining.toFixed(1)} more years from age ${result.age} · range ${le.low.toFixed(1)}–${le.high.toFixed(1)}`;
   }
 
-  // One-at-a-time joint-model what-ifs over the five core factors, rendered
-  // separately under each stat. Not additive; each row re-runs the joint
-  // model with one input moved to its core target.
-  function updateStatContrib() {
+  function fmtInputValue(input, value) {
+    if (input.kind === 'segmented') {
+      const o = (input.options || []).find((x) => x.value === value);
+      return o ? o.label : String(value);
+    }
+    if (input.kind === 'toggle') return value ? 'on' : 'off';
+    return `${value}${input.unit ? ' ' + input.unit : ''}`;
+  }
+
+  // One-at-a-time what-ifs rendered under each stat. Core moves target the
+  // published core targets; active non-core inputs (currently worse than their
+  // default) target the starting-profile value. Not additive.
+  function updateStatContrib(marginal) {
     const bmi = engine.computeBmi(state);
     const candidates = [];
-    const add = (label, changes) => {
+    const add = (label, changes, source) => {
       const cf = joint.counterfactual(model, state, changes, { baseline: currentBaseline() });
-      candidates.push({ label, ...cf });
+      candidates.push({ label, source: source || ['li2018'], ...cf });
     };
 
     if (state.smoking === 'current' || state.smoking === 'former') add('Smoking → never', { smoking: 'never' });
@@ -402,6 +411,33 @@
     if (state.ssb > 0) dietChanges.ssb = 0;
     if (Object.keys(dietChanges).length) add('Diet → core targets', dietChanges);
 
+    // Active extras: keep the same slider/control, move it back to its
+    // starting-profile default when the current value is worse for any
+    // mortality-related output. The per-stat renderer drops moves that do not
+    // improve that stat.
+    if (marginal && marginal.contributions) {
+      const core = new Set((model.combiner && model.combiner.coreInputs) || []);
+      const recs = [
+        ...(marginal.contributions.mortality || []),
+        ...(marginal.contributions.cancer || []),
+        ...(marginal.contributions.cvd || []),
+      ];
+      const byInput = new Map();
+      for (const r of recs) {
+        if (core.has(r.inputId)) continue;
+        if (!(r.hrDelta > 1.005)) continue;
+        if (!byInput.has(r.inputId)) byInput.set(r.inputId, r);
+      }
+      for (const [id, rec] of byInput) {
+        const input = model.inputs.find((i) => i.id === id);
+        if (!input) continue;
+        const target = input.default;
+        if (state[id] === target) continue;
+        const label = `${input.label} ${fmtInputValue(input, state[id])} → ${fmtInputValue(input, target)}`;
+        add(label, { [id]: target }, rec.source);
+      }
+    }
+
     renderStat('contrib-allcause', candidates,
       (c) => c.deltaHrPct,
       (c) => `${fmtPctValue(c.deltaHrPct)} all-cause · ${fmtSigned(c.deltaYears)} y`);
@@ -418,7 +454,7 @@
     if (!host) return;
     const rows = candidates
       .map((c) => ({ ...c, statPct: metric(c) }))
-      .filter((c) => Math.abs(c.statPct) > 0.05)
+      .filter((c) => c.statPct < -0.05)
       .sort((a, b) => Math.abs(b.statPct) - Math.abs(a.statPct))
       .slice(0, 3);
     if (!rows.length) {
@@ -426,7 +462,7 @@
       return;
     }
     host.innerHTML = rows.map((c) =>
-      `<li><span class="stat-label">${c.label}</span><span class="stat-effect ${c.statPct < 0 ? 'good' : 'bad'}">${text(c)}</span>${refLink(['li2018'])}</li>`
+      `<li><span class="stat-label">${c.label}</span><span class="stat-effect ${c.statPct < 0 ? 'good' : 'bad'}">${text(c)}</span>${refLink(c.source || ['li2018'])}</li>`
     ).join('');
   }
 

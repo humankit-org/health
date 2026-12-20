@@ -64,6 +64,37 @@ const HEALTH_MODEL = {
     bandFuzzMax: 1.25,
   },
 
+  /*
+   * Headline combiner. Li 2018's joint model already covers these five core
+   * factors (BMI, smoking, activity, diet, alcohol), including the inputs that
+   * feed them (height/weight or body fat, cigarettes/day, cardio or VO2 max,
+   * the six diet components). Every other input's sourced marginal effect is
+   * multiplied on top; these IDs are excluded from that product so nothing
+   * stacks twice. See COMBINER.md.
+   */
+  combiner: {
+    coreInputs: [
+      "heightCm",
+      "weightKg",
+      "bodyFatOn",
+      "bodyFat",
+      "cardio",
+      "vo2maxOn",
+      "vo2max",
+      "fiber",
+      "fruitVeg",
+      "processedMeat",
+      "ssb",
+      "fish",
+      "nuts",
+      "alcohol",
+      "smoking",
+      "cigarettesPerDay",
+      "bmi",
+    ],
+    mode: "multiply",
+  },
+
   baseline: {
     // US life expectancy at birth, 2024 (CDC/NCHS). The headline now uses the
     // selectable baselines in js/baselines.js; this stays for the legacy

@@ -367,15 +367,59 @@
     return life.hrForTargetLe(baseMu0(model, key), 50, le50);
   }
 
-  function evaluateFactors(model, values, factors, options) {
+  /*
+   * Expected-age estimates from a hazard ratio (and its CI bounds), using the
+   * selected baseline's ex(age) curve when available. Used by score.evaluate
+   * for the Li-only HR, and by joint.evaluate for the combined core + extras
+   * (and railed) HR.
+   */
+  function expectedFromHr(model, values, hr, hrLow, hrHigh, options) {
     const opts = options || {};
     const baseline = opts.baseline || { le: model.baseline.lifeExpectancy };
     const age = values.age === undefined ? 40 : values.age;
     const sex = sexKey(values.sex);
     const exTable = exForSex(baseline, sex);
     const leBase = exTable ? exTable[0] : baselineLe(baseline, sex);
+    // If the baseline has a real WPP ex(age) curve, anchor the Gompertz model
+    // to the baseline remaining LE at the user's age and apply the HR from
+    // there. Otherwise fall back to the old US-curve-plus-country-shift model.
+    let baseRemaining, remaining, remainingLow, remainingHigh;
+    if (exTable) {
+      baseRemaining = life.interpolateEx(exTable, age);
+      remaining = life.leWithHrFromEx(exTable, age, hr);
+      remainingLow = life.leWithHrFromEx(exTable, age, hrHigh);
+      remainingHigh = life.leWithHrFromEx(exTable, age, hrLow);
+    } else {
+      const refLe = model.score.referenceLe || 79;
+      const usRemaining = life.leWithHr(refLe, age, hr);
+      const usBase = life.leWithHr(refLe, age, 1);
+      const shift = leBase - refLe;
+      baseRemaining = usBase + shift;
+      remaining = baseRemaining + (usRemaining - usBase);
+      const usLow = life.leWithHr(refLe, age, hrHigh);
+      const usHigh = life.leWithHr(refLe, age, hrLow);
+      remainingLow = baseRemaining + (usLow - usBase);
+      remainingHigh = baseRemaining + (usHigh - usBase);
+    }
+    return {
+      ex: exTable,
+      age, sex, baseline,
+      baselineLe: leBase,
+      remaining, baselineRemaining: baseRemaining,
+      expectedAge: age + remaining,
+      baselineExpectedAge: age + baseRemaining,
+      delta: remaining - baseRemaining,
+      expectedLow: age + remainingLow,
+      expectedHigh: age + remainingHigh,
+    };
+  }
+
+  function evaluateFactors(model, values, factors, options) {
+    const opts = options || {};
+    const baseline = opts.baseline || { le: model.baseline.lifeExpectancy };
     const rawScore = factors.reduce((s, f) => s + f.score, 0);
     const score = clamp(rawScore, model.score.minScore, model.score.maxScore);
+    const sex = sexKey(values.sex);
     const le50 = twoAxisLe50(model, factors, values, sex);
     const baseHr = hrForLe50(model, le50, sex);
     let smokingDoseMultiplier = 1;
@@ -386,43 +430,16 @@
     const hr = baseHr * smokingDoseMultiplier;
     const se = allCauseLogSe(model, factors, values);
     const wide = life.widenHr(hr, se);
-    // If the baseline has a real WPP ex(age) curve, anchor the Gompertz model
-    // to the baseline remaining LE at the user's age and apply the HR from
-    // there. Otherwise fall back to the old US-curve-plus-country-shift model.
-    let baseRemaining, remaining, remainingLow, remainingHigh;
-    if (exTable) {
-      baseRemaining = life.interpolateEx(exTable, age);
-      remaining = life.leWithHrFromEx(exTable, age, hr);
-      remainingLow = life.leWithHrFromEx(exTable, age, wide.high);
-      remainingHigh = life.leWithHrFromEx(exTable, age, wide.low);
-    } else {
-      const refLe = model.score.referenceLe || 79;
-      const usRemaining = life.leWithHr(refLe, age, hr);
-      const usBase = life.leWithHr(refLe, age, 1);
-      const shift = leBase - refLe;
-      baseRemaining = usBase + shift;
-      remaining = baseRemaining + (usRemaining - usBase);
-      const usLow = life.leWithHr(refLe, age, wide.high);
-      const usHigh = life.leWithHr(refLe, age, wide.low);
-      remainingLow = baseRemaining + (usLow - usBase);
-      remainingHigh = baseRemaining + (usHigh - usBase);
-    }
+    const le = expectedFromHr(model, values, hr, wide.low, wide.high, { baseline });
     return {
       score, rawScore, minScore: model.score.minScore, maxScore: model.score.maxScore,
       medianScore: model.score.medianScore,
       percentile: percentile(model, Math.round(score)),
       factors,
       le50, twoAxisCount: twoAxisCount(model, factors), smokingStatus: smokingStatus(values),
-      smokingDoseMultiplier, ex: exTable,
+      smokingDoseMultiplier,
       hr, hrLow: wide.low, hrHigh: wide.high,
-      age, sex, baseline,
-      baselineLe: leBase,
-      remaining, baselineRemaining: baseRemaining,
-      expectedAge: age + remaining,
-      baselineExpectedAge: age + baseRemaining,
-      delta: remaining - baseRemaining,
-      expectedLow: age + remainingLow,
-      expectedHigh: age + remainingHigh,
+      ...le,
     };
   }
 
@@ -475,6 +492,7 @@
     twoAxisLe50,
     referenceLe50,
     hrForLe50,
+    expectedFromHr,
     evaluate,
     topLevers,
     MAX_FACTOR,
