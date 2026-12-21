@@ -590,3 +590,10 @@ Steps:
   numbers, source links intact, cognition/happiness unchanged. Syntax checks
   pass; `state`, `score`, `joint`, `combiner` suites pass; `engine.test.js`
   retains only the 6 pre-existing stale finding failures.
+
+## Task 10 — Link Li 2018 in sources page prose
+
+- Replaced `[Li 2018]` in `sources.html` with `<a href="#ref-75">[Li 2018]</a>`,
+  linking to the rendered Li 2018 entry (`#ref-75`) on the same sources page.
+- Browser-verified the link resolves to `#ref-75` and scrolls to the Li Y et al.
+  (2018) reference entry.
