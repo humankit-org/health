@@ -607,7 +607,7 @@ TODO:
 - [x] 1. Fix the derived BMI readout to render every BMI contribution (not only
       all-cause) across outputs (all-cause, cancer, CVD, etc.); audit every
       slider for similar missing/partial chip rendering.
-- [ ] 2. Add a small "how is the number calculated" link inside each "What
+- [x] 2. Add a small "how is the number calculated" link inside each "What
       affects this" dropdown, linking to the Li 2018 paragraph on the
       about/sources page (highlighted target), and append the supplied
       explanation to that paragraph.
@@ -633,3 +633,16 @@ TODO:
   orphan/derived contribution inputIds exist beyond `bmi`; `bodyFatOn`
   supersession still shows `Body fat X% used instead of BMI` and bodyFat's own
   all-cause/CVD chips. 6/6 checks passed.
+
+#### 2. "how is the number calculated" link + sources paragraph note
+
+- Added a small `how is the number calculated` link inside all five "What
+  affects this" dropdowns (`sources.html#how-is-the-number-calculated`),
+  visible only when the dropdown is open.
+- Anchored the Li 2018 paragraph in `sources.html` with
+  `id="how-is-the-number-calculated"`, added `:target` highlight styling for
+  paragraphs (matching the reference highlight), and appended the supplied
+  two-sentence explanation verbatim.
+- Browser-verified 4/4 checks: links on all five dropdowns, hidden when closed,
+  small font, click navigates and scrolls to highlighted paragraph, Li 2018 ref
+  link still works, appended copy exact.

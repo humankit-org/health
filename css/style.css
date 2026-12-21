@@ -771,6 +771,12 @@ summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ac
   border-radius: 6px;
   color: var(--ink);
 }
+.page-section p:target {
+  background: var(--accent-soft);
+  border-radius: 6px;
+  box-shadow: 0 0 0 0.3rem var(--accent-soft);
+  color: var(--ink);
+}
 
 .reset-row { margin-bottom: 1.25rem; }
 #reset {
@@ -871,6 +877,10 @@ footer {
   margin: 0.4rem 0 0;
   font-size: 0.72rem;
   color: var(--ink-soft);
+}
+.stat-calc-link {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
 }
 .stat-contrib {
   list-style: none;

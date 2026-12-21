@@ -83,7 +83,9 @@ through configurable diminishing-returns rails outside the realistic envelope:
   smallest impacting factors"; cognition/happiness keep the numeric
   contribution list. Small
   cognition/happiness cards; findings. No percentile card, no band lines, no
-  notes on the calculator page. All method/limitations live on `sources.html`.
+  notes on the calculator page. Each “What affects this” dropdown also has a
+  small “how is the number calculated” link to the highlighted joint-study
+  paragraph on `sources.html`. All method/limitations live on `sources.html`.
   The combiner controls sit in a rounded box on `sources.html`; their custom
   dropdowns show a formula + small graph infobox when an option is hovered or
   focused, and the current profile's outputs preview is always visible beside

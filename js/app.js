@@ -185,7 +185,7 @@
             <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
           </div>
         </div>
-        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-allcause"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-allcause"></ul><p class="stat-calc-link"><a href="sources.html#how-is-the-number-calculated">how is the number calculated</a></p></details>
       </div>
       <div class="output-row split">
       <div class="output-card" id="out-cancer">
@@ -198,7 +198,7 @@
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
         <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
-        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-cancer"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-cancer"></ul><p class="stat-calc-link"><a href="sources.html#how-is-the-number-calculated">how is the number calculated</a></p></details>
       </div>
       <div class="output-card" id="out-cvd">
         <h3>Cardiovascular mortality hazard</h3>
@@ -210,7 +210,7 @@
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
         <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
-        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-cvd"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-cvd"></ul><p class="stat-calc-link"><a href="sources.html#how-is-the-number-calculated">how is the number calculated</a></p></details>
       </div>
       </div>
       <hr class="output-divider">
@@ -222,7 +222,7 @@
           <div class="band-marker" id="marker-cognition"></div>
         </div>
         <div class="band-label" id="band-cognition">–</div>
-        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-cognition"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-cognition"></ul><p class="stat-calc-link"><a href="sources.html#how-is-the-number-calculated">how is the number calculated</a></p></details>
       </div>
       <div class="output-card" id="out-happiness">
         <h3>Happiness / wellbeing</h3>
@@ -231,7 +231,7 @@
           <div class="band-marker" id="marker-happiness"></div>
         </div>
         <div class="band-label" id="band-happiness">–</div>
-        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-happiness"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-happiness"></ul><p class="stat-calc-link"><a href="sources.html#how-is-the-number-calculated">how is the number calculated</a></p></details>
       </div>
       </div>
       </div>
