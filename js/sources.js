@@ -419,7 +419,6 @@
       peekPanel.innerHTML = `
         <div class="peek-head">
           <h3>Current outputs</h3>
-          <span>${baselineLabel}</span>
         </div>
         <div class="peek-grid">
           ${stat('Expected age at death', le.estimate.toFixed(1), 'years',
@@ -434,9 +433,7 @@
         <div class="peek-mind">
           <span>Cognition: <strong>${marginal.scores.cognition.label}</strong></span>
           <span>Happiness: <strong>${marginal.scores.happiness.label}</strong></span>
-        </div>
-        <p class="peek-foot">Using this tab's current calculator inputs and the settings above.
-          <a href="index.html">Open calculator →</a></p>`;
+        </div>`;
     }
 
     let current = combiner.loadSettings(model);
