@@ -22,8 +22,10 @@ About/Sources and back preserves them; the model-function preference lives in
 starting profile; zero-effect chips are hidden, so the default profile has
 none); all-cause, expected age, cancer, CVD with one “What affects this”
 dropdown each on the right (sliders currently affecting the metric, largest
-first, source links only; cognition/happiness keep numeric contributions) plus
-small cognition/happiness cards and findings). The output pane scrolls without
+first, source links only, green-up good / red-down bad arrows, plus an
+open-only "From biggest to smallest impacting factors" note;
+cognition/happiness keep numeric contributions) plus small
+cognition/happiness cards and findings). The output pane scrolls without
 a visible scrollbar; wheel/trackpad scrolling flows continuously from the pane
 into the page at its edges. Method and limitations live on `sources.html`; the
 combiner controls and the current outputs preview are always visible there.

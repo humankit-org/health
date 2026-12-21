@@ -76,8 +76,10 @@ through configurable diminishing-returns rails outside the realistic envelope:
 - **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
   age), cancer, CVD with one “What affects this” dropdown each on the right —
   the mortality dropdowns list the sliders currently affecting that metric,
-  largest effect first, with source links and no numeric effect size;
-  cognition/happiness keep the numeric contribution list. Small
+  largest effect first, with source links, no numeric effect size, a green-up
+  good / red-down bad arrow per entry, and an open-only note "From biggest to
+  smallest impacting factors"; cognition/happiness keep the numeric
+  contribution list. Small
   cognition/happiness cards; findings. No percentile card, no band lines, no
   notes on the calculator page. All method/limitations live on `sources.html`.
   The combiner controls sit in a rounded box on `sources.html`; their custom

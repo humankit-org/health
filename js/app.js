@@ -185,7 +185,7 @@
             <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
           </div>
         </div>
-        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-allcause"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-allcause"></ul></details>
       </div>
       <div class="output-row split">
       <div class="output-card" id="out-cancer">
@@ -198,7 +198,7 @@
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
         <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
-        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-cancer"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-cancer"></ul></details>
       </div>
       <div class="output-card" id="out-cvd">
         <h3>Cardiovascular mortality hazard</h3>
@@ -210,7 +210,7 @@
           <div class="gauge-ref" title="Starting profile = 1.0"></div>
         </div>
         <div class="gauge-scale"><span>0.2×</span><span>1.0×</span><span>6.0×</span></div>
-        <details class="stat-details"><summary>What affects this</summary><ul class="stat-contrib" id="contrib-cvd"></ul></details>
+        <details class="stat-details"><summary>What affects this</summary><p class="stat-hint">From biggest to smallest impacting factors</p><ul class="stat-contrib" id="contrib-cvd"></ul></details>
       </div>
       </div>
       <hr class="output-divider">
@@ -401,9 +401,10 @@
         .filter((c) => fmtPctFromHr(c.hrDelta) !== '±0%')
         .sort((a, b) => Math.abs(Math.log(b.hrDelta)) - Math.abs(Math.log(a.hrDelta)));
       host.innerHTML = rows.length
-        ? rows.map((c) =>
-          `<li><span class="stat-label">${c.label}</span>${refLink(c.source)}</li>`
-        ).join('')
+        ? rows.map((c) => {
+          const dir = c.hrDelta < 1 ? 'good' : 'bad';
+          return `<li><span class="contrib-arrow ${dir}" aria-hidden="true">${dir === 'good' ? '↑' : '↓'}</span><span class="stat-label">${c.label}</span>${refLink(c.source)}</li>`;
+        }).join('')
         : '<li class="contrib-empty">Nothing pushing this yet — move some sliders.</li>';
     }
   }

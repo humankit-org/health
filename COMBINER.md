@@ -564,3 +564,29 @@ Steps:
   mortality lists live-update and dropdowns open. Syntax checks pass; `state`,
   `score`, `joint`, `combiner` suites pass; `engine.test.js` retains only the 6
   pre-existing stale finding failures.
+
+## Task 9 — good/bad arrows and order note in mortality lists
+
+Steps:
+- [x] Add a green up arrow for good and red down arrow for bad to every entry
+      in the all-cause, cancer, and CVD "What affects this" lists.
+- [x] Add a small open-only note "From biggest to smallest impacting factors"
+      inside those dropdowns.
+- [x] Browser-verify, run syntax checks/suites, update docs, and commit.
+
+### Task 9 results / decisions
+
+- **Arrows:** each mortality list row renders `<span class="contrib-arrow
+  good|bad">↑|↓</span>` based on `hrDelta < 1` (good, `--good` green) vs
+  `hrDelta > 1` (bad, `--bad` red); zero-effect entries remain hidden.
+  Source links and no-numeric rule unchanged.
+- **Order note:** added `<p class="stat-hint">From biggest to smallest
+  impacting factors</p>` inside the all-cause, cancer, and CVD `<details>`, so
+  it appears only when opened. Cognition/happiness keep no hint, no arrows, and
+  their existing numeric contribution list.
+- **Verified:** 14/14 headless Playwright checks — closed hint hidden, opened
+  hint exact text visible on all three mortality dropdowns only, entries match
+  engine ranking with both green `↑` and red `↓` computed colors, no effect
+  numbers, source links intact, cognition/happiness unchanged. Syntax checks
+  pass; `state`, `score`, `joint`, `combiner` suites pass; `engine.test.js`
+  retains only the 6 pre-existing stale finding failures.

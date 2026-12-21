@@ -867,6 +867,11 @@ footer {
 
 /* per-stat "What affects this" dropdowns */
 .stat-details { margin-top: 0.45rem; }
+.stat-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
 .stat-contrib {
   list-style: none;
   margin: 0.45rem 0 0;
@@ -882,4 +887,11 @@ footer {
   border-top: 1px solid var(--line);
 }
 .stat-contrib .stat-label { flex: 1 1 auto; min-width: 0; }
+.stat-contrib .contrib-arrow {
+  flex: 0 0 auto;
+  font-weight: 700;
+  line-height: 1;
+}
+.stat-contrib .contrib-arrow.good { color: var(--good); }
+.stat-contrib .contrib-arrow.bad { color: var(--bad); }
 .stat-contrib .chip-ref { white-space: nowrap; }
