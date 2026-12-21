@@ -248,11 +248,117 @@
     return (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(digits);
   }
 
-  function fmtPctFromHr(hr) {
-    const pct = Math.round((1 - hr) * 100);
-    if (pct > 0) return '−' + pct + '%';
-    if (pct < 0) return '+' + Math.abs(pct) + '%';
+  function fmtPctValue(pct) {
+    const n = Math.round(pct);
+    if (n > 0) return '−' + n + '%';
+    if (n < 0) return '+' + Math.abs(n) + '%';
     return '±0%';
+  }
+
+  function fmtPctFromHr(hr) {
+    return fmtPctValue((1 - hr) * 100);
+  }
+
+  const CHIP_TWEEN_MS = 180;
+  const chipHostEls = new WeakMap();
+
+  function reduceMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function chipValueText(state, value) {
+    return state.kind === 'hr' ? fmtPctValue(value) : fmtSigned(value);
+  }
+
+  function animateChip(state) {
+    if (state.raf) {
+      cancelAnimationFrame(state.raf);
+      state.raf = 0;
+    }
+    const render = () => {
+      state.valueEl.textContent = chipValueText(state, state.current);
+    };
+    if (reduceMotion()) {
+      state.current = state.target;
+      render();
+      return;
+    }
+    const from = state.current;
+    const to = state.target;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / CHIP_TWEEN_MS);
+      const eased = 1 - Math.pow(1 - t, 3);
+      state.current = from + (to - from) * eased;
+      render();
+      if (t < 1) {
+        state.raf = requestAnimationFrame(tick);
+      } else {
+        state.current = to;
+        state.raf = 0;
+        render();
+      }
+    };
+    state.raf = requestAnimationFrame(tick);
+  }
+
+  function renderChipHost(host, chips) {
+    let states = chipHostEls.get(host);
+    if (!states) {
+      states = new Map();
+      chipHostEls.set(host, states);
+    }
+    const wanted = new Set(chips.map((c) => c.key));
+    for (const [key, state] of states) {
+      if (!wanted.has(key)) {
+        if (state.raf) cancelAnimationFrame(state.raf);
+        state.el.remove();
+        states.delete(key);
+      }
+    }
+    chips.forEach((spec, idx) => {
+      let state = states.get(spec.key);
+      if (!state) {
+        const el = document.createElement('span');
+        const label = document.createElement('span');
+        label.className = 'chip-label';
+        label.textContent = spec.label + ' ';
+        const valueEl = document.createElement('span');
+        valueEl.className = 'chip-val';
+        const src = document.createElement('span');
+        src.className = 'chip-src';
+        src.innerHTML = refLink(spec.source);
+        el.append(label, valueEl, document.createTextNode(' '), src);
+        state = {
+          el, valueEl, kind: spec.kind,
+          current: spec.value, target: spec.value, raf: 0,
+        };
+        state.valueEl.textContent = chipValueText(state, spec.value);
+        states.set(spec.key, state);
+      }
+      state.el.className = 'chip ' + spec.cls;
+      state.el.title = spec.note || '';
+      const prevTarget = state.target;
+      state.target = spec.value;
+      const currentText = chipValueText(state, state.current);
+      const targetText = chipValueText(state, state.target);
+      if (state.raf) {
+        if (prevTarget !== state.target) animateChip(state);
+      } else if (currentText !== targetText) {
+        animateChip(state);
+      } else {
+        state.current = state.target;
+      }
+      const desired = host.children[idx] || null;
+      if (state.el !== desired) host.insertBefore(state.el, desired);
+    });
+    for (const node of [...host.childNodes]) {
+      if (node.nodeType === 3) node.remove();
+    }
+    chips.forEach((spec, idx) => {
+      if (!idx) return;
+      host.insertBefore(document.createTextNode(' '), states.get(spec.key).el);
+    });
   }
 
   function refLink(sourceKeys) {
@@ -333,18 +439,39 @@
       .concat(result.contributions.cancer, result.contributions.cvd, result.contributions.cognition, result.contributions.happiness)
       .filter((c) => c.inputId === inputId);
     const chips = [];
+    const seen = new Map();
+    const pushChip = (baseKey, chip) => {
+      const n = (seen.get(baseKey) || 0) + 1;
+      seen.set(baseKey, n);
+      chips.push({ ...chip, key: baseKey + '#' + n });
+    };
+    const srcKey = (source) => (Array.isArray(source) ? source.join(',') : String(source));
     for (const c of contribs) {
       if (c.hrDelta !== undefined) {
         if (fmtPctFromHr(c.hrDelta) === '±0%') continue;
         const which = result.contributions.cancer.includes(c) ? 'cancer' : result.contributions.cvd.includes(c) ? 'CVD' : 'all-cause';
         const cls = c.hrDelta < 1 ? 'good' : 'bad';
-        chips.push(`<span class="chip ${cls}" title="${c.note}">${which} ${fmtPctFromHr(c.hrDelta)} ${refLink(c.source)}</span>`);
+        pushChip(`hr:${which}:${srcKey(c.source)}`, {
+          kind: 'hr',
+          label: which,
+          value: Math.round((1 - c.hrDelta) * 100),
+          cls,
+          note: c.note,
+          source: c.source,
+        });
       }
       if (c.pointsDelta !== undefined) {
         if (Math.abs(c.pointsDelta).toFixed(1) === '0.0') continue;
         const out = result.contributions.cognition.includes(c) ? 'cognition' : 'happiness';
         const cls = c.pointsDelta > 0 ? 'good' : 'bad';
-        chips.push(`<span class="chip ${cls}" title="${c.note}">${out} ${fmtSigned(c.pointsDelta)} ${refLink(c.source)}</span>`);
+        pushChip(`points:${out}:${srcKey(c.source)}`, {
+          kind: 'points',
+          label: out,
+          value: c.pointsDelta,
+          cls,
+          note: c.note,
+          source: c.source,
+        });
       }
     }
     return chips;
@@ -357,15 +484,26 @@
       if (out) out.textContent = `${result.values[input.id]} ${input.unit}`;
     }
     const bmi = document.getElementById('bmi-readout');
-    if (bmi && result.bmi) {
-      const chips = contributionChips(result, 'bmi');
-      if (state.bodyFatOn) {
-        bmi.innerHTML = `Body fat ${state.bodyFat}% used instead of BMI`;
-      } else if (chips.length) {
-        bmi.innerHTML = `BMI ${result.bmi.toFixed(1)} ${chips.join(' ')}`;
-      } else {
-        bmi.textContent = `BMI ${result.bmi.toFixed(1)}`;
-      }
+    if (!bmi) return;
+    let label = bmi.querySelector('.bmi-label');
+    let host = bmi.querySelector('.bmi-chips');
+    if (!label || !host) {
+      bmi.textContent = '';
+      label = document.createElement('span');
+      label.className = 'bmi-label';
+      host = document.createElement('span');
+      host.className = 'chips bmi-chips';
+      bmi.append(label, host);
+    }
+    if (state.bodyFatOn) {
+      label.textContent = `Body fat ${state.bodyFat}% used instead of BMI`;
+      renderChipHost(host, []);
+    } else if (result.bmi) {
+      label.textContent = `BMI ${result.bmi.toFixed(1)} `;
+      renderChipHost(host, contributionChips(result, 'bmi'));
+    } else {
+      label.textContent = '';
+      renderChipHost(host, []);
     }
   }
 
@@ -373,7 +511,7 @@
     for (const input of model.inputs) {
       const host = document.getElementById('chips-' + input.id);
       if (!host) continue;
-      host.innerHTML = contributionChips(result, input.id).join('');
+      renderChipHost(host, contributionChips(result, input.id));
     }
   }
 

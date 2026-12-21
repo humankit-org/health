@@ -74,7 +74,10 @@ through configurable diminishing-returns rails outside the realistic envelope:
   shows no chips (e.g. BMI 29.8 shows just `BMI 29.8`; BMI 24 shows all stored
   BMI chips: all-cause `−17%` and CVD `−20%`; BMI has no cancer marginal effect
   in the model). They are summaries of each slider's own research, not
-  decompositions of the joint headline totals on the right.
+  decompositions of the joint headline totals on the right. Step-based chips
+  keep exact published band values and visually ease between them (~180 ms)
+  instead of interpolating synthetic values inside study bands; reduced-motion
+  users get immediate updates.
 - **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
   age), cancer, CVD with one “What affects this” dropdown each on the right —
   the mortality dropdowns list the sliders currently affecting that metric,

@@ -20,7 +20,8 @@ About/Sources and back preserves them; the model-function preference lives in
 
 **Page frame:** inputs with `%` research chips on the left (rebased to the
 starting profile; zero-effect chips are hidden, so the default profile has
-none); all-cause, expected age, cancer, CVD with one “What affects this”
+none; step-band values are kept exactly and eased visually between bands,
+never interpolated); all-cause, expected age, cancer, CVD with one “What affects this”
 dropdown each on the right (sliders currently affecting the metric, largest
 first, source links only, green-up good / red-down bad arrows, plus an
 open-only "From biggest to smallest impacting factors" note;

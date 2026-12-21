@@ -611,7 +611,7 @@ TODO:
       affects this" dropdown, linking to the Li 2018 paragraph on the
       about/sources page (highlighted target), and append the supplied
       explanation to that paragraph.
-- [ ] 3. Investigate whether step-based chips (e.g. cardio 285 → 300 min/week)
+- [x] 3. Investigate whether step-based chips (e.g. cardio 285 → 300 min/week)
       can update smoothly instead of jumping between intervals; implement if
       feasible without inventing data.
 - [ ] 4. Make the chips larger.
@@ -646,3 +646,26 @@ TODO:
 - Browser-verified 4/4 checks: links on all five dropdowns, hidden when closed,
   small font, click navigates and scrolls to highlighted paragraph, Li 2018 ref
   link still works, appended copy exact.
+
+#### 3. Smooth step-chip updates without inventing dose-response data
+
+- **Finding:** true continuous chip values inside a published step band would
+  require a dose-response curve the cited studies do not publish. Interpolating
+  one would invent intermediate risk numbers, conflicting with the Option A
+  rule that chips summarize each paper's own reported bands. For example,
+  Arem 2015 reports HR 0.69 for the 150–299 min/week band and 0.63 for
+  300–449; there is no published 285-min value.
+- **Implemented:** chips now keep their exact published band values and ease
+  numerically between them (180 ms cubic ease-out) when a slider crosses a
+  band boundary. Chip DOM nodes, tooltips, and source links are preserved
+  during the transition; same-target updates do not restart motion. Points
+  chips (cognition/happiness) ease the same way. `prefers-reduced-motion:
+  reduce` skips the tween and sets the exact value immediately.
+- **No model/data changes:** `factors.js`, `engine.js`, `joint.js`, and all
+  model numbers are untouched; right-side headline outputs are unchanged.
+- **Verified:** 9/9 Playwright checks (exact −14% at 285 → intermediate −19%
+  mid-transition → exact −21% at 300; DOM identity/tooltips/citations kept;
+  all five cardio chips, BMI two-chip readout, body-fat supersession, reduced
+  motion). Item 1 (6/6), item 2 (4/4), and task 9 (14/14) checks still pass;
+  syntax and all suites pass except the 6 pre-existing stale engine finding
+  failures.

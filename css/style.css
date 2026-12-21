@@ -229,11 +229,17 @@ input[type="range"] {
   padding: 0.12rem 0.5rem;
   border-radius: 999px;
   cursor: help;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 .chip.good { background: var(--accent-soft); color: var(--good); }
 .chip.bad { background: #f8e9e8; color: var(--bad); }
+.chip-val { display: inline-block; font-variant-numeric: tabular-nums; }
 .chip-ref { color: inherit; text-decoration: none; opacity: 0.75; }
 .chip-ref:hover { opacity: 1; text-decoration: underline; }
+.bmi-chips { display: inline-flex; margin-top: 0; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) {
+  .chip { transition: none; }
+}
 
 /* ------------------------------------------------------------- outputs */
 
