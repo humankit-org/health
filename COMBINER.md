@@ -614,7 +614,7 @@ TODO:
 - [x] 3. Investigate whether step-based chips (e.g. cardio 285 → 300 min/week)
       can update smoothly instead of jumping between intervals; implement if
       feasible without inventing data.
-- [ ] 4. Make the chips larger.
+- [x] 4. Make the chips larger.
 
 ### Task 11 results
 
@@ -669,3 +669,11 @@ TODO:
   motion). Item 1 (6/6), item 2 (4/4), and task 9 (14/14) checks still pass;
   syntax and all suites pass except the 6 pre-existing stale engine finding
   failures.
+
+#### 4. Larger impact chips
+
+- Increased `.chip` from 0.72rem to 0.86rem, padding from 0.12×0.5rem to
+  0.22×0.68rem with line-height 1.3, and chip row gap to 0.4rem so the
+  research-summary chips are easier to read and scan.
+- Browser-verified computed size/padding, wrapping, and no horizontal overflow
+  on desktop and mobile; chip text, links, tween, and dropdown checks unchanged.
