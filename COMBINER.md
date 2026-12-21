@@ -597,3 +597,39 @@ Steps:
   linking to the rendered Li 2018 entry (`#ref-75`) on the same sources page.
 - Browser-verified the link resolves to `#ref-75` and scrolls to the Li Y et al.
   (2018) reference entry.
+
+## Task 11 — Standalone research chips (Option A)
+
+Decision: keep chips as summaries of each slider's own research articles, not
+as exact decompositions of the joint outputs on the right. One task at a time.
+
+TODO:
+- [x] 1. Fix the derived BMI readout to render every BMI contribution (not only
+      all-cause) across outputs (all-cause, cancer, CVD, etc.); audit every
+      slider for similar missing/partial chip rendering.
+- [ ] 2. Add a small "how is the number calculated" link inside each "What
+      affects this" dropdown, linking to the Li 2018 paragraph on the
+      about/sources page (highlighted target), and append the supplied
+      explanation to that paragraph.
+- [ ] 3. Investigate whether step-based chips (e.g. cardio 285 → 300 min/week)
+      can update smoothly instead of jumping between intervals; implement if
+      feasible without inventing data.
+- [ ] 4. Make the chips larger.
+
+### Task 11 results
+
+#### 1. BMI readout / all-slider chip audit
+
+- Extracted `contributionChips(result, inputId)` in `js/app.js` and reused it
+  for both normal slider chips and the derived BMI readout. BMI now renders
+  every stored BMI contribution across all five output arrays: at BMI 24.1 it
+  shows `all-cause −17% [73]` and `CVD −20% [73]` (previously only all-cause).
+- Under Option A, no BMI cancer chip is invented: `model.bmi` has no
+  cancer-specific marginal steps (its source, Di Angelantonio 2016, supplies
+  all-cause and CVD steps only). The renderer will automatically include a
+  cancer chip if sourced BMI-cancer marginal data is added.
+- Audited all 45 inputs in headless Chromium: each moved/activated input's DOM
+  chips exactly match all engine contributions for that input; no other
+  orphan/derived contribution inputIds exist beyond `bmi`; `bodyFatOn`
+  supersession still shows `Body fat X% used instead of BMI` and bodyFat's own
+  all-cause/CVD chips. 6/6 checks passed.

@@ -328,6 +328,28 @@
       </li>`).join('');
   }
 
+  function contributionChips(result, inputId) {
+    const contribs = result.contributions.mortality
+      .concat(result.contributions.cancer, result.contributions.cvd, result.contributions.cognition, result.contributions.happiness)
+      .filter((c) => c.inputId === inputId);
+    const chips = [];
+    for (const c of contribs) {
+      if (c.hrDelta !== undefined) {
+        if (fmtPctFromHr(c.hrDelta) === '±0%') continue;
+        const which = result.contributions.cancer.includes(c) ? 'cancer' : result.contributions.cvd.includes(c) ? 'CVD' : 'all-cause';
+        const cls = c.hrDelta < 1 ? 'good' : 'bad';
+        chips.push(`<span class="chip ${cls}" title="${c.note}">${which} ${fmtPctFromHr(c.hrDelta)} ${refLink(c.source)}</span>`);
+      }
+      if (c.pointsDelta !== undefined) {
+        if (Math.abs(c.pointsDelta).toFixed(1) === '0.0') continue;
+        const out = result.contributions.cognition.includes(c) ? 'cognition' : 'happiness';
+        const cls = c.pointsDelta > 0 ? 'good' : 'bad';
+        chips.push(`<span class="chip ${cls}" title="${c.note}">${out} ${fmtSigned(c.pointsDelta)} ${refLink(c.source)}</span>`);
+      }
+    }
+    return chips;
+  }
+
   function updateInputReadouts(result) {
     for (const input of model.inputs) {
       if (input.kind !== 'slider') continue;
@@ -336,12 +358,11 @@
     }
     const bmi = document.getElementById('bmi-readout');
     if (bmi && result.bmi) {
-      const contrib = result.contributions.mortality.find((c) => c.inputId === 'bmi');
+      const chips = contributionChips(result, 'bmi');
       if (state.bodyFatOn) {
         bmi.innerHTML = `Body fat ${state.bodyFat}% used instead of BMI`;
-      } else if (contrib && fmtPctFromHr(contrib.hrDelta) !== '±0%') {
-        const cls = contrib.hrDelta < 1 ? 'good' : 'bad';
-        bmi.innerHTML = `BMI ${result.bmi.toFixed(1)} <span class="chip ${cls}">all-cause ${fmtPctFromHr(contrib.hrDelta)} ${refLink(contrib.source)}</span>`;
+      } else if (chips.length) {
+        bmi.innerHTML = `BMI ${result.bmi.toFixed(1)} ${chips.join(' ')}`;
       } else {
         bmi.textContent = `BMI ${result.bmi.toFixed(1)}`;
       }
@@ -352,25 +373,7 @@
     for (const input of model.inputs) {
       const host = document.getElementById('chips-' + input.id);
       if (!host) continue;
-      const mine = result.contributions.mortality
-        .concat(result.contributions.cancer, result.contributions.cvd, result.contributions.cognition, result.contributions.happiness)
-        .filter((c) => c.inputId === input.id);
-      const chips = [];
-      for (const c of mine) {
-        if (c.hrDelta !== undefined) {
-          if (fmtPctFromHr(c.hrDelta) === '±0%') continue;
-          const which = result.contributions.cancer.includes(c) ? 'cancer' : result.contributions.cvd.includes(c) ? 'CVD' : 'all-cause';
-          const cls = c.hrDelta < 1 ? 'good' : 'bad';
-          chips.push(`<span class="chip ${cls}" title="${c.note}">${which} ${fmtPctFromHr(c.hrDelta)} ${refLink(c.source)}</span>`);
-        }
-        if (c.pointsDelta !== undefined) {
-          if (Math.abs(c.pointsDelta).toFixed(1) === '0.0') continue;
-          const out = result.contributions.cognition.includes(c) ? 'cognition' : 'happiness';
-          const cls = c.pointsDelta > 0 ? 'good' : 'bad';
-          chips.push(`<span class="chip ${cls}" title="${c.note}">${out} ${fmtSigned(c.pointsDelta)} ${refLink(c.source)}</span>`);
-        }
-      }
-      host.innerHTML = chips.join('');
+      host.innerHTML = contributionChips(result, input.id).join('');
     }
   }
 
