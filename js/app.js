@@ -183,7 +183,6 @@
       <div class="baseline-row">
         <label for="baseline-select">Population baseline (life table)</label>
         <select id="baseline-select">${baselineOptions()}</select>
-        <span class="baseline-hint">Affects life expectancy only; your sliders stay yours.</span>
       </div>
       <div class="output-tiles">
       <div class="output-card" id="out-lifeExpectancy">
