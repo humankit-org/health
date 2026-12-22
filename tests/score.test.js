@@ -103,7 +103,11 @@ console.log('\n[2b] Continuous thresholds and monotonicity');
   ok(bmiScore(25.0) > 3.9, 'BMI 25.0 is just below the threshold');
   ok(bmiScore(30) > bmiScore(33), 'BMI 30 scores higher than BMI 33 (within-band gradient)');
   ok(bmiScore(33) > bmiScore(35), 'BMI 33 scores higher than BMI 35');
-  approx(bmiScore(18.4), 2, 1e-9, 'BMI < 18.5 stays flat 2 (site addition)');
+  approx(bmiScore(18.5), 4, 1e-9, 'BMI 18.5 enters the low-risk band at 4');
+  ok(bmiScore(18.4) < 4 && bmiScore(18.4) > 3, 'BMI 18.4 is just below the low-risk band (got ' + bmiScore(18.4).toFixed(2) + ')');
+  ok(Math.abs(bmiScore(18.4) - bmiScore(18.6)) < 0.6, 'no cliff across BMI 18.5');
+  ok(bmiScore(16) < bmiScore(18), 'underweight scores worse than near-normal weight');
+  ok(Math.abs(bmiScore(24.9) - bmiScore(20)) < 1e-9, 'low-risk BMI band is flat at 4');
 
   const actScore = (min) => factor('activity', { cardio: min });
   ok(actScore(209.9) < 4, 'activity 209.9 -> below 4');

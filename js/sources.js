@@ -18,56 +18,18 @@
       const s = model.sources[key];
       const pmid = s.pmid ? ` · <a href="https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/">PubMed</a>` : '';
       const linkLabel = /doi\.org/i.test(s.url) ? 'DOI' : 'Link';
-      return `<li id="ref-${n}" value="${n}">${s.authors} (${s.year}). <em>${s.title}</em>. ${s.journal}.
+      return `<li id="ref-${n}" value="${n}"><span id="ref-${key}" class="ref-anchor"></span>${s.authors} (${s.year}). <em>${s.title}</em>. ${s.journal}.
         <a href="${s.url}">${linkLabel}</a>${pmid}</li>`;
     });
   document.getElementById('ref-list').innerHTML = items.join('');
 
-  function defaultValue(input) {
-    if (input.kind === 'slider') return `${input.default} ${input.unit || ''}`.trim();
-    if (input.kind === 'segmented') {
-      const o = (input.options || []).find((x) => x.value === input.default);
-      return o ? o.label : String(input.default);
-    }
-    if (input.kind === 'toggle') return input.default ? 'On' : 'Off';
-    return String(input.default);
-  }
-
-  function defaultSourceLinks(d) {
-    const keys = d.source ? (Array.isArray(d.source) ? d.source : [d.source]) : [];
-    return keys.map((key) => {
-      const n = refs[key];
-      return n ? `<a href="#ref-${n}">[${n}]</a>` : '';
-    }).filter(Boolean).join(' ') || '—';
-  }
-
-  const defaultsHost = document.getElementById('defaults-list');
-  if (defaultsHost) {
-    defaultsHost.innerHTML = model.inputs.map((input) => {
-      const d = (model.defaults && model.defaults[input.id]) || { status: 'illustrative', note: 'No audit entry yet.' };
-      return `<tr><td>${input.label}</td><td>${defaultValue(input)}</td><td><span class="default-status ${d.status}">${d.status}</span></td><td>${d.note}</td><td class="default-source">${defaultSourceLinks(d)}</td></tr>`;
-    }).join('');
-  }
-
-  const notesHost = document.getElementById('input-notes-list');
-  if (notesHost) {
-    notesHost.innerHTML = model.inputs
-      .filter((input) => input.hint)
-      .map((input) => `<p><strong>${input.label}:</strong> ${input.hint}</p>`)
-      .join('');
-  }
-
   const combiner = globalThis.HEALTH_COMBINER;
-
-  const versionEl = document.getElementById('model-version');
-  if (versionEl) versionEl.textContent = model.meta.version;
 
   // ------------------------------------------- combiner / diminishing-returns
 
   const upperSelect = document.getElementById('combiner-upper');
   const lowerSelect = document.getElementById('combiner-lower');
   const domainsToggle = document.getElementById('combiner-domains');
-  const paramsHost = document.getElementById('combiner-params');
   const peekPanel = document.getElementById('peek-outputs-panel');
 
   if (combiner && (upperSelect || lowerSelect || domainsToggle)) {
@@ -343,22 +305,6 @@
       return { setSelected, close: () => closeMenu(false) };
     }
 
-    function renderParams(settings) {
-      if (!paramsHost) return;
-      const rails = cfg.rails || {};
-      const railText = Object.entries(rails).map(([key, r]) =>
-        `${key === 'allCause' ? 'all-cause' : key} ${fmt(r.lowHr)}×–${fmt(r.highHr)}×`
-      ).join(' · ');
-      const modeText = settings.mode === 'domains'
-        ? 'grouped by domain (geometric mean within domain, then multiplied across)'
-        : 'plain multiplication';
-      const domainText = Object.keys(cfg.domains || {}).join(', ');
-      paramsHost.innerHTML = `
-        <p><strong>Current settings (from <code>js/factors.js</code>):</strong>
-        rails ${railText}. Upper: <strong>${settings.upper}</strong> — ${describe(settings.upper)}.
-        Lower: <strong>${settings.lower}</strong> — ${describe(settings.lower)}.
-        Mode: <strong>${modeText}</strong>${settings.mode === 'domains' ? ` (${domainText})` : ''}.</p>`;
-    }
 
     let upperBox = null;
     let lowerBox = null;
@@ -446,14 +392,12 @@
         mode: domainsToggle ? (domainsToggle.checked ? 'domains' : 'multiply') : current.mode,
       });
       syncControls(current);
-      renderParams(current);
       renderPeek(current);
     };
 
     upperBox = setupCombobox('upper', onSelect);
     lowerBox = setupCombobox('lower', onSelect);
     syncControls(current);
-    renderParams(current);
     renderPeek(current);
 
     if (domainsToggle) domainsToggle.addEventListener('change', onSelect);
@@ -463,7 +407,6 @@
       if (upperBox) upperBox.close();
       if (lowerBox) lowerBox.close();
       syncControls(current);
-      renderParams(current);
       renderPeek(current);
     };
     window.addEventListener('storage', (e) => {

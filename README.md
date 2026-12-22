@@ -23,8 +23,8 @@ starting profile; zero-effect chips are hidden, so the default profile has
 none; step-band values are kept exactly and eased visually between bands,
 never interpolated); all-cause, expected age, cancer, CVD with one “What affects this”
 dropdown each on the right (sliders currently affecting the metric, largest
-first, source links only, green-up good / red-down bad arrows, plus an
-open-only "From biggest to smallest impacting factors" note;
+first, with source links, numeric % effects, green-smiley good / red-frowning
+bad faces, and an open-only "From biggest to smallest impacting factors" note;
 cognition/happiness keep numeric contributions) plus small
 cognition/happiness cards and findings). The output pane scrolls without
 a visible scrollbar; wheel/trackpad scrolling flows continuously from the pane
@@ -64,6 +64,8 @@ node tests/state.test.js
   diminishing-returns rails, optional domain grouping, session input
   persistence, the always-visible sources outputs preview, and Task 6 UI
   refinements.
+- `AUDIT-2026-12-22.md` — audit findings, owner decisions, and which fixes
+  were implemented vs deferred.
 - `AGENTS.md` — project rules and architecture for contributors/agents.
 - `sources.html` — method, limitations, and the full reference list.
 

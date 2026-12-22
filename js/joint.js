@@ -62,15 +62,54 @@
     return table[Math.max(0, Math.min(table.length - 1, count))];
   }
 
+  function smokingCauseFactor(model, values, cause) {
+    const input = model.inputs.find((i) => i.id === 'smoking');
+    const effect = input && input.effects.find((e) => e.output === cause && e.type === 'byOption');
+    if (!effect) return { hr: 1, hrLow: 1, hrHigh: 1 };
+    const status = values.smoking || 'never';
+    const entry = effect.byOption[status] || effect.byOption.never;
+    let hr = entry.hr;
+    let hrLow = entry.hrLow;
+    let hrHigh = entry.hrHigh;
+    if (status === 'current') {
+      const dose = score.smokingDoseCategory(model, values.cigarettesPerDay);
+      const avg = model.score.smokingDose.averageHr;
+      hr *= dose.hr / avg;
+      hrLow *= dose.hrLow / avg;
+      hrHigh *= dose.hrHigh / avg;
+    }
+    return { hr, hrLow, hrHigh };
+  }
+
+  function smokingIsLowRisk(model, values) {
+    const parts = lowRiskCount(model, values).parts;
+    const part = parts.find((p) => p.id === 'smoking');
+    return !!(part && part.low);
+  }
+
   function causeEval(model, values, cause, referenceValues) {
     const current = lowRiskCount(model, values);
     const reference = lowRiskCount(model, referenceValues);
-    const row = causeRow(model, cause, current.count);
-    const ref = causeRow(model, cause, reference.count);
+    // Li's Table 2 counts smoking as one of the five factors. To keep smoking
+    // separate and dose-responsive (as in the all-cause model), count the
+    // non-smoking factors and force smoking to "never" for the Li row, then
+    // multiply by the smoking marginal relative to never.
+    const currentNonSmoking = current.count - (smokingIsLowRisk(model, values) ? 1 : 0);
+    const refNonSmoking = reference.count - (smokingIsLowRisk(model, referenceValues) ? 1 : 0);
+    const row = causeRow(model, cause, Math.min(5, currentNonSmoking + 1));
+    const ref = causeRow(model, cause, Math.min(5, refNonSmoking + 1));
+    const smoke = smokingCauseFactor(model, values, cause);
+    const refSmoke = smokingCauseFactor(model, referenceValues, cause);
+    const smokeRatio = smoke.hr / refSmoke.hr;
+    const smokeLowRatio = smoke.hrLow / refSmoke.hr;
+    const smokeHighRatio = smoke.hrHigh / refSmoke.hr;
+    const liHr = row.hr / ref.hr;
+    const liHrLow = row.hrLow / ref.hr;
+    const liHrHigh = row.hrHigh / ref.hr;
     return {
-      hr: row.hr / ref.hr,
-      hrLow: row.hrLow / ref.hr,
-      hrHigh: row.hrHigh / ref.hr,
+      hr: liHr * smokeRatio,
+      hrLow: liHrLow * smokeLowRatio,
+      hrHigh: liHrHigh * smokeHighRatio,
       rawHr: row.hr,
       rawHrLow: row.hrLow,
       rawHrHigh: row.hrHigh,
@@ -78,6 +117,8 @@
       referenceCount: reference.count,
       lowRisk: current.parts,
       table: model.score.causeSpecific[cause],
+      smokingFactor: smoke.hr,
+      liHrWithoutSmoking: liHr,
     };
   }
 
@@ -120,6 +161,28 @@
       .map((i) => i.label);
   }
 
+  const _refCache = new WeakMap();
+
+  function referenceEvaluation(model, referenceValues, baseline) {
+    if (!_refCache.has(model)) _refCache.set(model, new Map());
+    const cache = _refCache.get(model);
+    const baseKey = baseline && baseline.id ? baseline.id : 'default';
+    const key = baseKey + '|' + referenceValues.age + '|' + referenceValues.sex + '|' + referenceValues.weightKg;
+    // A custom reference profile (opts.referenceValues) can change any input;
+    // only cache the common case of the model defaults plus age/sex.
+    const extra = Object.keys(referenceValues).filter((k) => {
+      const input = model.inputs.find((i) => i.id === k);
+      return input && referenceValues[k] !== input.default && !['age', 'sex'].includes(k);
+    });
+    const cacheKey = extra.length ? key + '|' + JSON.stringify(referenceValues) : key;
+    if (cache.has(cacheKey)) return cache.get(cacheKey);
+    const ref = score.evaluate(model, referenceValues, { baseline });
+    const rawRef = engine.evaluateRaw(model, referenceValues);
+    const out = { ref, rawRef };
+    cache.set(cacheKey, out);
+    return out;
+  }
+
   function evaluate(model, values, options) {
     const opts = options || {};
     const baseline = opts.baseline || { le: model.baseline.lifeExpectancy };
@@ -132,11 +195,12 @@
     };
 
     const all = score.evaluate(model, values, { baseline });
-    const ref = score.evaluate(model, referenceValues, { baseline });
+    const cachedRef = referenceEvaluation(model, referenceValues, baseline);
+    const ref = cachedRef.ref;
 
     // Non-core marginal effects, normalised to the reference profile.
     const rawCurrent = engine.evaluateRaw(model, values);
-    const rawRef = engine.evaluateRaw(model, referenceValues);
+    const rawRef = cachedRef.rawRef;
     const extra = combiner.extraModifiers(
       model, rawCurrent.contributions, rawRef.contributions, settings
     );

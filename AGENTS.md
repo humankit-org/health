@@ -18,11 +18,12 @@ honest.
    in tab-scoped `sessionStorage` (`health.state`) so navigation between the
    calculator and About/Sources preserves them; they clear when the tab closes.
    Model preferences may live in `localStorage` (`health.combiner`) and must
-   contain no health inputs. Say this on the page; it's a selling point.
+   contain no health inputs. The privacy statement lives on `sources.html`.
 2. **Every estimate cites its source** — published epidemiological studies,
    actuarial life tables, WHO/World Bank statistics. No invented coefficients.
 3. **Mandatory disclaimer:** these are rough population-level associations for
    education — not medical advice, and not predictions about any individual.
+   It lives on `sources.html` (linked from the calculator).
 4. **Humility in presentation:** show ranges, not false precision. Cognition
    and happiness rest on weak, correlational research; the design must
    communicate that uncertainty instead of faking exactness.
@@ -37,7 +38,7 @@ GENERALLY: Remember, crucial pillars of the site:
 
 ## Current status
 
-**v1.1.0 (continuous joint model + combiner rails — branch `joint-combiner`).**
+**v1.1.0 (continuous joint model + combiner rails — branch `main`).**
 Plain HTML/CSS/JS, zero build step, zero runtime dependencies.
 
 The headline model is Li 2018's joint model for the five core factors, multiplied
@@ -81,9 +82,10 @@ through configurable diminishing-returns rails outside the realistic envelope:
 - **Page frame:** inputs with `%` chips on the left; all-cause (+ expected
   age), cancer, CVD with one “What affects this” dropdown each on the right —
   the mortality dropdowns list the sliders currently affecting that metric,
-  largest effect first, with source links, no numeric effect size, a green-up
-  good / red-down bad arrow per entry, and an open-only note "From biggest to
-  smallest impacting factors"; cognition/happiness keep the numeric
+  largest effect first, with source links, the numeric % effect, a green
+  smiley / red frowning face per entry, and an open-only note "From biggest to
+  smallest impacting factors"; the dropdown also shows small yellow pills when
+  a diminishing-returns bound or a null-including CI applies; cognition/happiness keep the numeric
   contribution list. Small
   cognition/happiness cards; findings. No percentile card, no band lines, no
   notes on the calculator page. Each “What affects this” dropdown also has a
@@ -126,6 +128,8 @@ tests/score.test.js   score/baseline/life tests
 tests/joint.test.js   joint cause-specific/LE tests
 tests/combiner.test.js combiner rails/domain/settings tests
 tests/state.test.js     session state sanitize/persistence tests
+scripts/check-sources.js manual PubMed/Crossref metadata check (needs network)
+AUDIT-2026-12-22.md     audit findings, owner decisions, implementation status
 ```
 
 Cloudflare Pages deployment planned, not confirmed. Site is fully static; serve
@@ -193,10 +197,13 @@ monotonicity, and profile ranges).
   + World Bank LE at birth. The old US-at-birth baseline is retired; the
   population dropdown is alphabetical and defaults to the European Union.
 - **Smoking dose.** Current smokers get a cigarettes/day slider; Li 2018
-  1–14/15–24/≥25/day categories scale the smoking axis.
-- **Defaults audit.** Every input has a status/note in `factors.js`; the
-  sources page renders the table. 7 high-impact anchors are sourced; 21 remain
-  illustrative. Country defaults override BMI/alcohol/activity with WHO data.
+  1–14/15–24/≥25/day categories scale the smoking axis. Cancer/CVD separate
+  smoking from the Li count and multiply the smoking marginal (relative to
+  never) by the same dose ratio.
+- **Defaults audit.** Every input has a status/note in `factors.js`; the audit
+  table is not currently rendered. 7 high-impact anchors are sourced; 21 remain
+  illustrative. Country default profiles exist in `baselines.js` but are not
+  auto-applied; selecting a population baseline changes only the life table.
 - **Mind outputs** remain qualitative bands with fuzz and low-evidence badges.
   They are not part of the joint total.
 - **Findings** are sourced facts attached to matching inputs, not a substitute

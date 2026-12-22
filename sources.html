@@ -23,8 +23,9 @@
     </div>
   </header>
 
+  <main class="sources-main">
   <section class="page-section" id="methodology">
-    <h1>About & Sources</h1>
+    <h1>About &amp; Sources</h1>
 
     <h2>Your health data is sent nowhere.</h2>
     <p>This is a static site, nothing is sent or logged.</p>
@@ -37,7 +38,7 @@
 
     <h2>How it works</h2>
     <p>The most naive method of making a calculator like this is, for each input (slider), find some research papers that give some output metrics. Multiply them all together to get your final result on the right, but as explained, this certainly double-counts benefits. Most studies produce a Hazard Ratio (HR) which specifically say how much more likely a certain group was to die by the end of a study.</p>
-    <p id="how-is-the-number-calculated">Instead, we base heavily on a single study, <a href="#ref-75">[Li 2018]</a>, which is a study that produced Hazard Ratios across combinations of five scores: BMI, smoking, movement, diet quality and alcohol. Instead of multiplying numbers from a BMI study with the numbers from a smoking study and so on, we use this joint study as a basis. This is why the output numbers below each slider may not match with what you see on the output metrics on the right side. The numbers below the slider is attained from research related to just this one lifestyle metric.</p>
+    <p id="how-is-the-number-calculated">Instead, we base heavily on a single study, <a href="#ref-li2018">[Li 2018]</a>, which is a study that produced Hazard Ratios across combinations of five scores: BMI, smoking, movement, diet quality and alcohol. Instead of multiplying numbers from a BMI study with the numbers from a smoking study and so on, we use this joint study as a basis. This is why the output numbers below each slider may not match with what you see on the output metrics on the right side. The numbers below the slider is attained from research related to just this one lifestyle metric.</p>
     <p>The tricky part now comes with the "extra" inputs. E.g. sauna's may have a health benefit, and we want to show that on the page, but it may likely also just be that Finnish people are generally healthy (maybe by being more active, having a healthy BMI, etc.), and go to the sauna frequently. Then sauna-goers are generally more healthy, but it is not <i>entirely</i> the sauna's fault.</p>
     <p>In general, we apply some techniques to try to mitigate this, but again, they are not grounded in heavily researched science.</p>
 
@@ -100,7 +101,7 @@
       <li>Studies also give confidence intervals, which we use to calculate the combined confidence intervals.</li>
       <li>Some values like measured (VO₂ max, body fat %) may replace other inputs (cardio, BMI) to avoid
         double-counting.</li>
-      <li>The "default 1.00x starting profile" is really not a target. You should not think that you are doing good/poor by comparing to the default profile, or the "default" slider values with -/+ 0% outputs. But it is intended to be close to the median person.</li>
+      <li>The "default 1.00x starting profile" is really not a target. You should not think that you are doing good/poor by comparing to the default profile, or the "default" slider values with -/+ 0% outputs. It is a healthier-than-average starting profile, not the population median.</li>
       <li>What affects health significantly more than any of these things is wealth. You will live significantly longer if you have access to high-quality healthcare, food, etc. This correlation is very strong, and is hence why inhabitants of rich countries will likely live longer than inhabitants of poorer countries, up to a siginifcant difference in lifestyle.</li>
     </ul>
 
@@ -110,9 +111,10 @@
     <h2>Sources</h2>
     <ol id="ref-list"></ol>
   </section>
+  </main>
 
   <footer>
-    <p>HumanKit Health · <a href="https://github.com/humankit-org/health">Source code</a></span></p>
+    <p>HumanKit Health · <a href="https://github.com/humankit-org/health">Source code</a></p>
   </footer>
 
   <noscript>The reference list needs JavaScript to render.</noscript>

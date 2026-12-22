@@ -35,9 +35,6 @@
     return (mu0 / beta) * (Math.exp(beta * age) - 1);
   }
 
-  function survival(mu0, age, beta) {
-    return Math.exp(-lambda(mu0, age, beta));
-  }
 
   /*
    * Remaining life expectancy at `age`, with an optional hazard ratio applied
@@ -63,17 +60,22 @@
    * Find mu0 so that remaining life expectancy at `age` equals targetLe.
    * Remaining LE is monotonically decreasing in mu0.
    */
+  const _mu0Cache = new Map();
   function calibrateMu0(targetLe, age, opts) {
     const o = opts || {};
     const a = age || 0;
+    const key = targetLe.toFixed(6) + '|' + a + '|' + (o.mrrtYears || '') + '|' + (o.maxAge || '');
+    if (_mu0Cache.has(key)) return _mu0Cache.get(key);
     let lo = 1e-12;
     let hi = 1;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 50; i++) {
       const mid = (lo + hi) / 2;
       if (remainingLe(mid, a, o) > targetLe) lo = mid;
       else hi = mid;
     }
-    return (lo + hi) / 2;
+    const out = (lo + hi) / 2;
+    _mu0Cache.set(key, out);
+    return out;
   }
 
   /*
@@ -85,7 +87,7 @@
     const o = opts || {};
     let lo = 0.02;
     let hi = 20;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 50; i++) {
       const mid = (lo + hi) / 2;
       if (remainingLe(baseMu0, age, { ...o, hr: mid }) > targetLe) lo = mid;
       else hi = mid;
@@ -103,9 +105,6 @@
     return remainingLe(mu0, age || 0, { ...o, hr: hr === undefined ? 1 : hr });
   }
 
-  function expectedAge(baselineLe, age, hr, opts) {
-    return (age || 0) + leWithHr(baselineLe, age, hr, opts);
-  }
 
   function interpolateEx(ex, age) {
     if (!ex || !ex.length) return null;
@@ -127,26 +126,6 @@
 
   // Pool-adjacent-violators: non-decreasing fit, used to smooth the published
   // LE-at-50 table (some source labels are non-monotonic).
-  function monotonic(values) {
-    const blocks = values.map((v) => ({ sum: v, n: 1 }));
-    let i = 0;
-    while (i < blocks.length - 1) {
-      if (blocks[i].sum / blocks[i].n > blocks[i + 1].sum / blocks[i + 1].n) {
-        blocks[i].sum += blocks[i + 1].sum;
-        blocks[i].n += blocks[i + 1].n;
-        blocks.splice(i + 1, 1);
-        if (i > 0) i--;
-      } else {
-        i++;
-      }
-    }
-    const out = [];
-    for (const b of blocks) {
-      const avg = b.sum / b.n;
-      for (let j = 0; j < b.n; j++) out.push(avg);
-    }
-    return out;
-  }
 
   function interp(x, xs, ys) {
     if (x <= xs[0]) return ys[0];
@@ -173,15 +152,12 @@
     EX_AGES,
     betaFor,
     lambda,
-    survival,
     remainingLe,
     calibrateMu0,
     hrForTargetLe,
     leWithHr,
-    expectedAge,
     interpolateEx,
     leWithHrFromEx,
-    monotonic,
     interp,
     widenHr,
   };

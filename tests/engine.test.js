@@ -31,7 +31,7 @@ function referenceValues() {
     steps: 2000, cardio: 0, strength: 0, sitting: 4,
     fiber: 0, fruitVeg: 2.6, processedMeat: 1.5, ssb: 4.9, fish: 'none', nuts: 0,
     alcohol: 0, coffee: 0, magnesium: 250,
-    sleep: 7.5, stress: 3.5, social: 5, purpose: 5,
+    sleep: 7.5, stress: 3.5, social: 5, purpose: 1,
     occupationalPA: 0,
     sunExposure: 0.5, // HR 1.0 step (reference level)
     heightCm: 170, weightKg: 68, // BMI ~23.5 -> HR 1.0 band
@@ -46,6 +46,11 @@ console.log('\n[1] Data integrity');
   for (const input of model.inputs) {
     ok(!ids.has(input.id), `input id unique: ${input.id}`);
     ids.add(input.id);
+    if (input.kind === 'slider') {
+      ok(input.default >= input.min && input.default <= input.max, `${input.id} default in slider range`);
+      const grid = (input.default - input.min) / input.step;
+      ok(Math.abs(grid - Math.round(grid)) < 1e-9, `${input.id} default sits on a slider step`);
+    }
     for (const effect of input.effects) {
       const srcs = Array.isArray(effect.source) ? effect.source : [effect.source];
       srcs.forEach((s) => ok(!!model.sources[s], `${input.id}/${effect.output} cites existing source "${s}"`));
@@ -112,9 +117,14 @@ console.log('\n[2] Single-factor effects');
 
   const r6 = engine.evaluate(model, { ...neutralValues(), creatine: true });
   const r6base = engine.evaluate(model, { ...neutralValues(), creatine: false });
-  approx(r6.scores.cognition.points - r6base.scores.cognition.points, 0.5, 1e-9,
-    'creatine -> +0.5 cognition (avgerinos2018)');
+  approx(r6.scores.cognition.points - r6base.scores.cognition.points, 0.25 * 0.4, 1e-9,
+    'creatine at age 40 -> +0.10 cognition (avgerinos2018, age-weighted)');
   approx(r6.mortality.hr, 1.0, 1e-9, 'creatine has no mortality claim');
+  const young = engine.evaluate(model, { ...neutralValues(), age: 25, creatine: true }).scores.cognition.points;
+  const youngBase = engine.evaluate(model, { ...neutralValues(), age: 25, creatine: false }).scores.cognition.points;
+  const older = engine.evaluate(model, { ...neutralValues(), age: 70, creatine: true }).scores.cognition.points;
+  const olderBase = engine.evaluate(model, { ...neutralValues(), age: 70, creatine: false }).scores.cognition.points;
+  ok(young - youngBase < older - olderBase, 'creatine cognition effect is larger at 70 than at 25');
 }
 
 console.log('\n[3] Reference profile = raw HR 1.0');
@@ -248,7 +258,7 @@ console.log('\n[11] New inputs');
   approx(r8.mortality.hr, 1.1415, 1e-9, 'SSB 14/wk -> HR 1.1415 (calibrated to 4.9 avg)');
 
   const r9 = engine.evaluate(model, { ...neutralValues(), fish: 'lots' });
-  approx(r9.mortality.hr, 0.95, 1e-9, 'fish 3+/wk -> HR 0.95 (kwok2019, li2020)');
+  approx(r9.mortality.hr, 0.95, 1e-9, 'fish 3+/wk -> HR 0.95 (kwok2019)');
 
   const r10 = engine.evaluate(model, { ...neutralValues(), sitting: 13 });
   approx(r10.mortality.hr, 1.24, 1e-9, 'sitting 13 h/d -> HR 1.24 (biswas2015)');
@@ -353,29 +363,32 @@ console.log('\n[12] Findings react to inputs');
   ok(!r0.findings.some((f) => f.source.includes('jha2013')), 'reference profile -> no smoking findings');
   ok(!r0.findings.some((f) => f.dir === 'bad' && f.source.includes('pan2012')), 'reference profile -> no processed-meat findings');
 
+  const defFindings = engine.evaluate(model, engine.defaults(model)).findings;
+  ok(defFindings.length === 0, 'untouched starting profile shows no extra findings (got ' + defFindings.length + ')');
+
   const r2 = engine.evaluate(model, { ...neutralValues(), vitaminD: 'supplement' });
   ok(r2.findings.some((f) => f.source.includes('manson2019') && f.dir === 'neutral'), 'supplementing vitamin D shows the honest-null finding');
 
   const r3 = engine.evaluate(model, { ...neutralValues(), processedMeat: 8 });
   ok(r3.findings.some((f) => f.source.includes('pan2012') && f.dir === 'bad'), 'daily processed meat shows cancer finding');
 
-  const r4 = engine.evaluate(model, engine.defaults(model));
-  ok(r4.findings.some((f) => f.source.includes('manson2019omega3')), 'average profile (fish 1-2/wk) shows the omega-3 honest null');
+  const r4 = engine.evaluate(model, { ...engine.defaults(model), omega3: true });
+  ok(r4.findings.some((f) => f.source.includes('manson2019omega3')), 'taking omega-3 supplements shows the honest null');
 
-  const r4b = engine.evaluate(model, engine.defaults(model));
-  ok(r4b.findings.some((f) => f.source.includes('lancet2025steps') && /partially capture/.test(f.text)), 'defaults (steps + cardio >0) shows steps-cardio overlap finding');
+  const r4b = engine.evaluate(model, { ...engine.defaults(model), steps: 8000, cardio: 150 });
+  ok(r4b.findings.some((f) => f.source.includes('lancet2025steps') && /partially capture/.test(f.text)), 'high steps + cardio shows steps-cardio overlap finding');
 
   const sunHigh = engine.evaluate(model, { ...referenceValues(), sunExposure: 6 });
   ok(sunHigh.findings.some((f) => f.source.includes('mahamat2020') && /skin cancer/.test(f.text)), 'sun 6 h/d -> skin-cancer finding');
 
   const sunLow = engine.evaluate(model, { ...referenceValues(), sunExposure: 0 });
-  ok(sunLow.findings.some((f) => f.source.includes('stevenson2024') && /low sun/.test(f.text)), 'sun 0 h/d -> low-sun finding');
+  ok(sunLow.findings.some((f) => f.source.includes('stevenson2024') && /low sun/i.test(f.text)), 'sun 0 h/d -> low-sun finding');
 
   const sunOpt = engine.evaluate(model, { ...referenceValues(), sunExposure: 3 });
   ok(sunOpt.findings.some((f) => f.source.includes('adventist2025') && /lower all-cause/.test(f.text)), 'sun 3 h/d -> optimal-sun finding');
 
-  const sunCog = engine.evaluate(model, { ...referenceValues(), sunExposure: 2 });
-  ok(sunCog.findings.some((f) => f.text.includes('boost cognition')), 'sun 2 h/d -> cognition-finding note');
+  const sunCog = engine.evaluate(model, { ...referenceValues(), sunExposure: 3 });
+  ok(sunCog.findings.some((f) => f.text.includes('boost cognition')), 'sun 3 h/d -> cognition-finding note');
 }
 
 console.log('\n[13] Cancer output');
@@ -432,7 +445,7 @@ console.log('\n[15] CVD output');
 
   const base = engine.evaluateRaw(model, neutralValues());
   const pm = engine.evaluateRaw(model, { ...neutralValues(), processedMeat: 8 });
-  approx(pm.hrCvd / base.hrCvd, Math.pow(1.13, (8 - 1.5) / 7), 1e-9, 'processed meat 8/wk -> cvd HR 1.13^((8-1.5)/7) (pan2012)');
+  approx(pm.hrCvd / base.hrCvd, Math.pow(1.21, (8 - 1.5) / 7), 1e-9, 'processed meat 8/wk -> cvd HR 1.21^((8-1.5)/7) (pan2012)');
 
   const sm = engine.evaluateRaw(model, { ...neutralValues(), smoking: 'current' });
   approx(sm.hrCvd / base.hrCvd, 2.5, 1e-9, 'current smoker -> cvd HR 2.5 (jha2013)');
@@ -480,6 +493,13 @@ console.log('\n[16] Citation numbering (index.html <-> sources.html)');
   ok(Object.keys(refs).length === cited.size, 'sourceIndex covers every cited source');
   const nums = Object.values(refs).sort((a, b) => a - b);
   ok(nums.every((n, i) => n === i + 1), 'citation numbers contiguous from 1');
+  const badSources = Object.entries(model.sources).filter(([, s]) =>
+    !s.authors || !s.year || !s.title || !s.journal || !/^https:\/\//.test(s.url || ''));
+  ok(badSources.length === 0, 'every source entry has authors/year/title/journal/https URL'
+    + (badSources.length ? ' (bad: ' + badSources.map(([k]) => k).join(', ') + ')' : ''));
+  const uncited = Object.keys(model.sources).filter((k) => refs[k] === undefined);
+  ok(uncited.length === 0, 'every source entry is cited somewhere in the model'
+    + (uncited.length ? ' (uncited: ' + uncited.join(', ') + ')' : ''));
 }
 
 console.log(failures === 0 ? '\nAll tests passed.' : `\n${failures} test(s) FAILED.`);

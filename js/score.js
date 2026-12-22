@@ -65,10 +65,6 @@
     const age = values.age === undefined ? 40 : values.age;
     return (values.bodyFat + 5.4 + 10.8 * sexNumber(values) - 0.23 * age) / 1.20;
   }
-  function bmiEquivalentToBodyFat(values, bmi) {
-    const age = values.age === undefined ? 40 : values.age;
-    return bmi * 1.20 - 5.4 - 10.8 * sexNumber(values) + 0.23 * age;
-  }
 
   // VO2 max -> equivalent reported-activity minutes (Kodama 2009 per-MET HR
   // mapped onto Arem 2015's minute dose-response; anchored at VO2 max 33 =
@@ -95,28 +91,6 @@
     return last.x;
   }
 
-  function vo2maxForMinutes(model, minutes) {
-    const eq = model.score.vo2maxEquivalence;
-    if (!eq) return null;
-    const anchors = eq.arem.anchors;
-    const first = anchors[0], last = anchors[anchors.length - 1];
-    let lnH;
-    if (minutes <= first.x) lnH = Math.log(first.hr);
-    else if (minutes >= last.x) lnH = Math.log(last.hr);
-    else {
-      for (let i = 0; i < anchors.length - 1; i++) {
-        const a = anchors[i], b = anchors[i + 1];
-        if (minutes <= b.x) {
-          const t = (minutes - a.x) / (b.x - a.x);
-          const la = Math.log(a.hr), lb = Math.log(b.hr);
-          lnH = la + t * (lb - la);
-          break;
-        }
-      }
-    }
-    const K = Math.exp(lnH) / eq.arem.refHr;
-    return eq.kodama.ref + eq.kodama.per * Math.log(K) / Math.log(eq.kodama.hr);
-  }
 
   function optionScore(options, value) {
     if (options && options[value] !== undefined) return options[value];
@@ -209,8 +183,7 @@
             ? 'body fat ' + values.bodyFat + '%'
             : 'BMI ' + (bmiValue === null ? '–' : bmiValue.toFixed(1));
           const v = bmiValue === null || bmiValue === undefined ? 0 : bmiValue;
-          if (v < 18.5) points = 2;
-          else points = factor.anchors ? anchorScore(factor.anchors, v) : 1;
+          points = factor.anchors ? anchorScore(factor.anchors, v) : 1;
         } else if (factor.input === 'cardio') {
           const useVo2 = values.vo2maxOn && typeof values.vo2max === 'number';
           const minutes = useVo2 ? vo2maxEquivalentMinutes(model, values) : values[factor.input];
@@ -477,9 +450,7 @@
     stepScore,
     anchorScore,
     bodyFatBmiEquivalent,
-    bmiEquivalentToBodyFat,
     vo2maxEquivalentMinutes,
-    vo2maxForMinutes,
     dietScore,
     factorScores,
     totalScore,
